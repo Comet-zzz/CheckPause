@@ -342,33 +342,19 @@
 ## 🎯 What's New
 
 ### 🖥️ Graphical interface
-- 新增 PyQt6 桌面界面：导入 / 分析 / 统计、棋盘、着法列表、浅色/深色主题。
-- 支持打开或粘贴 PGN，显示分析进度与逐手结果。
-
 - Added a PyQt6 desktop interface: Import / Analysis / Statistics, board, move list, and light/dark themes.
 - Open or paste PGNs, with analysis progress and per-move results.
 
 ### 💬 AI chat and analysis
-- AI 对话改为左右气泡、流式输出和思考计时，分析可随时停止。
-- 准确度改为五档表现评级，并显示在分析页和统计页。
-- Stockfish 在后台运行，不阻塞界面；开局谱着按满分计算并跳过分析。
-
 - AI chat uses left/right bubbles with streaming replies and a thinking timer; analysis can be stopped at any time.
 - Accuracy is shown as five performance tiers on the analysis and statistics views.
 - Stockfish runs in the background; book moves score full marks and skip engine analysis.
 
 ### ♟️ Board and personalization
-- 新增 Polyglot 开局库，前 15 回合的谱着直接命中。
-- 外观选择立即生效，并保存到 `profile.json`。
-
 - Added a Polyglot opening book for the first 15 moves.
 - Appearance choices apply immediately and persist in `profile.json`.
 
 ### 🔌 API and packaging
-- API 设置支持 Key、Base URL、模型名，兼容 OpenAI 格式接口和本地服务。
-- 提供 PyInstaller 打包脚本，Stockfish、开局库和棋子随程序分发。
-- 未配置 API 时程序照常启动，只有 AI 对话会提示去设置。
-
 - API settings cover key, base URL, and model, compatible with OpenAI-style and local endpoints.
 - Added a PyInstaller build script; Stockfish, the opening book, and pieces ship with the app.
 - The app starts without an API key; only AI chat asks you to configure one.
