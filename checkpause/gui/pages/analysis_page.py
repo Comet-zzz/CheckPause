@@ -29,6 +29,7 @@ class AnalysisPage(QWidget):
     image_requested = Signal()
     clear_requested = Signal()
     ply_selected = Signal(int)
+    node_selected = Signal(object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -36,10 +37,12 @@ class AnalysisPage(QWidget):
         self._theme = LIGHT
         self._annotated = []
         self._review_side = "all"
+        self._review_visible = True
         self._busy = False
 
         self._move_list = MoveListWidget()
         self._move_list.ply_selected.connect(self.ply_selected.emit)
+        self._move_list.node_selected.connect(self.node_selected.emit)
 
         self._btn_open = self._tool_button("open")
         self._btn_open.clicked.connect(self.open_file_requested.emit)
@@ -165,11 +168,17 @@ class AnalysisPage(QWidget):
         self._move_list.clear()
         return False
 
+    def show_tree(self, root, current=None):
+        return self._move_list.set_tree(root, current)
+
     def show_empty(self):
         self._move_list.clear()
 
     def set_current_ply(self, ply):
         self._move_list.set_current_ply(ply)
+
+    def set_current_node(self, node):
+        self._move_list.set_current_node(node)
 
     def clear(self):
         self._move_list.clear()
@@ -216,12 +225,27 @@ class AnalysisPage(QWidget):
     def set_review(self, annotated):
         """Show the review labels and stats, honouring the current side filter."""
         self._annotated = list(annotated or [])
+        self._review_visible = bool(self._annotated)
         self._refresh_review()
         self._sync_primary_action()
 
+    def set_review_visible(self, visible):
+        """Hide the per-move labels while the board explores a variation.
+
+        The analysed mainline is kept, so returning to it restores the labels.
+        """
+        visible = bool(visible)
+        if visible == self._review_visible:
+            return
+        self._review_visible = visible
+        self._refresh_review()
+
     def _refresh_review(self):
         self._review_filter.setVisible(bool(self._annotated))
-        self.set_move_labels(labels_for(self._annotated, self._review_side))
+        if self._review_visible and self._annotated:
+            self.set_move_labels(labels_for(self._annotated, self._review_side))
+        else:
+            self._move_list.clear_labels()
         if not self._annotated:
             self.set_classification(None)
             return
@@ -254,6 +278,7 @@ class AnalysisPage(QWidget):
         self._btn_paste.setEnabled(not busy)
         self._btn_image.setEnabled(not busy and IMAGE_RECOGNITION_ENABLED)
         self._btn_clear.setEnabled(not busy)
+        self._move_list.setEnabled(not busy)
         self._sync_primary_action()
         self._progress.setVisible(busy)
         if not busy:

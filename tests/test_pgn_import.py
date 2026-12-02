@@ -29,6 +29,8 @@ class PgnImportTests(unittest.TestCase):
             _current_pgn="",
             _current_game=None,
             _current_analysis="",
+            _analysis_mainline_uci=(),
+            _tree_review_visible=True,
             _messages=[],
             _user_side="",
             profile=None,
@@ -40,6 +42,7 @@ class PgnImportTests(unittest.TestCase):
         window.tabs.addTab(window.analysis_page, "")
         window._clear_analysis_results = MainWindow._clear_analysis_results.__get__(window)
         window._invalidate_analysis = MainWindow._invalidate_analysis.__get__(window)
+        window._show_board_tree = MainWindow._show_board_tree.__get__(window)
         window._apply_loaded_game = MainWindow._apply_loaded_game.__get__(window)
         self.window = window
         self.load = MainWindow._load_pgn_text.__get__(window)

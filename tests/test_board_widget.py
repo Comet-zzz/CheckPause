@@ -14,7 +14,11 @@ try:
     from checkpause.core.pgn import parse_single_game
     from checkpause.gui.widgets.board import BoardWidget
     from checkpause.gui.widgets.board.canvas import _coordinate_labels
-    from checkpause.gui.widgets.move_list import MoveListWidget
+    from checkpause.gui.widgets.move_list import (
+        INDENT_ROLE,
+        NODE_ROLE,
+        MoveListWidget,
+    )
 
     _APP = QApplication.instance() or QApplication([])
 except Exception:
@@ -288,6 +292,101 @@ class BoardWidgetTests(unittest.TestCase):
         self.assertEqual(board._moves, [chess.Move.from_uci("e2e4"), chess.Move.from_uci("c7c5")])
         self.assertEqual(board._index, 2)
 
+    def test_variations_keep_the_original_line(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        board.set_interactive(True, None)
+        board.play_move(chess.E2, chess.E4)
+        board.play_move(chess.E7, chess.E5)
+        board.goto(1)
+
+        board.play_move(chess.C7, chess.C5)
+
+        root = board.variation_root()
+        after_e4 = root.variations[0]
+        self.assertEqual([child.move.uci() for child in after_e4.variations], ["e7e5", "c7c5"])
+        self.assertEqual(board.current_line_uci(), ("e2e4", "c7c5"))
+
+        board.goto_node(after_e4.variations[0])
+
+        self.assertEqual(board.current_line_uci(), ("e2e4", "e7e5"))
+
+    def test_variations_load_imported_branches(self):
+        game = parse_single_game("1. e4 e5 (1... c5) 2. Nf3 *")
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+
+        self.assertTrue(board.load_game(game)[0])
+
+        root = board.variation_root()
+        self.assertEqual(root.variations[0].san(), "e4")
+        self.assertEqual([child.san() for child in root.variations[0].variations], ["e5", "c5"])
+        self.assertEqual(board.current_line_uci(), ())
+
+    def test_variation_undo_deletes_the_current_leaf(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        board.set_interactive(True, None)
+        board.play_move(chess.E2, chess.E4)
+        board.play_move(chess.E7, chess.E5)
+        board.goto(1)
+        board.play_move(chess.C7, chess.C5)
+
+        board.undo()
+
+        self.assertEqual(board.current_line_uci(), ("e2e4",))
+        self.assertEqual(
+            [child.move.uci() for child in board.variation_root().variations[0].variations],
+            ["e7e5"],
+        )
+
+    def test_contains_line_reflects_undo_deletions(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        board.set_interactive(True, None)
+        board.play_move(chess.E2, chess.E4)
+        board.play_move(chess.E7, chess.E5)
+        self.assertTrue(board.contains_line(("e2e4", "e7e5")))
+
+        board.undo()
+
+        self.assertFalse(board.contains_line(("e2e4", "e7e5")))
+        self.assertTrue(board.contains_line(("e2e4",)))
+
+    def test_variation_undo_deletes_the_line_tip_from_the_middle(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        board.set_interactive(True, None)
+        board.play_move(chess.E2, chess.E4)
+        board.play_move(chess.E7, chess.E5)
+        board.play_move(chess.G1, chess.F3)
+        board.goto(1)
+
+        board.undo()
+
+        self.assertEqual(board.current_line_uci(), ("e2e4",))
+        after_e4 = board.variation_root().variations[0]
+        self.assertEqual([child.move.uci() for child in after_e4.variations], ["e7e5"])
+        self.assertEqual(after_e4.variations[0].variations, [])
+
+    def test_variation_undo_deletes_the_branch_tip_not_the_mainline(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        board.set_interactive(True, None)
+        board.play_move(chess.E2, chess.E4)
+        board.play_move(chess.E7, chess.E5)
+        board.goto(1)
+        board.play_move(chess.C7, chess.C5)
+        board.play_move(chess.G1, chess.F3)
+        board.goto(2)
+
+        board.undo()
+
+        self.assertEqual(board.current_line_uci(), ("e2e4", "c7c5"))
+        after_e4 = board.variation_root().variations[0]
+        self.assertEqual([child.move.uci() for child in after_e4.variations], ["e7e5", "c7c5"])
+        self.assertEqual(after_e4.variations[1].variations, [])
+
     def test_undo_takes_back_the_last_move(self):
         board = self.make_board()
         board.set_interactive(True, None)
@@ -466,6 +565,40 @@ class MoveListWidgetTests(unittest.TestCase):
 
         self.assertTrue(widget.set_game(game))
         self.assertEqual(widget._ply_count, 2)
+
+    def test_tree_renders_variations_indented(self):
+        widget = MoveListWidget()
+        game = parse_single_game("1. e4 e5 (1... c5) 2. Nf3 *")
+
+        self.assertTrue(widget.set_tree(game, game))
+        self.assertEqual(widget._table.item(0, 0).text(), "1.")
+        self.assertEqual(widget._table.item(0, 1).text(), "e4")
+        self.assertEqual(widget._table.item(0, 2).text(), "e5")
+        self.assertEqual(widget._table.item(1, 1).text(), "(1... c5)")
+        self.assertEqual(widget._table.item(1, 1).data(INDENT_ROLE), 1)
+        self.assertEqual(widget._table.item(2, 1).text(), "Nf3")
+
+    def test_tree_click_emits_the_selected_node(self):
+        widget = MoveListWidget()
+        game = parse_single_game("1. e4 e5 (1... c5) *")
+        widget.set_tree(game, game)
+        seen = []
+        widget.node_selected.connect(seen.append)
+
+        widget._on_click(1, 1)
+
+        self.assertEqual(seen, [game.variations[0].variations[1]])
+
+    def test_tree_highlights_the_current_node_not_its_ply(self):
+        widget = MoveListWidget()
+        game = parse_single_game("1. e4 e5 (1... c5) *")
+        variation = game.variations[0].variations[1]
+
+        widget.set_tree(game, variation)
+
+        self.assertTrue(widget.is_current_cell(1, 1))
+        self.assertFalse(widget.is_current_cell(0, 2))
+        self.assertEqual(widget._table.item(1, 1).data(NODE_ROLE), variation)
 
 
 if __name__ == "__main__":

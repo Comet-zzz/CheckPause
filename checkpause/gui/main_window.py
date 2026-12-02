@@ -170,6 +170,8 @@ class MainWindow(QMainWindow):
         self._current_pgn = ""
         self._current_game = None
         self._current_analysis = ""
+        self._analysis_mainline_uci = ()
+        self._tree_review_visible = True
         self._user_side = ""
         api_config = get_api_config()
         self._ai_mode = api_config["mode"]
@@ -321,6 +323,7 @@ class MainWindow(QMainWindow):
         self.board.set_interactive(True, None)
         self.board.set_undo_visible(True)
         self.board.set_eval_available(True)
+        self.board.set_variations_enabled(True)
         self.board.move_requested.connect(self._on_analysis_move_requested)
         self.board.line_changed.connect(self._on_line_changed)
         self.board.position_applied.connect(self._on_position_applied)
@@ -337,8 +340,8 @@ class MainWindow(QMainWindow):
         self.analysis_page.paste_requested.connect(self._paste_pgn)
         self.analysis_page.image_requested.connect(self._recognize_image)
         self.analysis_page.clear_requested.connect(self._clear_analysis_board)
-        self.analysis_page.ply_selected.connect(self.board.goto)
-        self.board.index_changed.connect(self.analysis_page.set_current_ply)
+        self.analysis_page.node_selected.connect(self._on_tree_node_selected)
+        self.board.index_changed.connect(self._on_board_index_changed)
         self.chat_page.send_requested.connect(self._send_chat)
         self.chat_page.reset_requested.connect(self._reset_chat)
         self.stats_page.history_cleared.connect(self._clear_history)
@@ -551,7 +554,7 @@ class MainWindow(QMainWindow):
         self._user_side = player_side(pgn, (self.profile or {}).get("username", ""), game=game)
         self.board.set_interactive(False)
         self.board.set_edit_enabled(False)
-        self.analysis_page.show_game(game)
+        self._show_board_tree()
         self.analysis_page.set_status(t("status_parsing", self._language))
         self.analysis_page.set_busy(True)
         self.tabs.setCurrentWidget(self.analysis_page)
@@ -592,8 +595,55 @@ class MainWindow(QMainWindow):
         self.board.play_move(from_square, to_square)
 
     def _on_line_changed(self, replaced):
+        if self._results:
+            # Exploring after a review must keep the analysed mainline. The
+            # move list shows the branch; the labels return on the mainline.
+            self._show_board_tree()
+            self._sync_tree_review()
+            return
         self._invalidate_analysis(clear_chat=True)
         self._refresh_analysis_line("")
+
+    def _show_board_tree(self):
+        root = self.board.variation_root()
+        if root is None:
+            self.analysis_page.show_empty()
+            return
+        self.analysis_page.show_tree(root, self.board.current_node())
+
+    def _on_board_index_changed(self, index):
+        node = self.board.current_node()
+        if node is not None:
+            self.analysis_page.set_current_node(node)
+        else:
+            self.analysis_page.set_current_ply(index)
+        self._sync_tree_review()
+
+    def _on_tree_node_selected(self, node):
+        if node is None:
+            return
+        if self.board.goto_node(node):
+            self.analysis_page.set_current_node(node)
+
+    def _tree_on_mainline(self):
+        mainline = self._analysis_mainline_uci
+        if not mainline:
+            return True
+        if not self.board.contains_line(mainline):
+            return False
+        path = self.board.current_line_uci()
+        count = min(len(path), len(mainline))
+        return path[:count] == mainline[:count]
+
+    def _sync_tree_review(self):
+        if not self._results:
+            return
+        on_mainline = self._tree_on_mainline()
+        if on_mainline == self._tree_review_visible:
+            return
+        self._tree_review_visible = on_mainline
+        self.analysis_page.set_review_visible(on_mainline)
+        self.board.set_results(self._results if on_mainline else [])
 
     def _on_position_applied(self, fen):
         self._invalidate_analysis(clear_chat=True)
@@ -617,6 +667,8 @@ class MainWindow(QMainWindow):
 
     def _clear_analysis_results(self):
         self._results = []
+        self._analysis_mainline_uci = ()
+        self._tree_review_visible = True
         self.board.set_results([])
         self.analysis_page.set_accuracy(None)
         self.analysis_page.set_review([])
@@ -626,7 +678,10 @@ class MainWindow(QMainWindow):
         self._current_game = self.board.line_game()
         self._current_pgn = str(self._current_game)
         if show_moves:
-            self.analysis_page.show_game(self._current_game)
+            if self.board.variation_root() is not None:
+                self._show_board_tree()
+            else:
+                self.analysis_page.show_game(self._current_game)
         else:
             self.analysis_page.show_empty()
         if status is not None:
@@ -637,6 +692,10 @@ class MainWindow(QMainWindow):
             return
         annotated, _ = classify(results, self._current_pgn, game=self._current_game)
         self._results = annotated
+        self._analysis_mainline_uci = tuple(
+            move.uci() for move in self._current_game.mainline_moves()
+        )
+        self._tree_review_visible = True
         self.board.set_results(annotated)
         self.analysis_page.set_progress(100)
         self.analysis_page.set_accuracy(accuracy)
@@ -727,7 +786,7 @@ class MainWindow(QMainWindow):
         self._user_side = player_side(
             game_text, (self.profile or {}).get("username", ""), game=game
         )
-        self.analysis_page.show_game(game)
+        self._show_board_tree()
         self.analysis_page.set_status("")
         self.tabs.setCurrentWidget(self.analysis_page)
         return True

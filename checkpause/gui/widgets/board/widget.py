@@ -1,3 +1,4 @@
+import contextlib
 import os
 import time
 
@@ -87,6 +88,9 @@ class BoardWidget(QWidget):
         self._lesson_arrows = []
         self._lesson_mode = False
         self._shown = False
+        self._tree_enabled = False
+        self._tree_root = None
+        self._node = None
 
         self._anim_timer = QTimer(self)
         self._anim_timer.setInterval(FRAME_MS)
@@ -379,6 +383,12 @@ class BoardWidget(QWidget):
         self._live_eval = None
         self._last_position_fen = None
         self._index = 0
+        if self._tree_enabled:
+            # Keep the parsed game's variations, but detach from the caller's
+            # object so exploring on the board never mutates the loaded game.
+            self._tree_root = self._clone_game(game)
+            self._node = self._tree_root
+            self._moves = []
         self.render()
         return True, None
 
@@ -391,6 +401,7 @@ class BoardWidget(QWidget):
         self._live_eval = None
         self._last_position_fen = None
         self._index = 0
+        self._reset_tree()
         self.render()
 
     def set_navigation_visible(self, visible):
@@ -538,6 +549,7 @@ class BoardWidget(QWidget):
         self._eval_value_label.setVisible(False)
         self._last_position_fen = None
         self._index = 0
+        self._reset_tree()
         self.render()
 
     def set_eval_available(self, available):
@@ -621,6 +633,7 @@ class BoardWidget(QWidget):
             self._index = len(self._moves)
         else:
             self._index = max(0, min(index, len(self._moves)))
+        self._reset_tree()
         self.render()
         if animate and self._index == len(self._moves) and len(self._moves) > previous_count:
             self._start_animation(self._moves[-1], forward=True, sound=sound)
@@ -660,7 +673,13 @@ class BoardWidget(QWidget):
         if self._editable:
             return
         self._stop_animation()
-        self._edit_backup = (self._start_fen, list(self._moves), self._index)
+        self._edit_backup = (
+            self._start_fen,
+            list(self._moves),
+            self._index,
+            self._tree_root,
+            self._node,
+        )
         self._editable = True
         self._edit_tool = None
         self._selected = None
@@ -692,7 +711,13 @@ class BoardWidget(QWidget):
         backup = self._edit_backup
         self._end_edit()
         if backup is not None:
-            self._start_fen, moves, index = backup
+            (
+                self._start_fen,
+                moves,
+                index,
+                self._tree_root,
+                self._node,
+            ) = backup
             self._moves = list(moves)
             self._index = index
         self.render()
@@ -840,6 +865,8 @@ class BoardWidget(QWidget):
         if move not in self._board.legal_moves:
             self.clear_selection()
             return False
+        if self._tree_enabled and self._tree_root is not None and self._node is not None:
+            return self._play_tree_move(move)
         if self._index < len(self._moves) and self._moves[self._index] == move:
             self._index += 1
             self.render()
@@ -873,6 +900,123 @@ class BoardWidget(QWidget):
 
     def line_pgn(self, up_to=None):
         return str(self.line_game(up_to))
+
+    # -- variations -----------------------------------------------------
+    def set_variations_enabled(self, enabled):
+        """Keep every explored line as a branch instead of replacing it.
+
+        Off by default so the play, puzzle and lesson pages keep their single
+        line behaviour. The analysis page turns it on.
+        """
+        enabled = bool(enabled)
+        if enabled == self._tree_enabled:
+            return
+        self._tree_enabled = enabled
+        if enabled:
+            self._reset_tree()
+        else:
+            self._tree_root = None
+            self._node = None
+
+    def variation_root(self):
+        return self._tree_root
+
+    def current_node(self):
+        return self._node
+
+    def current_line_uci(self):
+        return tuple(move.uci() for move in self._moves)
+
+    def contains_line(self, uci_moves):
+        """Whether every move of ``uci_moves`` still exists as one path."""
+        node = self._tree_root
+        if node is None:
+            return False
+        for uci in uci_moves:
+            try:
+                move = chess.Move.from_uci(uci)
+            except ValueError:
+                return False
+            node = next((child for child in node.variations if child.move == move), None)
+            if node is None:
+                return False
+        return True
+
+    def goto_node(self, node):
+        if not self._tree_enabled or not self._is_tree_node(node):
+            return False
+        if node is self._node:
+            return True
+        self._node = node
+        self._sync_moves_from_tree()
+        self.render()
+        self.index_changed.emit(self._index)
+        return True
+
+    def _play_tree_move(self, move):
+        child = next((child for child in self._node.variations if child.move == move), None)
+        created = child is None
+        if created:
+            child = self._node.add_variation(move)
+        self._node = child
+        self._sync_moves_from_tree()
+        self.render()
+        self._play_sound(move, forward=True)
+        if created:
+            self.line_changed.emit(True)
+        self.index_changed.emit(self._index)
+        return True
+
+    def _is_tree_node(self, node):
+        while node is not None:
+            if node is self._tree_root:
+                return True
+            node = node.parent
+        return False
+
+    def _sync_moves_from_tree(self):
+        moves = []
+        node = self._node
+        while node is not None and node.parent is not None:
+            moves.append(node.move)
+            node = node.parent
+        moves.reverse()
+        self._moves = moves
+        self._index = len(moves)
+
+    def _reset_tree(self):
+        if not self._tree_enabled:
+            self._tree_root = None
+            self._node = None
+            return
+        root = chess.pgn.Game()
+        if self._start_fen:
+            with contextlib.suppress(ValueError):
+                root.setup(chess.Board(self._start_fen))
+        node = root
+        for move in self._moves:
+            node = node.add_variation(move)
+        depth = max(0, min(self._index, len(self._moves)))
+        current = root
+        for _ in range(depth):
+            if not current.variations:
+                break
+            current = current.variations[0]
+        self._tree_root = root
+        self._node = current
+
+    def _clone_game(self, game):
+        root = chess.pgn.Game()
+        if self._start_fen:
+            with contextlib.suppress(ValueError):
+                root.setup(chess.Board(self._start_fen))
+        self._copy_variations(game, root)
+        return root
+
+    def _copy_variations(self, source, target):
+        for child in source.variations:
+            copied = target.add_variation(child.move)
+            self._copy_variations(child, copied)
 
     def clear_selection(self):
         self._selected = None
@@ -1024,7 +1168,12 @@ class BoardWidget(QWidget):
         self._canvas.update()
 
     def goto(self, index, animate=True, sound=True):
-        if not self._moves or self._editable:
+        if self._editable:
+            return
+        if self._tree_enabled and self._tree_root is not None:
+            self._goto_tree(index, animate=animate, sound=sound)
+            return
+        if not self._moves:
             return
         index = max(0, min(index, len(self._moves)))
         if index == self._index:
@@ -1034,6 +1183,36 @@ class BoardWidget(QWidget):
         self.render()
         if animate and step in (1, -1):
             move = self._moves[index - 1] if step > 0 else self._moves[index]
+            self._start_animation(move, forward=step > 0, sound=sound)
+        self.index_changed.emit(self._index)
+
+    def _goto_tree(self, index, animate=True, sound=True):
+        if self._node is None:
+            return
+        index = max(0, index)
+        depth = len(self._moves)
+        if index == depth:
+            return
+        old = self._node
+        node = old
+        step = 1 if index > depth else -1
+        if step < 0:
+            for _ in range(depth - index):
+                if node.parent is None:
+                    break
+                node = node.parent
+        else:
+            for _ in range(index - depth):
+                if not node.variations:
+                    break
+                node = node.variations[0]
+        if node is old:
+            return
+        self._node = node
+        self._sync_moves_from_tree()
+        self.render()
+        if animate and abs(self._index - depth) == 1:
+            move = node.move if step > 0 else old.move
             self._start_animation(move, forward=step > 0, sound=sound)
         self.index_changed.emit(self._index)
 
@@ -1047,11 +1226,24 @@ class BoardWidget(QWidget):
         self.goto(self._index + 1)
 
     def last(self):
+        if self._tree_enabled and self._node is not None:
+            extra = 0
+            node = self._node
+            while node.variations:
+                node = node.variations[0]
+                extra += 1
+            self.goto(len(self._moves) + extra)
+            return
         self.goto(len(self._moves))
 
     def undo(self):
         """Take back the last move of the line."""
-        if not self._interactive or self._editable or not self._moves:
+        if not self._interactive or self._editable:
+            return
+        if self._tree_enabled and self._tree_root is not None:
+            self._undo_branch()
+            return
+        if not self._moves:
             return
         at_end = self._index == len(self._moves)
         removed = self._moves.pop()
@@ -1060,6 +1252,32 @@ class BoardWidget(QWidget):
         self.line_changed.emit(True)
         if at_end:
             self._start_animation(removed, forward=False)
+        self.index_changed.emit(self._index)
+
+    def _undo_branch(self):
+        """Delete the latest move of the current line, wherever the cursor is.
+
+        The latest move is the leaf reached by following the line forward from
+        the current node. The cursor stays put unless it was standing on that
+        leaf, in which case it steps back to the parent.
+        """
+        if self._node is None or self._node.parent is None:
+            return
+        tip = self._node
+        while tip.variations:
+            tip = tip.variations[0]
+        at_tip = tip is self._node
+        parent = tip.parent
+        parent.variations.remove(tip)
+        move = tip.move
+        tip.parent = None
+        if at_tip:
+            self._node = parent
+        self._sync_moves_from_tree()
+        self.render()
+        self.line_changed.emit(True)
+        if at_tip:
+            self._start_animation(move, forward=False)
         self.index_changed.emit(self._index)
 
     def flip(self):
@@ -1167,12 +1385,19 @@ class BoardWidget(QWidget):
         self._canvas.update()
 
         self._nav.setEnabled(not self._editable)
-        has_moves = bool(self._moves)
-        self._btn_first.setEnabled(has_moves and self._index > 0)
-        self._btn_prev.setEnabled(has_moves and self._index > 0)
-        self._btn_next.setEnabled(has_moves and self._index < len(self._moves))
-        self._btn_last.setEnabled(has_moves and self._index < len(self._moves))
-        self._btn_undo.setEnabled(self._interactive and has_moves)
+        if self._tree_enabled and self._node is not None:
+            has_prev = self._node.parent is not None
+            has_next = bool(self._node.variations)
+            has_undo = has_prev
+        else:
+            has_prev = bool(self._moves) and self._index > 0
+            has_next = bool(self._moves) and self._index < len(self._moves)
+            has_undo = bool(self._moves)
+        self._btn_first.setEnabled(has_prev)
+        self._btn_prev.setEnabled(has_prev)
+        self._btn_next.setEnabled(has_next)
+        self._btn_last.setEnabled(has_next)
+        self._btn_undo.setEnabled(self._interactive and has_undo)
 
         self._emit_position_changed()
 
