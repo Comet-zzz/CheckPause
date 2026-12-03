@@ -1,3 +1,46 @@
+# v2.2.2 – Move Branches & Update Download
+
+> **A focused update: explore alternative lines as indented branches in the move history without losing your annotations, and a more robust in-app updater that can be minimized, keeps the system awake, and resumes interrupted downloads.**
+
+---
+
+## 🎯 What's New
+
+### 🌿 Move history branches
+- 在历史局面改走其他着法时，该变化会保留为缩进分支，可点击切换。
+- 分支仅用于探索，不参与复盘标注；返回主线时原有标注自动恢复。
+
+- Alternative moves from an earlier position are retained as indented branches that can be clicked to switch between lines.
+- Branches are used for exploration only and are excluded from review labels; original annotations are restored when returning to the main line.
+
+### ⬇️ Update download
+- 更新下载窗口支持最小化，下载期间阻止系统进入休眠。
+- 下载中断后自动重试并从已完成部分续传，最多 3 次，不再从头重新下载。
+- 移除进度条内重复的百分比，仅保留上方文字中的数值。
+
+- The download window can be minimized, and system sleep is blocked during the download.
+- Interrupted downloads are retried automatically and resumed from the completed part, up to 3 times, rather than restarting from the beginning.
+- Removed the duplicated percentage inside the progress bar; only the value in the text above remains.
+
+## 🛠️ Full Changelog
+- feat(analysis): keep alternative moves as switchable indented branches
+- fix(analysis): exclude branches from review labels and restore main-line annotations
+- feat(updater): allow minimizing the download window
+- feat(updater): prevent sleep and resume interrupted downloads with retries
+- fix(updater): remove the duplicated percentage in the progress bar
+
+---
+
+## ⚠️ Breaking Changes
+
+- No breaking changes.
+
+---
+
+**Full Changelog**: https://github.com/Comet-zzz/CheckPause/compare/v2.2.1...v2.2.2
+
+---
+
 # v2.2.1 – Bug Fixes & Interface Polish
 
 > **A focused patch: faster engine replies, smoother move review, more reliable PGN and analysis handling, and a cleaner interface.**
