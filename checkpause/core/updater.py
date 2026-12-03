@@ -89,7 +89,18 @@ class UpdateInfo:
     version: str
     url: str
     notes: str = ""
+    notes_en: str = ""
     sha256: str = ""
+
+    def notes_for(self, language="zh-CN"):
+        """Release notes in the requested language, falling back to Chinese.
+
+        The manifest keeps ``notes`` as the Chinese baseline so older clients,
+        which only read that field, still show something sensible.
+        """
+        if str(language).lower().startswith("en") and self.notes_en:
+            return self.notes_en
+        return self.notes
 
 
 class UpdateCheckError(RuntimeError):
@@ -260,6 +271,7 @@ def _manifest_to_info(manifest, current, key):
         version=latest,
         url=url,
         notes=str(manifest.get("notes") or "").strip(),
+        notes_en=str(manifest.get("notes_en") or "").strip(),
         sha256=digest,
     )
 

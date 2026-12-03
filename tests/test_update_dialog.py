@@ -1,6 +1,5 @@
 import os
 import unittest
-from types import SimpleNamespace
 from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -8,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
+    from checkpause.core.updater import UpdateInfo
     from checkpause.gui import dialogs
     from checkpause.i18n import t
 
@@ -19,10 +19,9 @@ except Exception:
 @unittest.skipUnless(_APP is not None, "Qt is not available")
 class UpdateDialogTests(unittest.TestCase):
     def setUp(self):
-        self.info = SimpleNamespace(
+        self.info = UpdateInfo(
             version="2.0.5",
             url="https://example.com/CheckPause_Setup_2.0.5.zip",
-            notes="",
         )
 
     def test_in_app_update_does_not_open_a_browser(self):

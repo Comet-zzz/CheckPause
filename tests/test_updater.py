@@ -373,6 +373,30 @@ class CheckForUpdateTests(unittest.TestCase):
             ),
         )
 
+    def test_reports_release_notes_in_both_languages(self):
+        opener = FakeOpener(
+            {
+                "latest": "1.5.1",
+                "url": "https://example.com/CheckPause_Setup_1.5.1.exe",
+                "notes": "修复崩溃",
+                "notes_en": "Fixes a crash",
+            }
+        )
+        info = check_for_update(current="1.5.0", opener=opener)
+        self.assertEqual(info.notes_for("zh-CN"), "修复崩溃")
+        self.assertEqual(info.notes_for("en-US"), "Fixes a crash")
+
+    def test_english_falls_back_to_chinese_notes_when_missing(self):
+        opener = FakeOpener(
+            {
+                "latest": "1.5.1",
+                "url": "https://example.com/CheckPause_Setup_1.5.1.exe",
+                "notes": "修复崩溃",
+            }
+        )
+        info = check_for_update(current="1.5.0", opener=opener)
+        self.assertEqual(info.notes_for("en-US"), "修复崩溃")
+
     def test_stays_quiet_when_already_current(self):
         opener = FakeOpener({"latest": "1.5.0", "url": "https://example.com/setup.exe"})
         self.assertIsNone(check_for_update(current="1.5.0", opener=opener))

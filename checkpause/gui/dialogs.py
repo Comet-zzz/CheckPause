@@ -1004,8 +1004,9 @@ def show_update_dialog(parent, language, info, in_app=False):
             current=APP_VERSION,
         )
     )
-    if info.notes:
-        box.setInformativeText(info.notes)
+    notes = info.notes_for(language)
+    if notes:
+        box.setInformativeText(notes)
 
     download_key = "update_download_install" if in_app else "update_download"
     download = box.addButton(t(download_key, language), QMessageBox.ButtonRole.AcceptRole)
