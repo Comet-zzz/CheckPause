@@ -1,14 +1,15 @@
 {
-  "latest": "2.2.1",
-  "notes": "更快的 AI 落子与更顺手的复盘：Stockfish 常驻、鼠标滚轮浏览着法、多局 PGN 选择与界面细节优化。",
+  "latest": "2.2.2",
+  "notes": "支持在着法记录中把其他走法保留为可切换的缩进分支；更新下载支持最小化、阻止休眠，断线后可从已完成部分续传。",
+  "notes_en": "Alternative moves are kept as switchable indented branches in the move history; update downloads can be minimized, block sleep, and resume after interruptions.",
   "sha256": {
-    "windows-x86_64": "214c697efd53bdc7a287df484b6bbae22d11227357434e1f2c8051a2de861c71"
+    "windows-x86_64": "afe6ed7b2a90a679e31a5ba39ce143014778856cfeea6f44c9ec5636244fab96"
   },
-  "sig": "eNIuYcNSCYQTgx0nAk3Pc9vTLFtSnGBnPSOHz+QkXGJR9hYDzDABkOCm9VNJhgbV3O3yQDcXE1JeRoG47WuhAw==",
-  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.1.zip",
+  "sig": "WrdKMQlAuE+jUZiiHFMPcF0uEty8W2mosdVvZSai6BfD8RSF+Q+822U06aUcz1O0yTZGFzZsAafgaW/20tMIBw==",
+  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.2.zip",
   "urls": {
-    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.1-macOS-M-series.dmg",
-    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.1-macOS-Intel.dmg",
-    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.1.zip"
+    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-M-series.dmg",
+    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-Intel.dmg",
+    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.2.zip"
   }
 }
