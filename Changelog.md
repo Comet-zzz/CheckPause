@@ -1,3 +1,33 @@
+# v2.2.3 – Scroll Wheel & Puzzle Labels
+
+> **A small patch: on the analysis board the mouse wheel now advances through moves in both directions, and the puzzle training result labels are shorter.**
+
+---
+
+## 🎯 What's New
+
+### 🖱️ Analysis board scrolling
+- 修复分析界面用鼠标滚轮下滚时无法前进查看棋谱的问题。
+
+- Fixed the analysis board ignoring mouse-wheel scrolls that tried to advance.
+
+
+## 🛠️ Full Changelog
+- fix(analysis): let the mouse wheel advance through move branches
+- fix(puzzle): shorten the training result labels
+
+---
+
+## ⚠️ Breaking Changes
+
+- No breaking changes.
+
+---
+
+**Full Changelog**: https://github.com/Comet-zzz/CheckPause/compare/v2.2.2...v2.2.3
+
+---
+
 # v2.2.2 – Move Branches & Update Download
 
 > **A focused update: explore alternative lines as indented branches in the move history without losing your annotations, and a more robust in-app updater that can be minimized, keeps the system awake, and resumes interrupted downloads.**
