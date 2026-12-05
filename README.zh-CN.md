@@ -1,7 +1,7 @@
 # ♟️ CheckPause
 
 
-<a href="#⬇️-下载"><img alt="下载量" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.2/CheckPause_Setup_2.2.2.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.2/CheckPause-2.2.2-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.2/CheckPause-2.2.2-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="#⬇️-下载"><img alt="下载量" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
@@ -77,7 +77,7 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ### Windows 用户
 
-1. 从文末「下载」获取 `CheckPause_Setup_2.2.2.zip`，解压后得到 `CheckPause_Setup_2.2.2.exe`；
+1. 从文末「下载」获取 `CheckPause_Setup_2.2.3.zip`，解压后得到 `CheckPause_Setup_2.2.3.exe`；
 2. 双击运行安装包，按提示完成安装（无需管理员权限，可勾选创建桌面快捷方式）；
 3. 从桌面或开始菜单启动 CheckPause，首次使用可选择登录/注册云端账号，或直接进入离线模式；
 4. 打开左侧栏齿轮菜单 →「API 设置...」，填写任意 OpenAI 兼容接口的 API Key、接口地址与模型名称（例如 DeepSeek）；
@@ -124,18 +124,18 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ## ⬇️ 下载
 
-**最新版：CheckPause v2.2.2（Windows x64）**
+**最新版：CheckPause v2.2.3（Windows x64）**
 
-- 🚀 **全球 CDN（推荐）**：[CheckPause_Setup_2.2.2.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.2.zip) — 托管在 Cloudflare R2，海外和代理网络通常比旧镜像快很多
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.2/CheckPause_Setup_2.2.2.zip)（138.9 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
-- SHA-256：`AFE6ED7B2A90A679E31A5BA39CE143014778856CFEEA6F44C9EC5636244FAB96`（压缩包；两个链接是同一个文件，哈希一致）
-- **解压压缩包**，得到 `CheckPause_Setup_2.2.2.exe`（其 SHA-256 为 `8DDF3250161F07668D15BFBC38CD39179AEB1506FE3E63080485F9CDAFDF33D1`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
+- 🚀 **全球 CDN（推荐）**：[CheckPause_Setup_2.2.3.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip) — 托管在 Cloudflare R2，海外和代理网络通常比旧镜像快很多
+- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip)（138.9 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
+- SHA-256：`C779E38C4CC58E15961F45F2226E2AA37D641D0818F7C7A4665DBA494F7C9BD1`（压缩包；两个链接是同一个文件，哈希一致）
+- **解压压缩包**，得到 `CheckPause_Setup_2.2.3.exe`（其 SHA-256 为 `814C9A74FA6F8D5F7E3520970995FF196CEF9213F21F4B019674052608F6F24E`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
 
-**macOS 最新版：CheckPause v2.2.2**
+**macOS 最新版：CheckPause v2.2.3**
 
-- 🚀 **全球 CDN（推荐）**：[M 系列](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-M-series.dmg)（177.0 MiB）｜[Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-Intel.dmg)（100.2 MiB）
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.2.2)（发布页上有两个 `.dmg`）
-- SHA-256：Apple Silicon `23D79B368259ED7E9911DA5115E29F2A18A6962781DC14F4CEF775379EAD4E35`，Intel `9EAB7B420133BDA15EB72380962F06E0FCED403BCD8B28CF6719732ED17E252C`
+- 🚀 **全球 CDN（推荐）**：[M 系列](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg)（177.0 MiB）｜[Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg)（100.2 MiB）
+- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.2.3)（发布页上有两个 `.dmg`）
+- SHA-256：Apple Silicon `41A50080338A2EC81D41CE3AE20CC0FFD8316077A9D3C5EA026C8AD3B0CD00CE`，Intel `21B5731B84904B2DD45A5EFAB983E3AFAA5DD913DDB7EE087FEF8E3C6D057AB4`
 - 打开 `.dmg`，把 CheckPause 拖进「应用程序」，首次打开请**右键点击图标 → 打开**（程序未签名、未公证）。
 - 全部版本：https://github.com/Comet-zzz/CheckPause/releases
 
