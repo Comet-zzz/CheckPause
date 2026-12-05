@@ -14,6 +14,7 @@ class PlaySession:
         self.board = chess.Board()
         self.moves = []
         self.start_fen = None
+        self.chess960 = False
         self.opening_ply = 0
         self.game_over = False
         self.result_kind = None
@@ -32,15 +33,17 @@ class PlaySession:
         opening_moves=(),
         time_control=None,
         now=None,
+        chess960=False,
     ):
         if human_color is not None:
             self.human_color = human_color
         self.moves = []
+        self.chess960 = bool(chess960)
         if start_fen:
-            self.board = chess.Board(start_fen)
+            self.board = chess.Board(start_fen, chess960=self.chess960)
             self.start_fen = start_fen
         else:
-            self.board = chess.Board()
+            self.board = chess.Board(chess960=self.chess960)
             self.start_fen = None
             for move in opening_moves:
                 if move not in self.board.legal_moves:

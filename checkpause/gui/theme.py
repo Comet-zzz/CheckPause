@@ -621,6 +621,30 @@ QScrollArea > QWidget > QWidget {
     font-size: 12px;
     font-weight: 600;
 }
+QPushButton#modeHeader {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid $border;
+    border-radius: 0px;
+    padding: 0px;
+    min-height: 46px;
+    text-align: left;
+}
+QPushButton#modeHeader:hover {
+    background-color: $hover;
+}
+QPushButton#modeHeader:checked {
+    border-bottom: 2px solid $accent;
+}
+#modeHeaderTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: $text;
+}
+#modeHeaderSummary {
+    color: $text_muted;
+    font-size: 12px;
+}
 #segmentedControl {
     background-color: $surface_alt;
     border: 1px solid $border;

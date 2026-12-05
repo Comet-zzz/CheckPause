@@ -117,11 +117,11 @@ class PlayEngineWorker(QThread):
         self._token = 0
         self._running = True
 
-    def request(self, fen, rating, game):
+    def request(self, fen, rating, game, chess960=False):
         with self._wake:
             self._token += 1
             token = self._token
-            self._request = (token, fen, int(rating), game)
+            self._request = (token, fen, int(rating), game, bool(chess960))
             self._wake.notify_all()
         return token
 
@@ -146,10 +146,10 @@ class PlayEngineWorker(QThread):
                         self._wake.wait()
                     if not self._running:
                         break
-                    token, fen, rating, game = self._request
+                    token, fen, rating, game, chess960 = self._request
                     self._request = None
                 try:
-                    move = self._play(fen, rating, game)
+                    move = self._play(fen, rating, game, chess960)
                 except Exception as exc:
                     self._discard_engine()
                     if self._is_current(token):
@@ -168,7 +168,7 @@ class PlayEngineWorker(QThread):
         with self._lock:
             return self._running and token == self._token
 
-    def _play(self, fen, rating, game):
+    def _play(self, fen, rating, game, chess960=False):
         engine = self._ensure_engine()
         settings = play_engine_settings(
             rating, elo_floor=self._elo_floor, supports_elo=self._supports_elo
@@ -179,7 +179,7 @@ class PlayEngineWorker(QThread):
             # overrides Skill Level, so switch it off explicitly.
             options["UCI_LimitStrength"] = False
         result = engine.play(
-            chess.Board(fen),
+            chess.Board(fen, chess960=chess960),
             chess.engine.Limit(nodes=settings["nodes"]),
             game=game,
             options=options,
@@ -228,9 +228,9 @@ class LiveAnalysisWorker(QThread):
         self._generation = 0
         self._running = True
 
-    def request(self, fen, depth, token):
+    def request(self, fen, depth, token, chess960=False):
         with self._wake:
-            self._request = (fen, depth, token)
+            self._request = (fen, depth, token, bool(chess960))
             self._generation += 1
             self._wake.notify_all()
 
@@ -253,10 +253,10 @@ class LiveAnalysisWorker(QThread):
                         self._wake.wait()
                     if not self._running:
                         break
-                    fen, depth, token = self._request
+                    fen, depth, token, chess960 = self._request
                     self._request = None
                     generation = self._generation
-                self._search(fen, depth, token, generation)
+                self._search(fen, depth, token, generation, chess960)
         finally:
             engine, self._engine = self._engine, None
             if engine is not None:
@@ -268,9 +268,9 @@ class LiveAnalysisWorker(QThread):
         with self._lock:
             return not self._running or generation != self._generation
 
-    def _search(self, fen, depth, token, generation):
+    def _search(self, fen, depth, token, generation, chess960=False):
         try:
-            board = chess.Board(fen)
+            board = chess.Board(fen, chess960=chess960)
         except ValueError:
             return
         infos = {}

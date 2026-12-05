@@ -35,6 +35,7 @@ class _FakeEngine:
         self.plays.append(
             {
                 "fen": board.fen(),
+                "chess960": board.chess960,
                 "nodes": limit.nodes,
                 "game": game,
                 "options": dict(options or {}),
@@ -118,6 +119,16 @@ class PlayEngineWorkerTests(unittest.TestCase):
         # otherwise the old UCI_Elo keeps overriding Skill Level.
         self.assertFalse(engine.plays[1]["options"]["UCI_LimitStrength"])
         self.assertNotIn("UCI_Elo", engine.plays[1]["options"])
+
+    def test_passes_chess960_games_to_the_engine(self):
+        engine = _FakeEngine(["e2e4"])
+        worker = self._start(self._worker(engine))
+        moves = _SignalLog(worker.move_ready)
+
+        token = worker.request(chess.STARTING_FEN, 1500, 1, chess960=True)
+
+        self.assertEqual(moves.wait(1), [(token, "e2e4")])
+        self.assertTrue(engine.plays[0]["chess960"])
 
     def test_drops_a_move_the_user_already_replaced(self):
         engine = _BlockingEngine(["e2e4", "e7e5"])

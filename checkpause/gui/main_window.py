@@ -1131,7 +1131,7 @@ class MainWindow(QMainWindow):
         worker = self._ensure_eval_worker()
         self._eval_token += 1
         # Latest wins: the worker abandons a search in flight for this one.
-        worker.request(fen, self._eval_depth, self._eval_token)
+        worker.request(fen, self._eval_depth, self._eval_token, self.board.chess960)
 
     def _on_live_eval(self, result):
         if result.get("token") != self._eval_token:

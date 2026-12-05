@@ -1,3 +1,4 @@
+import random
 import time
 
 import chess
@@ -43,6 +44,8 @@ from checkpause.i18n import t
 CLOCK_TICK_MS = 100
 
 START_MODES = ("standard", "opening", "endgame")
+VARIANTS = ("standard", "chess960")
+CHESS960_COUNT = 960
 SIDE_ORDER = (chess.WHITE, chess.BLACK)
 
 
@@ -62,6 +65,9 @@ class PlayPage(QWidget):
         self._level_rating = PLAY_RATING_DEFAULT
         self._time_id = DEFAULT_PLAY_TIME
         self._start_mode = "standard"
+        self._variant = "standard"
+        self._setup_open = True
+        self._chess960_index = random.randrange(CHESS960_COUNT)
         self._opening_index = -1
         self._endgame_index = -1
         self._openings = load_openings()
@@ -110,6 +116,8 @@ class PlayPage(QWidget):
         self._btn_resign.setIconSize(QSize(16, 16))
         self._btn_choose_opening.setIcon(action_icon(self._theme, "list"))
         self._btn_choose_opening.setIconSize(QSize(14, 14))
+        self._btn_shuffle_960.setIcon(action_icon(self._theme, "reset"))
+        self._btn_shuffle_960.setIconSize(QSize(14, 14))
         self._update_pause_button()
 
     def _build_panel(self):
@@ -187,11 +195,49 @@ class PlayPage(QWidget):
         card.setObjectName("panelCard")
         layout = QVBoxLayout(card)
         layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
+        self._setup_layout = layout
 
         self._setup_title = QLabel()
         self._setup_title.setObjectName("setupTitle")
         layout.addWidget(self._setup_title)
+
+        self._variant_headers = {}
+        for variant in VARIANTS:
+            button, title, summary = self._build_variant_header(variant)
+            self._variant_headers[variant] = (button, title, summary)
+            layout.addWidget(button)
+
+        self._setup_body = self._build_setup_body()
+        layout.addWidget(self._setup_body)
+        return card
+
+    def _build_variant_header(self, variant):
+        button = QPushButton()
+        button.setObjectName("modeHeader")
+        button.setCheckable(True)
+        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        button.setMinimumHeight(48)
+        button.clicked.connect(lambda _checked=False, name=variant: self._on_variant_clicked(name))
+        row = QVBoxLayout(button)
+        row.setContentsMargins(12, 6, 12, 6)
+        row.setSpacing(1)
+        title = QLabel()
+        title.setObjectName("modeHeaderTitle")
+        title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        summary = QLabel()
+        summary.setObjectName("modeHeaderSummary")
+        summary.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        summary.setWordWrap(True)
+        row.addWidget(title)
+        row.addWidget(summary)
+        return button, title, summary
+
+    def _build_setup_body(self):
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 2, 0, 0)
+        layout.setSpacing(12)
 
         self._side_label = QLabel()
         self._side_label.setObjectName("fieldLabel")
@@ -236,6 +282,24 @@ class PlayPage(QWidget):
         self._level_slider.valueChanged.connect(self._on_level_changed)
         layout.addWidget(self._level_slider)
 
+        self._standard_block = self._build_standard_block()
+        layout.addWidget(self._standard_block)
+
+        self._chess960_block = self._build_chess960_block()
+        layout.addWidget(self._chess960_block)
+
+        self._btn_start = QPushButton()
+        self._btn_start.setObjectName("primaryButton")
+        self._btn_start.clicked.connect(self._start_game)
+        layout.addWidget(self._btn_start)
+        return body
+
+    def _build_standard_block(self):
+        block = QWidget()
+        layout = QVBoxLayout(block)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+
         self._start_label = QLabel()
         self._start_label.setObjectName("fieldLabel")
         layout.addWidget(self._start_label)
@@ -251,12 +315,41 @@ class PlayPage(QWidget):
         self._endgame_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._endgame_combo.currentIndexChanged.connect(self._on_endgame_changed)
         layout.addWidget(self._endgame_combo)
+        return block
 
-        self._btn_start = QPushButton()
-        self._btn_start.setObjectName("primaryButton")
-        self._btn_start.clicked.connect(self._start_game)
-        layout.addWidget(self._btn_start)
-        return card
+    def _build_chess960_block(self):
+        block = QWidget()
+        layout = QVBoxLayout(block)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+
+        self._chess960_label = QLabel()
+        self._chess960_label.setObjectName("fieldLabel")
+        layout.addWidget(self._chess960_label)
+
+        card = QWidget()
+        card.setObjectName("positionCard")
+        row = QHBoxLayout(card)
+        row.setContentsMargins(12, 10, 12, 10)
+        row.setSpacing(10)
+
+        text = QVBoxLayout()
+        text.setSpacing(2)
+        self._chess960_name = QLabel()
+        self._chess960_name.setObjectName("positionName")
+        self._chess960_name.setWordWrap(True)
+        self._chess960_meta = QLabel()
+        self._chess960_meta.setObjectName("positionMeta")
+        self._chess960_meta.setWordWrap(True)
+        text.addWidget(self._chess960_name)
+        text.addWidget(self._chess960_meta)
+
+        self._btn_shuffle_960 = QPushButton()
+        self._btn_shuffle_960.clicked.connect(self._shuffle_960)
+        row.addLayout(text, 1)
+        row.addWidget(self._btn_shuffle_960, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(card)
+        return block
 
     def _build_side_segments(self):
         container = QWidget()
@@ -322,20 +415,36 @@ class PlayPage(QWidget):
         self._engine_error = None
         self._started = False
         self._game_id += 1
-        endgame = self._selected_endgame() if self._start_mode == "endgame" else None
-        opening = self._selected_opening() if self._start_mode == "opening" else None
-        self._session.new_game(
-            human_color=self._session.human_color,
-            start_fen=endgame["fen"] if endgame is not None else None,
-            opening_moves=opening["moves"] if opening is not None else (),
-            time_control=self._time_control(),
-            now=time.monotonic(),
-        )
-        self.board.set_start_fen(self._session.start_fen)
+        if self._variant == "chess960":
+            start_board = chess.Board.from_chess960_pos(self._chess960_index)
+            start_fen = start_board.fen()
+            self._session.new_game(
+                human_color=self._session.human_color,
+                start_fen=start_fen,
+                time_control=self._time_control(),
+                now=time.monotonic(),
+                chess960=True,
+            )
+            self.board.set_chess960(True)
+            self.board.set_start_fen(start_fen)
+        else:
+            endgame = self._selected_endgame() if self._start_mode == "endgame" else None
+            opening = self._selected_opening() if self._start_mode == "opening" else None
+            self._session.new_game(
+                human_color=self._session.human_color,
+                start_fen=endgame["fen"] if endgame is not None else None,
+                opening_moves=opening["moves"] if opening is not None else (),
+                time_control=self._time_control(),
+                now=time.monotonic(),
+                chess960=False,
+            )
+            self.board.set_chess960(False)
+            self.board.set_start_fen(self._session.start_fen)
         self.board.set_paused(False)
         self.board.set_interactive(False, self._session.human_color)
         self._sync_views()
         self._update_panel_state()
+        self._update_mode_summaries()
 
     def _start_game(self):
         if self._started:
@@ -362,7 +471,10 @@ class PlayPage(QWidget):
     def _rematch(self):
         if not self._session.game_over:
             return
-        self._prepare_game()
+        if self._variant == "chess960":
+            self._shuffle_960()
+        else:
+            self._prepare_game()
         self._start_game()
 
     def _update_panel_state(self):
@@ -385,7 +497,9 @@ class PlayPage(QWidget):
         ]
         endgame = self._selected_endgame() if self._start_mode == "endgame" else None
         opening = self._selected_opening() if self._start_mode == "opening" else None
-        if endgame is not None:
+        if self._session.chess960:
+            parts.append(t("play_960_summary", self._language, index=self._chess960_index))
+        elif endgame is not None:
             parts.append(t("play_endgame_" + endgame["id"], self._language))
         elif opening is not None:
             parts.append(opening_display_name(opening, self._language))
@@ -445,6 +559,95 @@ class PlayPage(QWidget):
     def _selected_endgame(self):
         if 0 <= self._endgame_index < len(self._endgames):
             return self._endgames[self._endgame_index]
+        return None
+
+    def _on_variant_clicked(self, variant):
+        if variant not in VARIANTS:
+            return
+        if variant == self._variant:
+            self._setup_open = not self._setup_open
+            self._sync_variant_ui()
+            return
+        self._variant = variant
+        self._setup_open = True
+        self._sync_variant_ui()
+        self._prepare_game()
+
+    def _sync_variant_ui(self):
+        reveal = self._setup_open
+        for variant, (button, _title, _summary) in self._variant_headers.items():
+            button.setChecked(variant == self._variant and reveal)
+        self._standard_block.setVisible(self._variant == "standard")
+        self._chess960_block.setVisible(self._variant == "chess960")
+        self._setup_body.setVisible(reveal)
+        if reveal:
+            self._setup_layout.removeWidget(self._setup_body)
+            self._setup_layout.insertWidget(
+                2 if self._variant == "standard" else 3, self._setup_body
+            )
+        self._update_chess960_card()
+        self._update_mode_summaries()
+
+    def _update_mode_summaries(self):
+        side_key = (
+            "play_side_white" if self._session.human_color == chess.WHITE else "play_side_black"
+        )
+        tier = t("play_level_" + play_rating_tier(self._level_rating), self._language)
+        base = [
+            t(side_key, self._language),
+            t("play_time_" + self._time_control()["id"], self._language),
+            tier,
+        ]
+        for variant, (_button, _title, summary) in self._variant_headers.items():
+            parts = list(base)
+            if variant == "chess960":
+                parts.append(t("play_960_summary", self._language, index=self._chess960_index))
+            else:
+                endgame = self._selected_endgame() if self._start_mode == "endgame" else None
+                opening = self._selected_opening() if self._start_mode == "opening" else None
+                if endgame is not None:
+                    parts.append(t("play_endgame_" + endgame["id"], self._language))
+                elif opening is not None:
+                    parts.append(opening_display_name(opening, self._language))
+                else:
+                    parts.append(t("play_start_standard", self._language))
+            summary.setText(" · ".join(parts))
+
+    def _update_chess960_card(self):
+        board = chess.Board.from_chess960_pos(self._chess960_index)
+        back_rank = []
+        for file in range(8):
+            piece = board.piece_at(chess.square(file, 0))
+            back_rank.append(piece.symbol().upper() if piece is not None else "?")
+        self._chess960_name.setText(t("play_960_name", self._language, index=self._chess960_index))
+        self._chess960_meta.setText(t("play_960_meta", self._language, layout=" ".join(back_rank)))
+
+    def _shuffle_960(self):
+        previous = self._chess960_index
+        index = random.randrange(CHESS960_COUNT)
+        if index == previous:
+            index = (index + 1) % CHESS960_COUNT
+        self._chess960_index = index
+        self._update_chess960_card()
+        self._update_mode_summaries()
+        if self._variant == "chess960":
+            self._prepare_game()
+
+    def _chess960_castling_move(self, from_square, to_square):
+        board = self._session.board
+        piece = board.piece_at(from_square)
+        if piece is None or piece.piece_type != chess.KING:
+            return None
+        rank = chess.square_rank(from_square)
+        if to_square not in (chess.square(6, rank), chess.square(2, rank)):
+            return None
+        for move in board.legal_moves:
+            if move.from_square != from_square or not board.is_castling(move):
+                continue
+            if board.is_kingside_castling(move) and to_square == chess.square(6, rank):
+                return move
+            if board.is_queenside_castling(move) and to_square == chess.square(2, rank):
+                return move
         return None
 
     def _sync_start_mode(self):
@@ -629,6 +832,7 @@ class PlayPage(QWidget):
 
     def _update_level_display(self):
         self._level_value.setText(str(self._level_rating))
+        self._update_mode_summaries()
 
     def _on_move_requested(self, from_square, to_square):
         session = self._session
@@ -650,6 +854,10 @@ class PlayPage(QWidget):
                 return
             move = chess.Move(from_square, to_square, promotion=promotion)
 
+        if move not in session.board.legal_moves and session.chess960:
+            castling = self._chess960_castling_move(from_square, to_square)
+            if castling is not None:
+                move = castling
         if move not in session.board.legal_moves:
             self.board.clear_selection()
             return
@@ -681,6 +889,7 @@ class PlayPage(QWidget):
             self._session.board.fen(),
             self._level_rating,
             self._game_id,
+            self._session.chess960,
         )
         self._update_buttons()
 
@@ -810,6 +1019,8 @@ class PlayPage(QWidget):
         self._level_rating = PLAY_RATING_DEFAULT
         self._time_id = DEFAULT_PLAY_TIME
         self._start_mode = "standard"
+        self._variant = "standard"
+        self._setup_open = True
         self._opening_index = -1
         self._endgame_index = -1
         self._side_buttons[chess.WHITE].setChecked(True)
@@ -895,12 +1106,19 @@ class PlayPage(QWidget):
         ):
             self._mode_buttons[mode].setText(t(key, language))
 
+        for variant, (button, title, _summary) in self._variant_headers.items():
+            label = t("play_variant_" + variant, language)
+            title.setText(label)
+            button.setAccessibleName(label)
+
         self._side_label.setText(t("play_side_label", language))
         self._level_label.setText(t("play_level_label", language))
         self._time_label.setText(t("play_time_label", language))
         self._start_label.setText(t("play_start_position_label", language))
+        self._chess960_label.setText(t("play_960_label", language))
         self._setup_title.setText(t("play_setup_title", language))
         self._btn_choose_opening.setText(t("play_choose_opening", language))
+        self._btn_shuffle_960.setText(t("play_960_shuffle", language))
         self._btn_start.setText(t("play_start", language))
         self._btn_leave.setText(t("play_leave_game", language))
         self._btn_rematch.setText(t("play_new_game", language))
@@ -909,6 +1127,7 @@ class PlayPage(QWidget):
         self._btn_import.setText(t("play_import", language))
 
         self._sync_start_mode()
+        self._sync_variant_ui()
         self._update_pause_button()
         self._update_level_display()
         self._update_clock_labels()

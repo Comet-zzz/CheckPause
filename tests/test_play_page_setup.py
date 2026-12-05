@@ -72,6 +72,43 @@ class PlaySetupTests(unittest.TestCase):
         self.assertEqual(self.page._start_mode, "opening")
         self.assertEqual(self.page._opening_index, 0)
 
+    def test_chess960_variant_shows_its_own_setup(self):
+        self.page._on_variant_clicked("chess960")
+        self.assertEqual(self.page._variant, "chess960")
+        self.assertTrue(self.page._session.chess960)
+        self.assertTrue(self.page._standard_block.isHidden())
+        self.assertFalse(self.page._chess960_block.isHidden())
+        self.assertEqual(
+            self.page._session.start_fen,
+            chess.Board.from_chess960_pos(self.page._chess960_index).fen(),
+        )
+        self.assertFalse(self.page._btn_start.isHidden())
+
+    def test_chess960_shuffle_draws_a_new_setup(self):
+        self.page._on_variant_clicked("chess960")
+        before = self.page._chess960_index
+        self.page._shuffle_960()
+        self.assertNotEqual(before, self.page._chess960_index)
+        self.assertEqual(
+            self.page._session.start_fen,
+            chess.Board.from_chess960_pos(self.page._chess960_index).fen(),
+        )
+
+    def test_switching_back_to_standard_restores_the_board(self):
+        self.page._on_variant_clicked("chess960")
+        self.page._on_variant_clicked("standard")
+        self.assertFalse(self.page._session.chess960)
+        self.assertFalse(self.page.board._chess960)
+        self.assertIsNone(self.page._session.start_fen)
+
+    def test_collapsing_the_active_setup_hides_the_body(self):
+        self.page._on_variant_clicked("standard")
+        self.assertFalse(self.page._setup_open)
+        self.assertTrue(self.page._setup_body.isHidden())
+        self.page._on_variant_clicked("standard")
+        self.assertTrue(self.page._setup_open)
+        self.assertFalse(self.page._setup_body.isHidden())
+
 
 if __name__ == "__main__":
     unittest.main()

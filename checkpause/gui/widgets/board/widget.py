@@ -73,6 +73,7 @@ class BoardWidget(QWidget):
         self._animation = None
         self._drag_return = None
         self._start_fen = None
+        self._chess960 = False
         self._editable = False
         self._edit_available = False
         self._edit_tool = None
@@ -368,12 +369,13 @@ class BoardWidget(QWidget):
     def load_game(self, game):
         self._end_edit()
         try:
-            game.board()
+            start_board = game.board()
         except ValueError:
             return False, t("pgn_invalid", self._language)
         moves = list(game.mainline_moves())
         if not moves:
             return False, t("pgn_no_moves", self._language)
+        self._chess960 = bool(start_board.chess960)
         if game.headers.get("SetUp") == "1" and game.headers.get("FEN"):
             self._start_fen = game.headers["FEN"]
         else:
@@ -403,6 +405,18 @@ class BoardWidget(QWidget):
         self._index = 0
         self._reset_tree()
         self.render()
+
+    def set_chess960(self, enabled):
+        """Replay future positions as Chess960, where castling is king-to-rook.
+
+        The flag only affects the next ``render``; callers set it before the
+        starting position so the board is rebuilt once with the right rules.
+        """
+        self._chess960 = bool(enabled)
+
+    @property
+    def chess960(self):
+        return self._chess960
 
     def set_navigation_visible(self, visible):
         visible = bool(visible)
@@ -542,6 +556,7 @@ class BoardWidget(QWidget):
         self._end_edit()
         self.clear_lesson_marks()
         self._start_fen = None
+        self._chess960 = False
         self._moves = []
         self._best_moves = {}
         self._live_eval = None
@@ -887,7 +902,7 @@ class BoardWidget(QWidget):
         game = chess.pgn.Game()
         if self._start_fen:
             try:
-                start = chess.Board(self._start_fen)
+                start = chess.Board(self._start_fen, chess960=self._chess960)
             except ValueError:
                 start = None
             if start is not None:
@@ -992,7 +1007,7 @@ class BoardWidget(QWidget):
         root = chess.pgn.Game()
         if self._start_fen:
             with contextlib.suppress(ValueError):
-                root.setup(chess.Board(self._start_fen))
+                root.setup(chess.Board(self._start_fen, chess960=self._chess960))
         node = root
         for move in self._moves:
             node = node.add_variation(move)
@@ -1009,7 +1024,7 @@ class BoardWidget(QWidget):
         root = chess.pgn.Game()
         if self._start_fen:
             with contextlib.suppress(ValueError):
-                root.setup(chess.Board(self._start_fen))
+                root.setup(chess.Board(self._start_fen, chess960=self._chess960))
         self._copy_variations(game, root)
         return root
 
@@ -1049,9 +1064,18 @@ class BoardWidget(QWidget):
         if not self.can_pick(square):
             return False
         self._selected = square
-        self._targets = {
-            move.to_square for move in self._board.legal_moves if move.from_square == square
-        }
+        moves = [move for move in self._board.legal_moves if move.from_square == square]
+        targets = {move.to_square for move in moves}
+        if self._chess960:
+            # Chess960 encodes castling as king-to-rook, but players also drag
+            # the king two squares, so accept the usual g1/c1 destination too.
+            rank = chess.square_rank(square)
+            for move in moves:
+                if not self._board.is_castling(move):
+                    continue
+                kingside = self._board.is_kingside_castling(move)
+                targets.add(chess.square(6 if kingside else 2, rank))
+        self._targets = targets
         self._canvas.update()
         return True
 
@@ -1087,8 +1111,6 @@ class BoardWidget(QWidget):
             except (ValueError, AssertionError):
                 return
             piece = board.piece_at(move.from_square)
-        if piece is None:
-            return
 
         captured_square = move.to_square
         if before.is_en_passant(move):
@@ -1098,18 +1120,22 @@ class BoardWidget(QWidget):
             )
         captured_piece = before.piece_at(captured_square)
 
-        rook = None
-        if (
-            piece.piece_type == chess.KING
-            and abs(chess.square_file(move.to_square) - chess.square_file(move.from_square)) == 2
-        ):
-            rank = chess.square_rank(move.from_square)
-            if chess.square_file(move.to_square) > chess.square_file(move.from_square):
-                rook = (chess.square(7, rank), chess.square(5, rank))
-            else:
-                rook = (chess.square(0, rank), chess.square(3, rank))
-
         path_from, path_to = move.from_square, move.to_square
+        rook = None
+        if before.is_castling(move):
+            # Chess960 encodes the move as king-to-rook, so the king's real
+            # destination and the rook's squares come from the castling side.
+            rank = chess.square_rank(move.from_square)
+            kingside = before.is_kingside_castling(move)
+            piece = before.piece_at(move.from_square)
+            path_to = chess.square(6 if kingside else 2, rank)
+            rook_from = (
+                move.to_square if before.chess960 else chess.square(7 if kingside else 0, rank)
+            )
+            rook = (rook_from, chess.square(5 if kingside else 3, rank))
+        if piece is None:
+            return
+
         if not forward:
             path_from, path_to = path_to, path_from
             if rook is not None:
@@ -1373,11 +1399,11 @@ class BoardWidget(QWidget):
         if not self._editable:
             if self._start_fen:
                 try:
-                    self._board = chess.Board(self._start_fen)
+                    self._board = chess.Board(self._start_fen, chess960=self._chess960)
                 except ValueError:
                     self._board = chess.Board()
             else:
-                self._board = chess.Board()
+                self._board = chess.Board(chess960=self._chess960)
             for move in self._moves[: self._index]:
                 self._board.push(move)
             self._last_move = self._moves[self._index - 1] if self._index > 0 else None

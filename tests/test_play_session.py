@@ -35,6 +35,22 @@ class PlaySessionTests(unittest.TestCase):
         session.new_game(start_fen=fen)
         self.assertEqual(session.start_fen, fen)
         self.assertEqual(session.board.fen(), fen)
+        self.assertFalse(session.chess960)
+
+    def test_new_game_from_chess960_position(self):
+        fen = chess.Board.from_chess960_pos(123).fen()
+        session = PlaySession()
+        session.new_game(start_fen=fen, chess960=True)
+        self.assertTrue(session.chess960)
+        self.assertTrue(session.board.chess960)
+        self.assertEqual(session.board.fen(), fen)
+
+    def test_chess960_standard_layout_keeps_the_variant_flag(self):
+        fen = chess.Board.from_chess960_pos(518).fen()
+        self.assertEqual(fen, chess.STARTING_FEN)
+        session = PlaySession()
+        session.new_game(start_fen=fen, chess960=True)
+        self.assertTrue(session.board.chess960)
 
     def test_push_and_undo_human_white(self):
         session = PlaySession(human_color=chess.WHITE)
