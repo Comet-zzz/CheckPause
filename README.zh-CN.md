@@ -5,6 +5,7 @@
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
+[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=for-the-badge)](README.ru.md)
 
 CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模型把引擎数据翻译成自然语言讲解；同时提供谜题、课程学习、对弈等功能。
 
@@ -141,4 +142,4 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ---
 
-[English README](README.md)
+[English README](README.md) · [Russian README](README.ru.md)
