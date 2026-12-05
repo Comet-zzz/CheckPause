@@ -86,7 +86,8 @@ class _BoardCanvas(QWidget):
 
     def wheelEvent(self, event):
         owner = self._owner
-        if owner._editable or not owner._nav_visible or not owner._moves:
+        has_tree = owner._tree_enabled and owner._tree_root is not None
+        if owner._editable or not owner._nav_visible or not (owner._moves or has_tree):
             super().wheelEvent(event)
             return
         delta = event.angleDelta().y()
@@ -103,7 +104,10 @@ class _BoardCanvas(QWidget):
             event.accept()
             return
         self._wheel_accum -= steps * _WHEEL_NOTCH
-        target = max(0, min(owner._index - steps, len(owner._moves)))
+        # In variation mode ``_index`` always sits at the end of the current
+        # line, so advancing has to reach past ``len(_moves)`` into the tree;
+        # ``goto`` clamps the plain (non-tree) case itself.
+        target = max(0, owner._index - steps)
         owner.goto(target)
         event.accept()
 

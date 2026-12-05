@@ -106,6 +106,18 @@ class BoardWidgetTests(unittest.TestCase):
         self.wheel(board, 120)
         self.assertEqual(board._index, 1)
 
+    def test_wheel_advances_through_a_variation_tree(self):
+        board = BoardWidget()
+        board.set_variations_enabled(True)
+        self.assertTrue(board.load_game(parse_single_game(PGN))[0])
+
+        self.wheel(board, -120)
+        self.assertEqual(board.current_line_uci(), ("e2e4",))
+        self.wheel(board, -120)
+        self.assertEqual(board.current_line_uci(), ("e2e4", "e7e5"))
+        self.wheel(board, 120)
+        self.assertEqual(board.current_line_uci(), ("e2e4",))
+
     def test_touchpad_pixel_delta_moves_one_ply(self):
         board = self.make_board()
 
