@@ -1,15 +1,15 @@
 {
-  "latest": "2.2.2",
-  "notes": "支持在着法记录中把其他走法保留为可切换的缩进分支；更新下载支持最小化、阻止休眠，断线后可从已完成部分续传。",
-  "notes_en": "Alternative moves are kept as switchable indented branches in the move history; update downloads can be minimized, block sleep, and resume after interruptions.",
+  "latest": "2.2.3",
+  "notes": "修复分析界面鼠标滚轮下滚无法前进查看棋谱的问题。",
+  "notes_en": "Fixed the analysis board ignoring mouse-wheel scrolls that tried to advance.",
   "sha256": {
-    "windows-x86_64": "afe6ed7b2a90a679e31a5ba39ce143014778856cfeea6f44c9ec5636244fab96"
+    "windows-x86_64": "c779e38c4cc58e15961f45f2226e2aa37d641d0818f7c7a4665dba494f7c9bd1"
   },
-  "sig": "WrdKMQlAuE+jUZiiHFMPcF0uEty8W2mosdVvZSai6BfD8RSF+Q+822U06aUcz1O0yTZGFzZsAafgaW/20tMIBw==",
-  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.2.zip",
+  "sig": "E10c8g5a7RNxwF44/5Vmd3EAxPJb6hFsl+aFE81AQB3wl28d/69B6u3vrj3+TUOsZxyA32PtvREgcY38enkCBw==",
+  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip",
   "urls": {
-    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-M-series.dmg",
-    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.2-macOS-Intel.dmg",
-    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.2.zip"
+    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg",
+    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg",
+    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip"
   }
 }
