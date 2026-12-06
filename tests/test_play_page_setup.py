@@ -75,6 +75,7 @@ class PlaySetupTests(unittest.TestCase):
     def test_chess960_variant_shows_its_own_setup(self):
         self.page._on_variant_clicked("chess960")
         self.assertEqual(self.page._variant, "chess960")
+        self.assertTrue(self.page._variant_buttons["chess960"].isChecked())
         self.assertTrue(self.page._session.chess960)
         self.assertTrue(self.page._standard_block.isHidden())
         self.assertFalse(self.page._chess960_block.isHidden())
@@ -101,12 +102,11 @@ class PlaySetupTests(unittest.TestCase):
         self.assertFalse(self.page.board._chess960)
         self.assertIsNone(self.page._session.start_fen)
 
-    def test_collapsing_the_active_setup_hides_the_body(self):
+    def test_clicking_the_active_variant_keeps_the_setup_visible(self):
+        self.assertTrue(self.page._variant_buttons["standard"].isChecked())
         self.page._on_variant_clicked("standard")
-        self.assertFalse(self.page._setup_open)
-        self.assertTrue(self.page._setup_body.isHidden())
-        self.page._on_variant_clicked("standard")
-        self.assertTrue(self.page._setup_open)
+        self.assertEqual(self.page._variant, "standard")
+        self.assertTrue(self.page._variant_buttons["standard"].isChecked())
         self.assertFalse(self.page._setup_body.isHidden())
 
 

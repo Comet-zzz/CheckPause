@@ -260,7 +260,6 @@ MESSAGES = {
     "play_resume": "继续",
     "play_opening_label": "开局",
     "play_opening_standard": "标准初始局面",
-    "play_setup_title": "对局设置",
     "play_start_position_label": "起始局面",
     "play_start_standard": "标准",
     "play_start_opening": "开局",

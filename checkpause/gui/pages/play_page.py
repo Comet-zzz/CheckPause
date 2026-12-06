@@ -66,7 +66,6 @@ class PlayPage(QWidget):
         self._time_id = DEFAULT_PLAY_TIME
         self._start_mode = "standard"
         self._variant = "standard"
-        self._setup_open = True
         self._chess960_index = random.randrange(CHESS960_COUNT)
         self._opening_index = -1
         self._endgame_index = -1
@@ -195,43 +194,33 @@ class PlayPage(QWidget):
         card.setObjectName("panelCard")
         layout = QVBoxLayout(card)
         layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(10)
-        self._setup_layout = layout
+        layout.setSpacing(12)
 
-        self._setup_title = QLabel()
-        self._setup_title.setObjectName("setupTitle")
-        layout.addWidget(self._setup_title)
-
-        self._variant_headers = {}
-        for variant in VARIANTS:
-            button, title, summary = self._build_variant_header(variant)
-            self._variant_headers[variant] = (button, title, summary)
-            layout.addWidget(button)
+        self._variant_group = QButtonGroup(self)
+        self._variant_group.setExclusive(True)
+        self._variant_buttons = {}
+        layout.addWidget(self._build_variant_segments())
 
         self._setup_body = self._build_setup_body()
         layout.addWidget(self._setup_body)
         return card
 
-    def _build_variant_header(self, variant):
-        button = QPushButton()
-        button.setObjectName("modeHeader")
-        button.setCheckable(True)
-        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        button.setMinimumHeight(48)
-        button.clicked.connect(lambda _checked=False, name=variant: self._on_variant_clicked(name))
-        row = QVBoxLayout(button)
-        row.setContentsMargins(12, 6, 12, 6)
-        row.setSpacing(1)
-        title = QLabel()
-        title.setObjectName("modeHeaderTitle")
-        title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        summary = QLabel()
-        summary.setObjectName("modeHeaderSummary")
-        summary.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        summary.setWordWrap(True)
-        row.addWidget(title)
-        row.addWidget(summary)
-        return button, title, summary
+    def _build_variant_segments(self):
+        container = QWidget()
+        container.setObjectName("segmentedControl")
+        row = QHBoxLayout(container)
+        row.setContentsMargins(3, 3, 3, 3)
+        row.setSpacing(3)
+        for button_id, variant in enumerate(VARIANTS):
+            button = QPushButton()
+            button.setCheckable(True)
+            button.setObjectName("segmentButton")
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            self._variant_group.addButton(button, button_id)
+            self._variant_buttons[variant] = button
+            row.addWidget(button)
+        self._variant_group.idClicked.connect(self._on_variant_id_clicked)
+        return container
 
     def _build_setup_body(self):
         body = QWidget()
@@ -444,7 +433,6 @@ class PlayPage(QWidget):
         self.board.set_interactive(False, self._session.human_color)
         self._sync_views()
         self._update_panel_state()
-        self._update_mode_summaries()
 
     def _start_game(self):
         if self._started:
@@ -561,57 +549,25 @@ class PlayPage(QWidget):
             return self._endgames[self._endgame_index]
         return None
 
-    def _on_variant_clicked(self, variant):
-        if variant not in VARIANTS:
-            return
+    def _on_variant_id_clicked(self, button_id):
+        variant = VARIANTS[button_id]
         if variant == self._variant:
-            self._setup_open = not self._setup_open
-            self._sync_variant_ui()
             return
         self._variant = variant
-        self._setup_open = True
         self._sync_variant_ui()
         self._prepare_game()
 
+    def _on_variant_clicked(self, variant):
+        if variant not in VARIANTS:
+            return
+        self._variant_group.button(VARIANTS.index(variant)).click()
+
     def _sync_variant_ui(self):
-        reveal = self._setup_open
-        for variant, (button, _title, _summary) in self._variant_headers.items():
-            button.setChecked(variant == self._variant and reveal)
+        for variant, button in self._variant_buttons.items():
+            button.setChecked(variant == self._variant)
         self._standard_block.setVisible(self._variant == "standard")
         self._chess960_block.setVisible(self._variant == "chess960")
-        self._setup_body.setVisible(reveal)
-        if reveal:
-            self._setup_layout.removeWidget(self._setup_body)
-            self._setup_layout.insertWidget(
-                2 if self._variant == "standard" else 3, self._setup_body
-            )
         self._update_chess960_card()
-        self._update_mode_summaries()
-
-    def _update_mode_summaries(self):
-        side_key = (
-            "play_side_white" if self._session.human_color == chess.WHITE else "play_side_black"
-        )
-        tier = t("play_level_" + play_rating_tier(self._level_rating), self._language)
-        base = [
-            t(side_key, self._language),
-            t("play_time_" + self._time_control()["id"], self._language),
-            tier,
-        ]
-        for variant, (_button, _title, summary) in self._variant_headers.items():
-            parts = list(base)
-            if variant == "chess960":
-                parts.append(t("play_960_summary", self._language, index=self._chess960_index))
-            else:
-                endgame = self._selected_endgame() if self._start_mode == "endgame" else None
-                opening = self._selected_opening() if self._start_mode == "opening" else None
-                if endgame is not None:
-                    parts.append(t("play_endgame_" + endgame["id"], self._language))
-                elif opening is not None:
-                    parts.append(opening_display_name(opening, self._language))
-                else:
-                    parts.append(t("play_start_standard", self._language))
-            summary.setText(" · ".join(parts))
 
     def _update_chess960_card(self):
         board = chess.Board.from_chess960_pos(self._chess960_index)
@@ -629,7 +585,6 @@ class PlayPage(QWidget):
             index = (index + 1) % CHESS960_COUNT
         self._chess960_index = index
         self._update_chess960_card()
-        self._update_mode_summaries()
         if self._variant == "chess960":
             self._prepare_game()
 
@@ -832,7 +787,6 @@ class PlayPage(QWidget):
 
     def _update_level_display(self):
         self._level_value.setText(str(self._level_rating))
-        self._update_mode_summaries()
 
     def _on_move_requested(self, from_square, to_square):
         session = self._session
@@ -1020,7 +974,6 @@ class PlayPage(QWidget):
         self._time_id = DEFAULT_PLAY_TIME
         self._start_mode = "standard"
         self._variant = "standard"
-        self._setup_open = True
         self._opening_index = -1
         self._endgame_index = -1
         self._side_buttons[chess.WHITE].setChecked(True)
@@ -1106,9 +1059,9 @@ class PlayPage(QWidget):
         ):
             self._mode_buttons[mode].setText(t(key, language))
 
-        for variant, (button, title, _summary) in self._variant_headers.items():
+        for variant, button in self._variant_buttons.items():
             label = t("play_variant_" + variant, language)
-            title.setText(label)
+            button.setText(label)
             button.setAccessibleName(label)
 
         self._side_label.setText(t("play_side_label", language))
@@ -1116,7 +1069,6 @@ class PlayPage(QWidget):
         self._time_label.setText(t("play_time_label", language))
         self._start_label.setText(t("play_start_position_label", language))
         self._chess960_label.setText(t("play_960_label", language))
-        self._setup_title.setText(t("play_setup_title", language))
         self._btn_choose_opening.setText(t("play_choose_opening", language))
         self._btn_shuffle_960.setText(t("play_960_shuffle", language))
         self._btn_start.setText(t("play_start", language))

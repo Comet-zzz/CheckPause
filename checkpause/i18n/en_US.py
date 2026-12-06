@@ -262,7 +262,6 @@ MESSAGES = {
     "play_resume": "Resume",
     "play_opening_label": "Opening",
     "play_opening_standard": "Standard position",
-    "play_setup_title": "Game setup",
     "play_start_position_label": "Starting position",
     "play_start_standard": "Standard",
     "play_start_opening": "Opening",
