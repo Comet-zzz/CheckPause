@@ -266,7 +266,7 @@ MESSAGES = {
     "play_start_standard": "Standard",
     "play_start_opening": "Opening",
     "play_start_endgame": "Endgame",
-    "play_variant_standard": "Standard (Classic)",
+    "play_variant_standard": "Standard",
     "play_variant_chess960": "Chess960",
     "play_960_label": "960 setup",
     "play_960_name": "Random setup SP {index}",

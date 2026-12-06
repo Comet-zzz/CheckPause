@@ -264,7 +264,7 @@ MESSAGES = {
     "play_start_standard": "标准",
     "play_start_opening": "开局",
     "play_start_endgame": "残局",
-    "play_variant_standard": "标准（经典）",
+    "play_variant_standard": "标准",
     "play_variant_chess960": "Chess960",
     "play_960_label": "960 布局",
     "play_960_name": "随机布局 SP {index}",
