@@ -1,7 +1,6 @@
-import json
-import os
 import secrets
 
+from checkpause.data.jsonio import read_json, write_json_atomic
 from checkpause.data.paths import SETTINGS_FILE, ensure_data_dir
 from checkpause.data.secrets import load_secrets, save_secrets
 
@@ -27,31 +26,13 @@ _SECRET_KEYS = ("api_key", "account_token")
 
 
 def _read_settings():
-    if os.path.exists(SETTINGS_FILE):
-        try:
-            with open(SETTINGS_FILE, encoding="utf-8") as handle:
-                data = json.load(handle)
-                if isinstance(data, dict):
-                    return data
-        except (OSError, ValueError):
-            return {}
-    return {}
+    data = read_json(SETTINGS_FILE, {})
+    return data if isinstance(data, dict) else {}
 
 
 def _write_settings(settings):
     ensure_data_dir()
-    temp_path = SETTINGS_FILE + ".tmp"
-    try:
-        with open(temp_path, "w", encoding="utf-8", newline="") as handle:
-            json.dump(settings, handle, ensure_ascii=False, indent=2)
-        os.replace(temp_path, SETTINGS_FILE)
-    finally:
-        try:
-            if os.path.exists(temp_path):
-                os.unlink(temp_path)
-        except OSError:
-            # Best-effort cleanup; the replace already succeeded or failed.
-            pass
+    write_json_atomic(SETTINGS_FILE, settings)
 
 
 def load_settings():

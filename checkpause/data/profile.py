@@ -1,5 +1,4 @@
 import contextlib
-import json
 import os
 from datetime import datetime
 
@@ -18,6 +17,7 @@ from checkpause.config import (
     DEFAULT_HINT_ENABLED,
     EVAL_DEPTH_OPTIONS,
 )
+from checkpause.data.jsonio import read_json, write_json_atomic
 from checkpause.data.paths import PROFILE_FILE, ensure_data_dir
 
 LEGACY_PROFILE_FILE = os.path.join(BASE_DIR, "profile.json")
@@ -45,12 +45,14 @@ def _normalize(profile):
 
 def load_profile():
     if os.path.exists(PROFILE_FILE):
-        with open(PROFILE_FILE, encoding="utf-8") as handle:
-            return _normalize(json.load(handle))
+        profile = read_json(PROFILE_FILE, None)
+        return _normalize(profile) if profile is not None else None
 
     if os.path.exists(LEGACY_PROFILE_FILE):
-        with open(LEGACY_PROFILE_FILE, encoding="utf-8") as handle:
-            profile = _normalize(json.load(handle))
+        profile = read_json(LEGACY_PROFILE_FILE, None)
+        if profile is None:
+            return None
+        profile = _normalize(profile)
         save_profile(profile)
         with contextlib.suppress(OSError):
             os.remove(LEGACY_PROFILE_FILE)
@@ -61,8 +63,7 @@ def load_profile():
 
 def save_profile(profile):
     ensure_data_dir()
-    with open(PROFILE_FILE, "w", encoding="utf-8") as handle:
-        json.dump(profile, handle, ensure_ascii=False, indent=2)
+    write_json_atomic(PROFILE_FILE, profile)
 
 
 def create_profile(username, language="zh-CN"):

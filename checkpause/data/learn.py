@@ -1,8 +1,8 @@
 """Persistent progress for the learning module."""
 
-import json
 import os
 
+from checkpause.data.jsonio import read_json, write_json_atomic
 from checkpause.data.paths import DATA_DIR
 
 PROGRESS_NAME = "learn_progress.json"
@@ -15,13 +15,7 @@ def _progress_path(base_dir=None):
 
 def load_progress(base_dir=None):
     path = _progress_path(base_dir)
-    if not os.path.isfile(path):
-        return {}
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        return {}
+    data = read_json(path, {})
     raw = data.get("lessons") if isinstance(data, dict) else None
     if not isinstance(raw, dict):
         return {}
@@ -55,19 +49,12 @@ def save_lesson_progress(lesson_id, step, total, completed=False, base_dir=None)
     }
     base = base_dir or DATA_DIR
     os.makedirs(base, exist_ok=True)
-    with open(_progress_path(base), "w", encoding="utf-8") as handle:
-        json.dump(
-            {"version": 1, "lessons": progress},
-            handle,
-            ensure_ascii=False,
-            indent=2,
-        )
+    write_json_atomic(_progress_path(base), {"version": 1, "lessons": progress})
     return progress[lesson_id]
 
 
 def reset_progress(base_dir=None):
     base = base_dir or DATA_DIR
     os.makedirs(base, exist_ok=True)
-    with open(_progress_path(base), "w", encoding="utf-8") as handle:
-        json.dump({"version": 1, "lessons": {}}, handle, ensure_ascii=False, indent=2)
+    write_json_atomic(_progress_path(base), {"version": 1, "lessons": {}})
     return {}

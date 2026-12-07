@@ -25,6 +25,7 @@ import uuid
 
 import httpx
 
+from checkpause.data.jsonio import read_jsonl
 from checkpause.data.paths import DATA_DIR
 from checkpause.data.settings import get_install_id, get_share_reviews
 
@@ -128,24 +129,16 @@ def load_sample_outbox(base_dir=None):
         return []
     entries = []
     seen = set()
-    with open(path, encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                continue  # a torn line must not hide the samples around it
-            if not isinstance(entry, dict):
-                continue
-            sample_id = _sample_id(entry)
-            if not sample_id or sample_id in seen:
-                continue
-            if not (entry.get("pgn") or "").strip():
-                continue
-            seen.add(sample_id)
-            entries.append(entry)
+    for entry in read_jsonl(path):
+        if not isinstance(entry, dict):
+            continue
+        sample_id = _sample_id(entry)
+        if not sample_id or sample_id in seen:
+            continue
+        if not (entry.get("pgn") or "").strip():
+            continue
+        seen.add(sample_id)
+        entries.append(entry)
     return entries
 
 

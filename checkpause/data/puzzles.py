@@ -1,5 +1,4 @@
 import array
-import contextlib
 import csv
 import io
 import json
@@ -10,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import chess
 import chess.pgn
 
+from checkpause.data.jsonio import read_json, read_jsonl, write_json_atomic
 from checkpause.data.paths import DATA_DIR
 from checkpause.resources import resource_path
 
@@ -45,52 +45,15 @@ def _index_path(base_dir):
     return os.path.join(base_dir, INDEX_NAME)
 
 
-def _backup_corrupt(path):
-    """Keep a broken JSON file instead of letting the next save erase it."""
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    # If the backup cannot be moved aside, leave the original in place.
-    with contextlib.suppress(OSError):
-        os.replace(path, f"{path}.corrupt-{stamp}")
-
-
-def _load_json_file(path, default):
-    if not os.path.isfile(path):
-        return default
-    try:
-        with open(path, encoding="utf-8") as handle:
-            return json.load(handle)
-    except ValueError:
-        _backup_corrupt(path)
-        return default
-    except OSError:
-        # Unreadable now; the next save will surface the same error.
-        return default
-
-
-def _atomic_write(path, text):
-    """Write beside the target and replace it, so a crash never truncates it."""
-    temp = path + ".tmp"
-    try:
-        with open(temp, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
-        os.replace(temp, path)
-    except OSError:
-        _remove_quietly(temp)
-        raise
-
-
 def load_index(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    data = _load_json_file(_index_path(base), [])
+    data = read_json(_index_path(base), [])
     return data if isinstance(data, list) else []
 
 
 def save_index(entries, base_dir=None):
     base = base_dir or puzzle_dir()
-    _atomic_write(
-        _index_path(base),
-        json.dumps(entries, ensure_ascii=False, indent=2),
-    )
+    write_json_atomic(_index_path(base), entries)
 
 
 def _progress_path(base_dir):
@@ -99,16 +62,13 @@ def _progress_path(base_dir):
 
 def load_progress(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    data = _load_json_file(_progress_path(base), {})
+    data = read_json(_progress_path(base), {})
     return data if isinstance(data, dict) else {}
 
 
 def save_progress(progress, base_dir=None):
     base = base_dir or puzzle_dir()
-    _atomic_write(
-        _progress_path(base),
-        json.dumps(progress, ensure_ascii=False, indent=2),
-    )
+    write_json_atomic(_progress_path(base), progress)
 
 
 def solved_indices(collection_id, base_dir=None):
@@ -239,26 +199,19 @@ def load_attempts(base_dir=None, since=None):
     path = attempts_path(base_dir)
     if not os.path.isfile(path):
         return []
-    result = []
     try:
-        with open(path, encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    item = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(item, dict):
-                    continue
-                if since is not None:
-                    created = _parse_timestamp(item.get("created_at"))
-                    if created is None or created < since:
-                        continue
-                result.append(item)
+        items = read_jsonl(path)
     except OSError:
         return []
+    result = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if since is not None:
+            created = _parse_timestamp(item.get("created_at"))
+            if created is None or created < since:
+                continue
+        result.append(item)
     return result
 
 
@@ -359,25 +312,18 @@ def load_outbox(base_dir=None):
     path = outbox_path(base_dir)
     if not os.path.isfile(path):
         return []
-    result = []
     seen = set()
     try:
-        with open(path, encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    item = json.loads(line)
-                except ValueError:
-                    continue
-                entry = _outbox_entry(item)
-                if entry is None or entry["client_attempt_id"] in seen:
-                    continue
-                seen.add(entry["client_attempt_id"])
-                result.append(entry)
+        items = read_jsonl(path)
     except OSError:
         return []
+    result = []
+    for item in items:
+        entry = _outbox_entry(item)
+        if entry is None or entry["client_attempt_id"] in seen:
+            continue
+        seen.add(entry["client_attempt_id"])
+        result.append(entry)
     return result
 
 
