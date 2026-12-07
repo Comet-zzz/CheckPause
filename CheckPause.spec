@@ -26,18 +26,20 @@ a = Analysis(
         (STOCKFISH_EXE, os.path.join("stockfish", "stockfish")),
         ("assets", "assets"),
     ],
-    hiddenimports=["PySide6.QtMultimedia", "onnxruntime"],
+    hiddenimports=["PySide6.QtMultimedia"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    # torch is only needed by tools/train_recognizer.py; the shipped app runs
-    # the ONNX model through onnxruntime, so keep the training stack out.
+    # Image recognition is off in frozen builds and its weights are not
+    # bundled, so keep the heavy training/runtime stack out of the release.
     excludes=[
         "tkinter",
         "PySide6.QtWebEngineWidgets",
         "torch",
         "torchvision",
         "torchaudio",
+        "numpy",
+        "onnxruntime",
     ],
     noarchive=False,
 )

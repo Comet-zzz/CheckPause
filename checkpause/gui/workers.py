@@ -4,7 +4,6 @@ import time
 
 import chess
 import chess.engine
-import numpy as np
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
@@ -18,7 +17,6 @@ from checkpause.core.engine import (
     read_lines,
 )
 from checkpause.core.puzzle_game import load_history
-from checkpause.core.recognize import RecognizeError, recognize
 from checkpause.core.updater import (
     UpdateDownloadCancelledError,
     UpdateDownloadError,
@@ -33,6 +31,10 @@ from checkpause.resources import get_stockfish_path
 
 def load_image_array(path):
     """Decode an image file into an HxWx3 numpy array for the recogniser."""
+    import numpy as np
+
+    from checkpause.core.recognize import RecognizeError
+
     image = QImage(path)
     if image.isNull():
         raise RecognizeError("image_error_read")
@@ -426,6 +428,8 @@ class RecognizeWorker(QThread):
 
     def run(self):
         try:
+            from checkpause.core.recognize import RecognizeError, recognize
+
             image = load_image_array(self.path)
             result = recognize(image, auto_flip=True)
         except RecognizeError as exc:
