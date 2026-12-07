@@ -83,7 +83,7 @@ from checkpause.gui.pages.analysis_page import AnalysisPage
 from checkpause.gui.pages.chat_page import ChatPage
 from checkpause.gui.pages.learn_page import LearnPage
 from checkpause.gui.pages.play_page import PlayPage
-from checkpause.gui.pages.puzzle_page import PuzzlePage
+from checkpause.gui.pages.puzzle import PuzzlePage
 from checkpause.gui.pages.stats_page import StatsPage
 from checkpause.gui.pages.welcome_page import WelcomePage
 from checkpause.gui.theme import LIGHT, apply_theme

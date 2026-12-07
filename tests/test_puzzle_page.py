@@ -15,8 +15,9 @@ try:
     from PySide6.QtWidgets import QApplication
 
     from checkpause.data import puzzles
-    from checkpause.gui.pages import puzzle_page as puzzle_page_module
-    from checkpause.gui.pages.puzzle_page import PuzzlePage, _solution_text
+    from checkpause.gui.pages.puzzle import PuzzlePage
+    from checkpause.gui.pages.puzzle import page as puzzle_page_module
+    from checkpause.gui.pages.puzzle.shared import _solution_text
     from checkpause.gui.workers import PuzzleOnlineWorker
 
     _APP = QApplication.instance() or QApplication([])
