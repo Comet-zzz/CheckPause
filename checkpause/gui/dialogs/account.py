@@ -1,7 +1,6 @@
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -9,7 +8,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
-    QLineEdit,
     QMessageBox,
     QPushButton,
     QVBoxLayout,
@@ -17,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause.data.settings import DEFAULT_SERVER_URL
+from checkpause.gui.account_form import AccountAuthForm
 from checkpause.gui.workers import AccountWorker
 from checkpause.i18n import t
 
@@ -44,6 +43,24 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
     dialog.setObjectName("accountDialog")
     dialog.setWindowTitle(t("cloud_account_title", language))
     dialog.setFixedWidth(380)
+    auth_form = AccountAuthForm(
+        dialog,
+        language,
+        server_url=server_url,
+        username=account.get("username", ""),
+        show_server_settings=True,
+        status_object_names=("accountStatusLine", "accountStatusLine"),
+        show_errors_in_status=False,
+        worker_parent=parent if parent is not None else dialog,
+    )
+    status = auth_form.status_label
+    username_field = auth_form.username_field
+    password_field = auth_form.password_field
+    server_field = auth_form.server_field
+    advanced_toggle = auth_form.advanced_toggle
+    server_box = auth_form.server_box
+    sign_in_button = auth_form.sign_in_button
+    register_button = auth_form.register_button
 
     def divider():
         line = QFrame()
@@ -57,28 +74,7 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
     subtitle.setObjectName("accountSubtitle")
     subtitle.setWordWrap(True)
 
-    status = QLabel()
-    status.setObjectName("accountStatusLine")
-    status.setWordWrap(True)
-    status.setVisible(False)
-
-    server_field = QLineEdit(server_url)
-    server_field.setPlaceholderText("http://...")
-
-    username_field = QLineEdit(account.get("username", ""))
-    password_field = QLineEdit()
-    password_field.setEchoMode(QLineEdit.EchoMode.Password)
-
-    show_toggle = QCheckBox(t("cloud_account_show_password", language))
-    show_toggle.toggled.connect(
-        lambda checked: password_field.setEchoMode(
-            QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
-        )
-    )
-
-    sign_in_button = QPushButton(t("cloud_account_sign_in", language))
     sign_in_button.setObjectName("primaryButton")
-    register_button = QPushButton(t("cloud_account_register", language))
     rename_button = QPushButton(t("cloud_account_rename", language))
     refresh_button = QPushButton(t("cloud_account_refresh", language))
     refresh_button.setObjectName("accountPill")
@@ -135,26 +131,12 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
     balance_row.addStretch(1)
     balance_row.addWidget(refresh_button)
 
-    # The server address is only needed for self-hosted deployments, so it
-    # stays folded away instead of dominating the sign-in form.
-    server_box = QWidget()
-    server_box.setObjectName("accountServer")
-    server_layout = QVBoxLayout(server_box)
-    server_layout.setContentsMargins(0, 0, 0, 0)
-    server_layout.setSpacing(4)
-    server_layout.addWidget(QLabel(t("cloud_account_server", language)))
-    server_layout.addWidget(server_field)
-    server_box.setVisible(False)
-
-    advanced_toggle = QCheckBox(t("cloud_account_advanced", language))
-    advanced_toggle.toggled.connect(server_box.setVisible)
-
     form = QFormLayout()
     form.setHorizontalSpacing(12)
     form.setVerticalSpacing(8)
     form.addRow(t("cloud_account_username", language), username_field)
     form.addRow(t("cloud_account_password", language), password_field)
-    form.addRow("", show_toggle)
+    form.addRow("", auth_form.show_password)
 
     sign_buttons = QHBoxLayout()
     sign_buttons.setSpacing(8)
@@ -329,6 +311,16 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
         finish()
         QMessageBox.warning(dialog, t("cloud_account_title", language), message)
 
+    def on_auth_busy(value):
+        for widget in everything:
+            widget.setEnabled(not value)
+
+    def on_auth_done(result):
+        on_done(auth_form.action, result)
+
+    def on_auth_validation_failed(message):
+        QMessageBox.warning(dialog, t("cloud_account_title", language), message)
+
     def run(action, **values):
         if busy["worker"] is not None:
             return
@@ -347,48 +339,6 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
         worker.finished.connect(worker.deleteLater)
         busy["worker"] = worker
         worker.start()
-
-    def sign_in():
-        if not username_field.text().strip():
-            QMessageBox.warning(
-                dialog,
-                t("cloud_account_title", language),
-                t("cloud_account_username_empty", language),
-            )
-            return
-        if not password_field.text():
-            QMessageBox.warning(
-                dialog,
-                t("cloud_account_title", language),
-                t("cloud_account_password_empty", language),
-            )
-            return
-        run(
-            "sign_in",
-            username=username_field.text().strip(),
-            password=password_field.text(),
-        )
-
-    def register():
-        if not username_field.text().strip():
-            QMessageBox.warning(
-                dialog,
-                t("cloud_account_title", language),
-                t("cloud_account_username_empty", language),
-            )
-            return
-        if not password_field.text():
-            QMessageBox.warning(
-                dialog,
-                t("cloud_account_title", language),
-                t("cloud_account_password_empty", language),
-            )
-            return
-        run(
-            "register",
-            username=username_field.text().strip(),
-            password=password_field.text(),
-        )
 
     def sign_out():
         run("sign_out", token=account.get("token", ""))
@@ -510,8 +460,10 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
             poll["timer"].timeout.connect(poll_once)
         poll["timer"].start()
 
-    sign_in_button.clicked.connect(sign_in)
-    register_button.clicked.connect(register)
+    auth_form.completed.connect(on_auth_done)
+    auth_form.failed.connect(on_failed)
+    auth_form.validation_failed.connect(on_auth_validation_failed)
+    auth_form.busy_changed.connect(on_auth_busy)
     rename_button.clicked.connect(rename)
     refresh_button.clicked.connect(lambda: run("me", token=account.get("token", "")))
     sign_out_button.clicked.connect(sign_out)
