@@ -8,7 +8,7 @@ try:
     from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
     from checkpause.core.updater import UpdateInfo
-    from checkpause.gui import dialogs
+    from checkpause.gui.dialogs import update
     from checkpause.i18n import t
 
     _APP = QApplication.instance() or QApplication([])
@@ -32,9 +32,9 @@ class UpdateDialogTests(unittest.TestCase):
                 QMessageBox, "addButton", side_effect=[download_button, QPushButton()]
             ) as add_button,
             mock.patch.object(QMessageBox, "clickedButton", return_value=download_button),
-            mock.patch.object(dialogs.QDesktopServices, "openUrl") as open_url,
+            mock.patch.object(update.QDesktopServices, "openUrl") as open_url,
         ):
-            accepted = dialogs.show_update_dialog(None, "zh-CN", self.info, in_app=True)
+            accepted = update.show_update_dialog(None, "zh-CN", self.info, in_app=True)
 
         self.assertTrue(accepted)
         self.assertEqual(
@@ -53,9 +53,9 @@ class UpdateDialogTests(unittest.TestCase):
                 side_effect=[download_button, QPushButton()],
             ),
             mock.patch.object(QMessageBox, "clickedButton", return_value=download_button),
-            mock.patch.object(dialogs.QDesktopServices, "openUrl") as open_url,
+            mock.patch.object(update.QDesktopServices, "openUrl") as open_url,
         ):
-            accepted = dialogs.show_update_dialog(None, "zh-CN", self.info)
+            accepted = update.show_update_dialog(None, "zh-CN", self.info)
 
         self.assertTrue(accepted)
         open_url.assert_called_once()

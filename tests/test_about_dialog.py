@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
-    from checkpause.gui.dialogs import _SettingsDialog
+    from checkpause.gui.dialogs.settings import _SettingsDialog
     from checkpause.gui.theme import LIGHT
 
     _APP = QApplication.instance() or QApplication([])
