@@ -16,7 +16,6 @@ from checkpause.resources import resource_path
 PUZZLE_DIR = os.path.join(DATA_DIR, "puzzles")
 INDEX_NAME = "index.json"
 PROGRESS_NAME = "progress.json"
-FAVORITES_NAME = "favorites.jsonl"
 ATTEMPTS_NAME = "attempts.jsonl"
 OUTBOX_NAME = "online_outbox.jsonl"
 
@@ -24,7 +23,6 @@ BUILTIN_PATH_PARTS = ("assets", "puzzles", "lichess_sample.jsonl")
 BUILTIN_ID = "builtin-lichess-sample"
 BUILTIN_SOURCE = "https://database.lichess.org/#puzzles"
 
-FAVORITES_ID = "favorites"
 MISTAKES_ID = "mistakes"
 
 CSV_EXTENSIONS = {".csv"}
@@ -572,9 +570,7 @@ def attempt_summary(base_dir=None, days=None, now=None):
 def mistake_puzzles(base_dir=None):
     """Failed puzzles whose latest attempt has not been solved since.
 
-    Derived from attempts instead of the favorites file: starring a puzzle and
-    failing it are different things, and a solved mistake must disappear here
-    without touching the user's own stars.
+    A solved mistake must disappear here without affecting the puzzle itself.
     """
     latest = {}
     for entry in load_attempts(base_dir):
@@ -604,21 +600,6 @@ def mistake_puzzles(base_dir=None):
     return result
 
 
-def favorites_path(base_dir=None):
-    base = base_dir or PUZZLE_DIR
-    return os.path.join(base, FAVORITES_NAME)
-
-
-def favorites_collection(base_dir=None):
-    return {
-        "id": FAVORITES_ID,
-        "name": FAVORITES_NAME,
-        "file": favorites_path(base_dir),
-        "format": "jsonl",
-        "favorite": True,
-    }
-
-
 def puzzle_key(puzzle):
     if not isinstance(puzzle, dict):
         return ""
@@ -632,88 +613,9 @@ def puzzle_key(puzzle):
     return f"{fen}|{moves}"
 
 
-def load_favorites(base_dir=None):
-    path = favorites_path(base_dir)
-    if not os.path.isfile(path):
-        return []
-    result = []
-    try:
-        with open(path, encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    item = json.loads(line)
-                except ValueError:
-                    continue
-                if isinstance(item, dict):
-                    result.append(item)
-    except UnicodeDecodeError:
-        # One unreadable byte should not make the next save drop every star.
-        _backup_corrupt(path)
-        return result
-    except OSError:
-        # Unreadable now; adding a favorite will surface the write error.
-        return []
-    return result
-
-
-def save_favorites(entries, base_dir=None):
-    base = base_dir or puzzle_dir()
-    os.makedirs(base, exist_ok=True)
-    lines = [json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in entries]
-    _atomic_write(favorites_path(base), "".join(line + "\n" for line in lines))
-
-
-def favorite_keys(base_dir=None):
-    return {puzzle_key(item) for item in load_favorites(base_dir)}
-
-
-def is_favorite(puzzle, base_dir=None):
-    key = puzzle_key(puzzle)
-    return bool(key) and key in favorite_keys(base_dir)
-
-
-def add_favorite(puzzle, source_id=None, base_dir=None):
-    key = puzzle_key(puzzle)
-    if not key:
-        return False
-    entries = load_favorites(base_dir)
-    if any(puzzle_key(item) == key for item in entries):
-        return False
-    entry = dict(puzzle)
-    if source_id:
-        entry["source_id"] = source_id
-    save_favorites(entries + [entry], base_dir)
-    return True
-
-
-def remove_favorite(puzzle, base_dir=None):
-    key = puzzle_key(puzzle)
-    if not key:
-        return False
-    entries = load_favorites(base_dir)
-    kept = [item for item in entries if puzzle_key(item) != key]
-    if len(kept) == len(entries):
-        return False
-    save_favorites(kept, base_dir)
-    return True
-
-
-def toggle_favorite(puzzle, source_id=None, base_dir=None):
-    if is_favorite(puzzle, base_dir):
-        remove_favorite(puzzle, base_dir)
-        return False
-    add_favorite(puzzle, source_id, base_dir)
-    return True
-
-
 def list_collections(base_dir=None):
     base = base_dir or PUZZLE_DIR
     result = []
-    if base_dir is None:
-        result.append(favorites_collection(base))
     if base_dir is None and not is_builtin_hidden(base):
         builtin = builtin_collection()
         if builtin is not None:
@@ -855,8 +757,6 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
 
 
 def delete_collection(collection_id, base_dir=None):
-    if collection_id == FAVORITES_ID:
-        return False
     base = base_dir or puzzle_dir()
     entries = load_index(base)
     keep = []
@@ -888,7 +788,6 @@ class PuzzleCollection:
         self.name = self.meta.get("name", "")
         self.file = self.meta.get("file", "")
         self.builtin = bool(self.meta.get("builtin"))
-        self.favorite = bool(self.meta.get("favorite"))
         self._offsets = None
 
     @property

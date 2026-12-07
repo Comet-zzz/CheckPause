@@ -43,13 +43,6 @@ def _normalize(profile):
     return profile
 
 
-def delete_profile():
-    if os.path.exists(PROFILE_FILE):
-        os.remove(PROFILE_FILE)
-        return True
-    return False
-
-
 def load_profile():
     if os.path.exists(PROFILE_FILE):
         with open(PROFILE_FILE, encoding="utf-8") as handle:
@@ -211,23 +204,6 @@ def clear_history(profile):
     profile["latest_accuracy"] = None
     save_profile(profile)
     return profile
-
-
-def get_accuracy_trend(profile):
-    history = profile["history"]
-    if len(history) < 2:
-        return None
-    recent = history[-3:] if len(history) >= 3 else history
-    values = [h["accuracy"] for h in recent]
-    if len(values) >= 2:
-        diff = values[-1] - values[-2]
-        if diff > 0:
-            return f"↑ +{diff:.1f}%"
-        elif diff < 0:
-            return f"↓ {abs(diff):.1f}%"
-        else:
-            return "stable"
-    return None
 
 
 def get_avg_accuracy(profile):

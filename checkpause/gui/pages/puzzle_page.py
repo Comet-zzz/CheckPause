@@ -2273,9 +2273,7 @@ class PuzzlePage(QWidget):
         return None
 
     def refresh_collections(self, select_id=None):
-        self._collections = [
-            PuzzleCollection(meta) for meta in list_collections() if not meta.get("favorite")
-        ]
+        self._collections = [PuzzleCollection(meta) for meta in list_collections()]
         self._hub.set_collections(self._collections, self._language)
         self._library.set_collections(self._collections, select_id)
         if select_id:

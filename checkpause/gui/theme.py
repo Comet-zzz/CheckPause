@@ -1107,10 +1107,6 @@ QTableWidget#moveTable::item {
     color: $text_muted;
     font-size: 12px;
 }
-#learnStepLabel {
-    color: $text_muted;
-    font-size: 12px;
-}
 #learnProgress {
     background-color: $accent_soft;
     border: none;
@@ -1145,17 +1141,6 @@ QTableWidget#moveTable::item {
 #learnFeedback[state="success"] {
     color: $accent;
     font-weight: 600;
-}
-#learnHintButton, #learnRetryButton {
-    background-color: $surface_alt;
-    border: 1px solid $border;
-    border-radius: 8px;
-    padding: 7px 14px;
-    color: $text_muted;
-}
-#learnHintButton:hover, #learnRetryButton:hover {
-    background-color: $hover;
-    color: $text;
 }
 #learnPrimaryButton {
     background-color: $accent;
@@ -1206,10 +1191,6 @@ QTableWidget#moveTable::item {
     font-size: 12px;
     font-weight: 600;
     padding-bottom: 4px;
-}
-#puzzleHeroText {
-    color: $text_muted;
-    font-size: 13px;
 }
 #puzzlePrimaryButton {
     background-color: $accent;
@@ -1385,23 +1366,10 @@ QTableWidget#moveTable::item {
     color: $text_muted;
     font-size: 13px;
 }
-#puzzleRatingPill {
-    background-color: $surface_alt;
-    border: 1px solid $border;
-    border-radius: 9px;
-    padding: 3px 9px;
-    color: $text_muted;
-    font-size: 12px;
-    font-weight: 600;
-}
 #puzzleNotice {
     color: $text_muted;
     font-size: 12px;
     padding: 2px 2px;
-}
-#puzzleModeLabel {
-    font-size: 20px;
-    font-weight: 600;
 }
 #puzzleCounterLabel {
     color: $text_muted;
@@ -1432,12 +1400,12 @@ QTableWidget#moveTable::item {
     color: $text_muted;
     font-size: 12px;
 }
-#puzzleLibraryList, #puzzleRecentList {
+#puzzleLibraryList {
     background: transparent;
     border: none;
     padding: 2px;
 }
-#puzzleLibraryList::item, #puzzleRecentList::item {
+#puzzleLibraryList::item {
     border-radius: 8px;
     padding: 10px 12px;
 }
@@ -1492,24 +1460,6 @@ QTableWidget#moveTable::item {
     color: $text;
     font-weight: 600;
 }
-#puzzleThemeBox {
-    background-color: $surface_alt;
-    border: 1px solid $border;
-    border-radius: 12px;
-}
-#puzzleThemeLabel {
-    color: $text_muted;
-    font-size: 13px;
-}
-#puzzleThemeBar {
-    background-color: $accent_soft;
-    border: none;
-    border-radius: 3px;
-}
-#puzzleThemeBar::chunk {
-    background-color: $accent;
-    border-radius: 3px;
-}
 #puzzleSideCard {
     background-color: $surface;
     border: 1px solid $border;
@@ -1532,7 +1482,6 @@ QWidget#puzzleMoveList QTableWidget {
     border: none;
     font-size: 13px;
 }
-#puzzleTrainMeta,
 #puzzleLadderCaption {
     color: $text_muted;
     font-size: 12px;
@@ -1559,14 +1508,6 @@ QWidget#puzzleMoveList QTableWidget {
 }
 #puzzleStatusCard[state="wrong"] #puzzleStatusTitle {
     color: $danger;
-}
-#puzzleResultMeta {
-    color: $text_muted;
-    font-size: 12px;
-    font-weight: 600;
-}
-#puzzleStatusCard[state="solved"] #puzzleResultMeta {
-    color: $success;
 }
 #puzzleModeCard {
     background-color: $surface;

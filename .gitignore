@@ -1,7 +1,5 @@
 # Secrets & local config
 .env
-.env.*
-!.env.example
 profile.json
 settings.json
 

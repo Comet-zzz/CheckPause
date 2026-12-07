@@ -177,11 +177,6 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(len(unchanged["history"]), 1)
         self.assertEqual(unchanged["total_games"], 1)
 
-    def test_delete_profile(self):
-        profile.create_profile("Tester")
-        self.assertTrue(profile.delete_profile())
-        self.assertFalse(profile.delete_profile())
-
     def test_legacy_profile_is_migrated(self):
         legacy = os.path.join(self._tmp.name, "legacy.json")
         with open(legacy, "w", encoding="utf-8") as handle:

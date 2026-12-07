@@ -13,13 +13,3 @@ def t(key, language="zh-CN", **values):
     if values:
         return text.format(**values)
     return text
-
-
-def choose_language():
-    print(MESSAGES["zh-CN"]["choose_language"])
-    choice = input(MESSAGES["zh-CN"]["language_choice"]).strip()
-    if choice == "2":
-        return "en-US"
-    if choice != "1":
-        print(MESSAGES["zh-CN"]["invalid_language"])
-    return "zh-CN"

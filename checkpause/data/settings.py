@@ -215,12 +215,6 @@ def get_stockfish_override():
     return (load_settings().get("stockfish_path") or "").strip()
 
 
-def set_stockfish_path(path):
-    settings = load_settings()
-    settings["stockfish_path"] = (path or "").strip()
-    return save_settings(settings)
-
-
 def get_share_reviews():
     """Whether review content may be collected to improve the model.
 

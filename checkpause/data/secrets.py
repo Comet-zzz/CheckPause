@@ -11,7 +11,6 @@ file copying and a plaintext settings.json.
 """
 
 import base64
-import contextlib
 import ctypes
 import json
 import os
@@ -179,17 +178,6 @@ def _keychain_set(payload):
     return result.returncode == 0
 
 
-def _keychain_clear():
-    with contextlib.suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(
-            [_security(), "delete-generic-password", "-s", _SERVICE, "-a", _ACCOUNT],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-
-
 def _security():
     return shutil.which("security") or "/usr/bin/security"
 
@@ -244,20 +232,6 @@ def _secret_tool_set(payload):
     except (OSError, subprocess.SubprocessError):
         return False
     return result.returncode == 0
-
-
-def _secret_tool_clear():
-    tool = shutil.which("secret-tool")
-    if not tool:
-        return
-    with contextlib.suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(
-            [tool, "clear", "service", _SERVICE, "account", _ACCOUNT],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
 
 
 def _load_native():
@@ -322,18 +296,3 @@ def save_secrets(secrets):
         return True
     except OSError:
         return False
-
-
-def clear_secrets():
-    global _CACHE, _CACHE_PATH
-    _CACHE = {}
-    _CACHE_PATH = SECRETS_FILE
-    if sys.platform == "win32":
-        _remove_file()
-    elif sys.platform == "darwin":
-        _keychain_clear()
-        _remove_file()
-    else:
-        if _secret_tool_available():
-            _secret_tool_clear()
-        _remove_file()
