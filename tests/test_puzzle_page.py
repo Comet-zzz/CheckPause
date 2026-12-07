@@ -16,7 +16,9 @@ try:
 
     from checkpause.data import puzzles
     from checkpause.gui.pages.puzzle import PuzzlePage
-    from checkpause.gui.pages.puzzle import page as puzzle_page_module
+    from checkpause.gui.pages.puzzle import account as puzzle_account_module
+    from checkpause.gui.pages.puzzle import attempts as puzzle_attempts_module
+    from checkpause.gui.pages.puzzle import sessions as puzzle_sessions_module
     from checkpause.gui.pages.puzzle.shared import _solution_text
     from checkpause.gui.workers import PuzzleOnlineWorker
 
@@ -57,10 +59,10 @@ class PuzzlePageTests(unittest.TestCase):
         self._patch = mock.patch.object(puzzles, "PUZZLE_DIR", self.base)
         self._patch.start()
         self.addCleanup(self._patch.stop)
-        self._account = mock.patch.object(puzzle_page_module, "get_account", return_value={})
+        self._account = mock.patch.object(puzzle_account_module, "get_account", return_value={})
         self._account.start()
         self.addCleanup(self._account.stop)
-        self._server = mock.patch.object(puzzle_page_module, "get_server_url", return_value="")
+        self._server = mock.patch.object(puzzle_account_module, "get_server_url", return_value="")
         self._server.start()
         self.addCleanup(self._server.stop)
         self.page = PuzzlePage()
@@ -177,7 +179,7 @@ class PuzzlePageTests(unittest.TestCase):
         self.assertIs(self.page._stack.currentWidget(), self.page._profile)
 
     def test_local_mistakes_remember_the_profile_origin(self):
-        with mock.patch.object(puzzle_page_module, "mistake_puzzles", return_value=[_puzzle()]):
+        with mock.patch.object(puzzle_sessions_module, "mistake_puzzles", return_value=[_puzzle()]):
             self.page._start_local_mistakes()
 
         self.assertEqual(self.page._train_origin, "profile")
@@ -355,7 +357,7 @@ class PuzzlePageTests(unittest.TestCase):
         self.page._puzzle = _puzzle()
         self.page._client_attempt_id = "attempt-1"
         self.page._started_at = 0
-        with mock.patch.object(puzzle_page_module, "append_outbox") as append:
+        with mock.patch.object(puzzle_attempts_module, "append_outbox") as append:
             self.page._queue_online_attempt("failed")
 
         self.assertTrue(append.called)
