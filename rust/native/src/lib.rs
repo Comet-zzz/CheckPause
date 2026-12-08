@@ -285,8 +285,9 @@ fn scan_headers(text: &str) -> Option<(Vec<Game>, usize)> {
 }
 
 #[pyfunction]
-fn scan_pgn_games(text: &str) -> Option<(Vec<Game>, usize)> {
-    scan_headers(text)
+fn scan_pgn_games(py: Python<'_>, text: &str) -> Option<(Vec<Game>, usize)> {
+    let text = text.to_owned();
+    py.detach(|| scan_headers(&text))
 }
 
 #[pymodule]
