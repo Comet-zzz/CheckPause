@@ -674,22 +674,37 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
     count = 0
     try:
         ext = os.path.splitext(path)[1].lower()
+        progress_callback = progress if progress is not None else lambda _count: None
+        stop_callback = should_stop if should_stop is not None else lambda: False
+        native_count = None
         if ext == ".csv" and _checkpause_native is not None:
             try:
                 native_count = _checkpause_native.import_csv(
                     os.fsdecode(path),
                     target,
-                    progress if progress is not None else lambda _count: None,
-                    should_stop if should_stop is not None else lambda: False,
+                    progress_callback,
+                    stop_callback,
                 )
             except UnicodeError:
                 native_count = None
-            if native_count is not None:
-                count = native_count
-            else:
-                _remove_quietly(target)
-                count = _write_imported_puzzles(path, target, progress, should_stop)
+        elif (
+            ext in PGN_EXTENSIONS
+            and _checkpause_native is not None
+            and hasattr(_checkpause_native, "import_pgn")
+        ):
+            try:
+                native_count = _checkpause_native.import_pgn(
+                    os.fsdecode(path),
+                    target,
+                    progress_callback,
+                    stop_callback,
+                )
+            except UnicodeError:
+                native_count = None
+        if native_count is not None:
+            count = native_count
         else:
+            _remove_quietly(target)
             count = _write_imported_puzzles(path, target, progress, should_stop)
     except RuntimeError as exc:
         if str(exc) == "cancelled":
@@ -769,12 +784,34 @@ class PuzzleCollection:
         self.file = self.meta.get("file", "")
         self.builtin = bool(self.meta.get("builtin"))
         self._offsets = None
+        self._reader = None
+        self._reader_failed = False
+
+    def _native_reader(self):
+        if self._reader is not None or self._reader_failed:
+            return self._reader
+        if (
+            _checkpause_native is None
+            or not hasattr(_checkpause_native, "PuzzleReader")
+            or not self.file
+        ):
+            self._reader_failed = True
+            return None
+        try:
+            self._reader = _checkpause_native.PuzzleReader(self.file)
+        except (OSError, TypeError, ValueError):
+            self._reader_failed = True
+            return None
+        return self._reader
 
     @property
     def count(self):
         value = self.meta.get("count")
         if value is not None:
             return int(value)
+        reader = self._native_reader()
+        if reader is not None:
+            return reader.count()
         if self._offsets is None:
             self._build_offsets()
         return len(self._offsets)
@@ -795,6 +832,16 @@ class PuzzleCollection:
         self._offsets = offsets
 
     def get(self, index):
+        reader = self._native_reader()
+        if reader is not None:
+            line = reader.line(index)
+            if line is None:
+                return None
+            try:
+                puzzle = json.loads(line)
+            except ValueError:
+                return None
+            return puzzle if isinstance(puzzle, dict) else None
         if self._offsets is None:
             self._build_offsets()
         if index < 0 or index >= len(self._offsets):
@@ -812,9 +859,24 @@ class PuzzleCollection:
 
     def iter_from(self, start=0):
         """Walk entries with one open file handle instead of one per puzzle."""
+        start = max(0, int(start))
+        reader = self._native_reader()
+        if reader is not None:
+            index = start
+            while True:
+                batch = reader.read_range(index, 512)
+                if not batch:
+                    return
+                for index, line in batch:
+                    try:
+                        puzzle = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(puzzle, dict):
+                        yield index, puzzle
+                index = batch[-1][0] + 1
         if self._offsets is None:
             self._build_offsets()
-        start = max(0, int(start))
         if not self.file:
             return
         with open(self.file, "rb") as handle:

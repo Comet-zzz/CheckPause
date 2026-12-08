@@ -1,5 +1,7 @@
 mod pgn;
+mod pgn_import;
 mod position;
+mod puzzle_store;
 mod review;
 
 use std::fs::{self, File};
@@ -15,9 +17,9 @@ type Game = (usize, usize, HeaderPairs);
 type ParsedGame = pgn::ParsedGame;
 
 #[cfg(windows)]
-const JSONL_NEWLINE: &[u8] = b"\r\n";
+pub(crate) const JSONL_NEWLINE: &[u8] = b"\r\n";
 #[cfg(not(windows))]
-const JSONL_NEWLINE: &[u8] = b"\n";
+pub(crate) const JSONL_NEWLINE: &[u8] = b"\n";
 
 #[derive(Serialize)]
 struct Puzzle {
@@ -43,7 +45,7 @@ fn csv_value(record: &StringRecord, column: Option<usize>) -> &str {
     column.and_then(|index| record.get(index)).unwrap_or("")
 }
 
-fn parse_rating(value: &str) -> Option<i64> {
+pub(crate) fn parse_rating(value: &str) -> Option<i64> {
     let value = value.trim();
     if value.is_empty() {
         return None;
@@ -213,7 +215,7 @@ fn update_movetext_state(line: &str, in_comment: &mut bool) {
     }
 }
 
-fn scan_headers(text: &str) -> Option<(Vec<Game>, usize)> {
+pub(crate) fn scan_headers(text: &str) -> Option<(Vec<Game>, usize)> {
     let total = text.chars().count();
     let mut games = Vec::new();
     let mut headers: HeaderPairs = Vec::new();
@@ -306,9 +308,11 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(import_csv, module)?)?;
     module.add_function(wrap_pyfunction!(scan_pgn_games, module)?)?;
     module.add_function(wrap_pyfunction!(parse_pgn_game, module)?)?;
+    module.add_function(wrap_pyfunction!(pgn_import::import_pgn, module)?)?;
     module.add_function(wrap_pyfunction!(review::win_percent, module)?)?;
     module.add_function(wrap_pyfunction!(review::classify_move, module)?)?;
     module.add_class::<position::Position>()?;
+    module.add_class::<puzzle_store::PuzzleReader>()?;
     Ok(())
 }
 
