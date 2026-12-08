@@ -8,6 +8,7 @@ name = "_checkpause_native"
 crate-type = ["cdylib"]
 
 [dependencies]
+cozy-chess = "0.3.4"
 csv = "1.3"
 pyo3 = { version = "0.30", features = ["extension-module"] }
 serde = { version = "1", features = ["derive"] }

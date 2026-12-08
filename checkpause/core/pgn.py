@@ -83,10 +83,42 @@ def pgn_game_text(text, game):
 
 def parse_pgn_game(text):
     """Parse one PGN game, returning ``None`` when the text is unreadable."""
+    source = text or ""
+    if _checkpause_native is not None:
+        try:
+            native = _checkpause_native.parse_pgn_game(source)
+        except UnicodeError:
+            native = None
+        if native is not None:
+            return _game_from_native(native)
     try:
-        return chess.pgn.read_game(io.StringIO(text or ""))
+        return chess.pgn.read_game(io.StringIO(source))
     except (ValueError, OSError):
         return None
+
+
+def _game_from_native(payload):
+    headers, root_comment, plies, result = payload
+    game = chess.pgn.Game()
+    for key, value in headers:
+        game.headers[key] = value
+    if root_comment:
+        game.comment = root_comment
+    nodes = []
+    for parent, from_square, to_square, promotion, starting, comment, nags in plies:
+        parent_node = game if parent is None else nodes[parent]
+        nodes.append(
+            chess.pgn.ChildNode(
+                parent_node,
+                chess.Move(from_square, to_square, promotion),
+                comment=comment,
+                starting_comment=starting,
+                nags=nags,
+            )
+        )
+    if result is not None and game.headers.get("Result", "*") == "*":
+        game.headers["Result"] = result
+    return game
 
 
 def parse_single_game(text):

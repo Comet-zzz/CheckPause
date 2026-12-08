@@ -1,4 +1,4 @@
-python-chess
+python-chess>=1.11
 openai
 python-dotenv
 PySide6

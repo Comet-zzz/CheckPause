@@ -1,5 +1,10 @@
+import io
 import unittest
+from pathlib import Path
 from unittest import mock
+
+import chess
+import chess.pgn
 
 import checkpause.core.pgn as pgn_module
 from checkpause.core.pgn import (
@@ -139,6 +144,86 @@ class ScanPgnGamesTests(unittest.TestCase):
 
         self.assertEqual(pgn_module._checkpause_native.scan_pgn_games(text), ([], 0))
         self.assertEqual(scan_pgn_games(text), pgn_module._scan_pgn_games_python(text))
+
+
+def _tree(node):
+    return (
+        node.move.uci() if node.move is not None else None,
+        node.comment,
+        node.starting_comment,
+        tuple(sorted(node.nags)),
+        tuple(_tree(child) for child in node.variations),
+    )
+
+
+class NativeMoveParsingTests(unittest.TestCase):
+    CASES = {
+        "plain": '[Event "One"]\n[White "Alice"]\n\n1. e4 e5 2. Nf3 Nc6 *\n',
+        "variation": "1. e4 e5 (1... c5 2. Nf3 (2. d4 cxd4) 2... d6) 2. Nf3 Nc6 1-0\n",
+        "comments": "1. e4 {a comment} e5 {[%clk 0:03:00]} 2. Nf3!? $1 Nc6?? *\n",
+        "starting comment": "1. e4 e5 ( {cue} 1... c5 ) 2. Nf3 {after paren} Nc6 *\n",
+        "multiline comment": "1. e4 {first line\nsecond line\n} e5 *\n",
+        "comment with blank line": "1. e4 {first line\n\nsecond line} e5 *\n",
+        "root comment": "{before any move} 1. e4 e5 *\n",
+        "en passant": "1. e4 a6 2. e5 d5 3. exd6 *\n",
+        "promotion": '[FEN "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"]\n\n1. a8=Q+ Kd7 *\n',
+        "castling": ('[FEN "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"]\n\n' "1. O-O O-O-O 2. Rfe1 *\n"),
+        "unicode": '[Event "对局"]\n\n1. e4 {中文注释} e5 *\n',
+        "result header": '[Result "0-1"]\n\n1. e4 e5 *\n',
+        "semicolon comment": "1. e4 e5 ; trailing note\n2. Nf3 *\n",
+        "percent line": "% generated\n1. e4 e5 *\n",
+        "compact": "1.e4 e5 2.Nf3 Nc6 3.Bb5\n",
+        "long algebraic": "1. e2e4 e7e5 2. Ng1f3 Nb8c6 *\n",
+    }
+
+    def native(self):
+        native = pgn_module._checkpause_native
+        if native is None:
+            self.skipTest("Rust extension is not installed")
+        return native
+
+    def assert_same_game(self, text):
+        expected = chess.pgn.read_game(io.StringIO(text))
+        payload = self.native().parse_pgn_game(text)
+        self.assertIsNotNone(payload, text)
+        actual = pgn_module._game_from_native(payload)
+        self.assertEqual(dict(actual.headers), dict(expected.headers), text)
+        self.assertEqual(_tree(actual), _tree(expected), text)
+
+    def test_matches_python_chess_on_edge_cases(self):
+        for name, text in self.CASES.items():
+            with self.subTest(name=name):
+                self.assert_same_game(text)
+
+    def test_matches_python_chess_on_opening_book(self):
+        path = Path(__file__).resolve().parents[1] / "assets" / "openings.pgn"
+        text = path.read_text(encoding="utf-8")
+        games = [chunk.strip() for chunk in text.split("\n\n") if chunk.strip()]
+        self.assertGreater(len(games), 3)
+        for game in games:
+            self.assert_same_game(game)
+
+    def test_bails_out_on_inputs_python_must_handle(self):
+        cases = [
+            "1. e4 e5 2. Ke3 *\n",
+            "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf3 *\n",
+            "--\n",
+            "1. e4 -- e5 *\n",
+            '[Variant "Atomic"]\n\n1. e4 e5 *\n',
+            '[FEN "r3k2r/8/8/8/8/8/8/R3K2R w HAha - 0 1"]\n\n1. O-O *\n',
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertIsNone(self.native().parse_pgn_game(text))
+
+    def test_fallback_still_matches_python_chess(self):
+        for text in ("1. e4 e5 2. Ke3 e6 *\n", "1. e4 -- e5 *\n"):
+            with self.subTest(text=text), mock.patch.object(chess.pgn.LOGGER, "error"):
+                actual = parse_pgn_game(text)
+                expected = chess.pgn.read_game(io.StringIO(text))
+                self.assertEqual(dict(actual.headers), dict(expected.headers))
+                self.assertEqual(_tree(actual), _tree(expected))
+                self.assertEqual(len(actual.errors), len(expected.errors))
 
 
 if __name__ == "__main__":

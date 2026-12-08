@@ -1,3 +1,5 @@
+mod pgn;
+
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 
@@ -8,6 +10,7 @@ use serde::Serialize;
 
 type HeaderPairs = Vec<(String, String)>;
 type Game = (usize, usize, HeaderPairs);
+type ParsedGame = pgn::ParsedGame;
 
 #[cfg(windows)]
 const JSONL_NEWLINE: &[u8] = b"\r\n";
@@ -134,11 +137,11 @@ fn import_csv(
     Ok(Some(count))
 }
 
-fn is_py_space(character: char) -> bool {
+pub(crate) fn is_py_space(character: char) -> bool {
     character.is_whitespace() || matches!(character, '\u{1c}'..='\u{1f}')
 }
 
-fn parse_header(line: &str) -> Option<(String, String)> {
+pub(crate) fn parse_header(line: &str) -> Option<(String, String)> {
     if !line.starts_with('[') {
         return None;
     }
@@ -290,10 +293,17 @@ fn scan_pgn_games(py: Python<'_>, text: &str) -> Option<(Vec<Game>, usize)> {
     py.detach(|| scan_headers(&text))
 }
 
+#[pyfunction]
+fn parse_pgn_game(py: Python<'_>, text: &str) -> Option<ParsedGame> {
+    let text = text.to_owned();
+    py.detach(|| pgn::parse_pgn(&text))
+}
+
 #[pymodule]
 fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(import_csv, module)?)?;
     module.add_function(wrap_pyfunction!(scan_pgn_games, module)?)?;
+    module.add_function(wrap_pyfunction!(parse_pgn_game, module)?)?;
     Ok(())
 }
 
