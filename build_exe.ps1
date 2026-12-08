@@ -71,6 +71,13 @@ try {
         throw "PyInstaller failed (exit code $LASTEXITCODE)."
     }
 
+    $nativeBundled = Get-ChildItem -LiteralPath "dist\CheckPause" -Recurse -File `
+        -Filter "_checkpause_native.*" -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if (-not $nativeBundled) {
+        throw "Rust acceleration module is missing from dist\CheckPause."
+    }
+
     $version = [regex]::Match(
         (Get-Content -LiteralPath "checkpause\__init__.py" -Raw),
         'APP_VERSION\s*=\s*"([^"]+)"'

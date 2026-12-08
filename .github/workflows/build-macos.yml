@@ -67,6 +67,16 @@ jobs:
       - name: Build with PyInstaller
         run: python -m PyInstaller CheckPause.spec --noconfirm
 
+      - name: Verify the Rust module shipped inside the bundle
+        run: |
+          set -euo pipefail
+          module="$(find dist/CheckPause.app -name '*_checkpause_native*' -type f -print -quit)"
+          if [ -z "$module" ]; then
+            echo "Rust acceleration module is missing from the .app bundle" >&2
+            exit 1
+          fi
+          echo "module: $module"
+
       - name: Verify the engine shipped inside the bundle
         run: |
           set -euo pipefail
