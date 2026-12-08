@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.puzzle import PuzzleSession, validate_puzzle
 from checkpause.data.puzzles import (
     PuzzleCollection,
@@ -538,7 +539,7 @@ class PuzzlePage(
         if self._session is None or self._puzzle is None:
             return False
         try:
-            board = chess.Board(start_fen) if start_fen else chess.Board()
+            board = RulesBoard(start_fen) if start_fen else RulesBoard()
             for move in moves:
                 if move not in board.legal_moves:
                     return False

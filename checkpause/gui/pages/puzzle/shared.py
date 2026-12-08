@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.data.puzzles import (
     MISTAKES_ID,
     solved_keys,
@@ -40,7 +41,7 @@ def _solution_text(fen, moves, opponent_first=False):
     With ``opponent_first`` the first move is the opponent's setup, not part of
     what the solver had to find; apply it but leave it out of the label.
     """
-    board = chess.Board(fen)
+    board = RulesBoard(fen)
     move_list = list(moves or [])
     start = 0
     if opponent_first and move_list:
