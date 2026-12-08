@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 
 import chess
 
+from checkpause.core.chess_board import Board as RulesBoard
+
 INFO = "info"
 MOVE = "move"
 
@@ -105,7 +107,7 @@ class LessonSession:
         self.solved = False
         self._last_status = None
         self._display_moves = []
-        self._board = chess.Board(self.current.fen)
+        self._board = RulesBoard(self.current.fen)
 
     @property
     def current(self):
@@ -143,7 +145,7 @@ class LessonSession:
             return "invalid"
         if self.solved:
             return "invalid"
-        board = chess.Board(step.fen)
+        board = RulesBoard(step.fen)
         if move not in board.legal_moves:
             self._last_status = "illegal"
             return "illegal"

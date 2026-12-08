@@ -103,6 +103,11 @@ class _NativeBoard:
             return False
         return chess.square_file(move.from_square) != chess.square_file(move.to_square)
 
+    def gives_check(self, move):
+        probe = self.copy()
+        probe.push(move)
+        return probe.is_check()
+
     def is_capture(self, move):
         return self.piece_at(move.to_square) is not None or self.is_en_passant(move)
 
