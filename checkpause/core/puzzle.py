@@ -1,5 +1,7 @@
 import chess
 
+from checkpause.core.chess_board import Board
+
 
 class PuzzleSession:
     """Tracks progress while solving a single puzzle.
@@ -12,7 +14,7 @@ class PuzzleSession:
     def __init__(self, fen, moves, opponent_first=False):
         self._solution = list(moves or [])
         self._played = []
-        self.board = chess.Board(fen)
+        self.board = Board(fen)
         if opponent_first and self._solution:
             try:
                 setup = chess.Move.from_uci(self._solution[0])

@@ -531,7 +531,14 @@ class PlayPage(QWidget):
             self._move_list.clear()
 
     def _pgn(self):
-        return str(chess.pgn.Game.from_board(self._session.board))
+        session = self._session
+        board = chess.Board(
+            session.start_fen or chess.STARTING_FEN,
+            chess960=session.chess960,
+        )
+        for move in session.moves:
+            board.push(move)
+        return str(chess.pgn.Game.from_board(board))
 
     def _time_control(self):
         for control in PLAY_TIME_CONTROLS:

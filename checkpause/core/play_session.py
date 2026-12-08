@@ -7,11 +7,13 @@ it from the GUI (timers, labels, engine workers).
 
 import chess
 
+from checkpause.core.chess_board import Board
+
 
 class PlaySession:
     def __init__(self, human_color=chess.WHITE):
         self.human_color = human_color
-        self.board = chess.Board()
+        self.board = Board()
         self.moves = []
         self.start_fen = None
         self.chess960 = False
@@ -40,10 +42,10 @@ class PlaySession:
         self.moves = []
         self.chess960 = bool(chess960)
         if start_fen:
-            self.board = chess.Board(start_fen, chess960=self.chess960)
+            self.board = Board(start_fen, chess960=self.chess960)
             self.start_fen = start_fen
         else:
-            self.board = chess.Board(chess960=self.chess960)
+            self.board = Board(chess960=self.chess960)
             self.start_fen = None
             for move in opening_moves:
                 if move not in self.board.legal_moves:
