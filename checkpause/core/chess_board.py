@@ -78,6 +78,9 @@ class _NativeBoard:
     def piece_at(self, square):
         return _piece(self._position.piece_at(square))
 
+    def king(self, color):
+        return self._position.king(color == chess.WHITE)
+
     @property
     def legal_moves(self):
         return [chess.Move.from_uci(uci) for uci in self._position.legal_moves()]
@@ -88,7 +91,20 @@ class _NativeBoard:
 
     def pop(self):
         uci = self._position.pop()
-        return chess.Move.from_uci(uci) if uci is not None else None
+        if uci is None:
+            raise IndexError("pop from empty position")
+        return chess.Move.from_uci(uci)
+
+    def is_en_passant(self, move):
+        piece = self.piece_at(move.from_square)
+        if piece is None or piece.piece_type != chess.PAWN:
+            return False
+        if self.ep_square is None or move.to_square != self.ep_square:
+            return False
+        return chess.square_file(move.from_square) != chess.square_file(move.to_square)
+
+    def is_capture(self, move):
+        return self.piece_at(move.to_square) is not None or self.is_en_passant(move)
 
     def copy(self):
         clone = self.__class__.__new__(self.__class__)

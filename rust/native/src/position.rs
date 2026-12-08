@@ -569,6 +569,14 @@ impl Position {
         self.played.pop()
     }
 
+    fn king(&self, white: bool) -> Option<u8> {
+        let color = if white { Color::White } else { Color::Black };
+        self.board
+            .colored_pieces(color, Piece::King)
+            .into_iter()
+            .next()
+            .map(|square| square as u8)
+    }
     fn piece_at(&self, square: u8) -> Option<(bool, u8)> {
         let square = Square::try_index(square as usize)?;
         let piece = self.board.piece_on(square)?;

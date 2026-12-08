@@ -29,6 +29,7 @@ from checkpause.assets import (
     PIECE_SETS,
 )
 from checkpause.config import EVAL_DEPTH_OPTIONS
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.engine import format_eval
 from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
 from checkpause.gui.icons import nav_icon
@@ -59,7 +60,7 @@ class BoardWidget(QWidget):
         self._board_theme = DEFAULT_BOARD_THEME
         self._moves = []
         self._best_moves = {}
-        self._board = chess.Board()
+        self._board = RulesBoard()
         self._last_move = None
         self._index = 0
         self._flipped = False
@@ -695,6 +696,10 @@ class BoardWidget(QWidget):
             self._tree_root,
             self._node,
         )
+        try:
+            self._board = chess.Board(self._board.fen(), chess960=self._chess960)
+        except ValueError:
+            self._board = chess.Board(chess960=self._chess960)
         self._editable = True
         self._edit_tool = None
         self._selected = None
@@ -1399,11 +1404,16 @@ class BoardWidget(QWidget):
         if not self._editable:
             if self._start_fen:
                 try:
-                    self._board = chess.Board(self._start_fen, chess960=self._chess960)
+                    self._board = RulesBoard(self._start_fen, chess960=self._chess960)
                 except ValueError:
-                    self._board = chess.Board()
+                    # The editor allows setups cozy-chess rejects (for example
+                    # more than 16 pieces on one side). Keep rendering them.
+                    try:
+                        self._board = chess.Board(self._start_fen, chess960=self._chess960)
+                    except ValueError:
+                        self._board = chess.Board()
             else:
-                self._board = chess.Board(chess960=self._chess960)
+                self._board = RulesBoard(chess960=self._chess960)
             for move in self._moves[: self._index]:
                 self._board.push(move)
             self._last_move = self._moves[self._index - 1] if self._index > 0 else None
