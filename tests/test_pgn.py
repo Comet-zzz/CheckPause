@@ -1,4 +1,5 @@
 import io
+import random
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -210,6 +211,33 @@ class NativeMoveParsingTests(unittest.TestCase):
         self.assertGreater(len(games), 3)
         for game in games:
             self.assert_same_game(game)
+
+    def test_matches_python_chess_on_random_games(self):
+        rng = random.Random(20260812)
+        for index in range(8):
+            board = chess.Board()
+            parts = []
+            while len(board.move_stack) < 120:
+                moves = list(board.legal_moves)
+                if not moves:
+                    break
+                move = rng.choice(moves)
+                san = board.san(move)
+                if board.turn == chess.WHITE:
+                    parts.append(f"{board.fullmove_number}. {san}")
+                else:
+                    parts.append(san)
+                if len(board.move_stack) % 23 == 0:
+                    parts.append("{random comment}")
+                board.push(move)
+            text = " ".join(parts) + " *"
+            with self.subTest(game=index):
+                payload = self.native().parse_pgn_game(text)
+                self.assertIsNotNone(payload, text)
+                actual = pgn_module._game_from_native(payload)
+                expected = chess.pgn.read_game(io.StringIO(text))
+                self.assertEqual(dict(actual.headers), dict(expected.headers))
+                self.assertEqual(_tree(actual), _tree(expected))
 
     def test_bails_out_on_inputs_python_must_handle(self):
         cases = [
