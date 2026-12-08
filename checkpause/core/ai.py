@@ -1,5 +1,3 @@
-from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
-
 from checkpause.data.settings import get_api_config
 from checkpause.i18n import t
 
@@ -9,6 +7,8 @@ class ChatRequestError(RuntimeError):
 
 
 def _create_client(base_url, api_key):
+    from openai import OpenAI
+
     return OpenAI(
         api_key=api_key,
         base_url=base_url,
@@ -21,6 +21,8 @@ def chat_with_model(messages, language="zh-CN"):
     config = get_api_config()
     if not config["api_key"]:
         raise ChatRequestError(t("api_key_missing", language))
+
+    from openai import APIConnectionError, APIStatusError, APITimeoutError
 
     client = _create_client(config["base_url"], config["api_key"])
     try:
