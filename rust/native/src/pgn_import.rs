@@ -141,6 +141,31 @@ pub fn import_pgn(
     Ok(Some(count))
 }
 
+#[pyfunction]
+pub fn load_openings(path: &str) -> Option<Vec<(String, Vec<String>)>> {
+    let text = fs::read_to_string(path).ok()?;
+    let (games, stop) = scan_headers(&text)?;
+    let characters: Vec<char> = text.chars().collect();
+    if stop != characters.len() {
+        return None;
+    }
+    let mut openings = Vec::new();
+    for (start, end, _) in games {
+        let slice: String = characters[start..end].iter().collect();
+        let (headers, _, plies, _) = pgn::parse_pgn(&slice)?;
+        let moves = mainline_moves(&plies);
+        if moves.is_empty() {
+            continue;
+        }
+        let name = header_value(&headers, "Opening")
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("Opening {}", openings.len() + 1));
+        openings.push((name, moves));
+    }
+    Some(openings)
+}
 #[cfg(test)]
 mod tests {
     use super::{mainline_moves, ply_uci};

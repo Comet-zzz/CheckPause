@@ -3,7 +3,13 @@ import os
 import chess
 import chess.pgn
 
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.resources import resource_path
+
+try:
+    from _checkpause_native import load_openings as _native_load_openings
+except ImportError:  # pragma: no cover - the extension is optional
+    _native_load_openings = None
 
 OPENINGS_FILE_PARTS = ("assets", "openings.pgn")
 
@@ -182,6 +188,14 @@ def load_openings(path=None):
     if not path or not os.path.isfile(path):
         return []
 
+    if _native_load_openings is not None:
+        try:
+            rows = _native_load_openings(os.fsdecode(path))
+        except (OSError, UnicodeError, ValueError):
+            rows = None
+        if rows is not None:
+            return _native_openings(rows)
+
     openings = []
     with open(path, encoding="utf-8", errors="replace") as handle:
         while True:
@@ -198,6 +212,23 @@ def load_openings(path=None):
             opening = {"name": name, "moves": moves}
             opening.update(_opening_meta(name))
             openings.append(opening)
+    return openings
+
+
+def _native_openings(rows):
+    openings = []
+    for name, lines in rows:
+        moves = []
+        try:
+            for uci in lines:
+                moves.append(chess.Move.from_uci(uci))
+        except ValueError:
+            continue
+        if not moves:
+            continue
+        opening = {"name": name, "moves": moves}
+        opening.update(_opening_meta(name))
+        openings.append(opening)
     return openings
 
 
@@ -224,4 +255,15 @@ def opening_san(opening):
     moves = opening.get("moves") or ()
     if not moves:
         return ""
-    return chess.Board().variation_san(moves)
+    board = RulesBoard()
+    parts = []
+    for move in moves:
+        san = board.san(move)
+        if board.turn:
+            parts.append(f"{board.fullmove_number}. {san}")
+        elif not parts:
+            parts.append(f"{board.fullmove_number}... {san}")
+        else:
+            parts.append(san)
+        board.push(move)
+    return " ".join(parts)
