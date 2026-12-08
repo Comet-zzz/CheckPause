@@ -49,7 +49,7 @@ try {
         throw "Visual Studio C++ environment setup was not found: $vcvars"
     }
     $cargoBin = Join-Path $HOME ".cargo\bin"
-    $nativeBuildCommand = "call `"$vcvars`" >nul && set `"PATH=$cargoBin;%PATH%`" && set `"PYO3_PYTHON=$python`" && cargo build --release --manifest-path rust\native\Cargo.toml"
+    $nativeBuildCommand = "call `"$vcvars`" >nul && set `"PATH=$cargoBin;%PATH%`" && set `"PYO3_PYTHON=$python`" && cargo build --release --locked --manifest-path rust\native\Cargo.toml"
     & $env:ComSpec /c $nativeBuildCommand
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to build Rust acceleration module (exit code $LASTEXITCODE)."

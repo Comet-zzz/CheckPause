@@ -30,6 +30,11 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/native
+
       - name: Install Python dependencies
         run: |
           set -euo pipefail
@@ -40,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           export PYO3_PYTHON="$(python -c 'import sys; print(sys.executable)')"
-          cargo build --release --manifest-path rust/native/Cargo.toml
+          cargo build --release --locked --manifest-path rust/native/Cargo.toml
           python -c "import pathlib, shutil, sysconfig; shutil.copy2('rust/native/target/release/lib_checkpause_native.dylib', pathlib.Path(sysconfig.get_path('platlib')) / '_checkpause_native.so')"
           python -c "import _checkpause_native"
 
