@@ -124,7 +124,7 @@ fn import_csv(
             .write_all(JSONL_NEWLINE)
             .map_err(|error| PyIOError::new_err(error.to_string()))?;
         count += 1;
-        if count % 200 == 0 {
+        if count.is_multiple_of(200) {
             progress.call1(py, (count,))?;
         }
     }
