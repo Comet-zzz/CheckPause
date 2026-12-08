@@ -15,6 +15,7 @@ import math
 
 import chess
 
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 
 try:
@@ -131,7 +132,7 @@ def _is_sacrifice(board, move):
     if piece is None:
         return False
     moved_value = PIECE_VALUES.get(piece.piece_type, 0)
-    after = board.copy(stack=False)
+    after = board.copy()
     after.push(move)
     if after.is_checkmate():
         return False
@@ -240,7 +241,7 @@ def _python_classify_move(board, move, record):
 
     legal = record.get("legal_count")
     if legal is None:
-        legal = board.legal_moves.count()
+        legal = len(board.legal_moves)
     if legal == 1:
         return "Forced"
 
@@ -248,7 +249,7 @@ def _python_classify_move(board, move, record):
 
     # Delivering checkmate is never a mistake, whatever the engine reports for
     # the (already finished) position after it.
-    board_after = board.copy(stack=False)
+    board_after = board.copy()
     board_after.push(move)
     if board_after.is_checkmate():
         return _mating_label(board, move, record, white_to_move)
@@ -306,7 +307,15 @@ def classify(results, pgn_text, game=None):
     if game is None:
         game = parse_single_game(pgn_text)
     moves = list(game.mainline_moves()) if game is not None else []
-    board = game.board() if game is not None else None
+    if game is not None:
+        start_board = game.board()
+        chess960 = bool(start_board.chess960)
+        if game.headers.get("SetUp") == "1" and game.headers.get("FEN"):
+            board = RulesBoard(game.headers["FEN"], chess960=chess960)
+        else:
+            board = RulesBoard(chess960=chess960)
+    else:
+        board = None
 
     for index, record in enumerate(results):
         annotated_record = dict(record)

@@ -26,6 +26,7 @@ from checkpause.assets import (
     DEFAULT_PIECE_SET,
     PIECE_SETS,
 )
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.openings import opening_display_name, opening_san
 from checkpause.gui.widgets.board.constants import LAST_MOVE_RGBA
 from checkpause.i18n import t
@@ -43,7 +44,7 @@ class _OpeningPreview(QWidget):
         super().__init__(parent)
         self._piece_set = piece_set if piece_set in PIECE_SETS else DEFAULT_PIECE_SET
         self._board_theme = board_theme if board_theme in BOARD_THEMES else DEFAULT_BOARD_THEME
-        self._board = chess.Board()
+        self._board = RulesBoard()
         self._last_move = None
         self._renderers = {}
         self.setFixedSize(PREVIEW_SIZE, PREVIEW_SIZE)
@@ -349,7 +350,7 @@ class OpeningPicker(QDialog):
         self._name_label.setText(t("opening_no_results", self._language))
         self._subtitle_label.clear()
         self._moves_label.clear()
-        self._preview.set_position(chess.Board())
+        self._preview.set_position(RulesBoard())
 
     def _on_search(self, text):
         query = text.strip().lower()
@@ -404,7 +405,7 @@ class OpeningPicker(QDialog):
 
     def _show_opening(self, index):
         opening = self._openings[index]
-        board = chess.Board()
+        board = RulesBoard()
         last_move = None
         for move in opening["moves"]:
             last_move = move

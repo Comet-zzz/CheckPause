@@ -81,6 +81,9 @@ class _NativeBoard:
     def king(self, color):
         return self._position.king(color == chess.WHITE)
 
+    def attackers(self, color, square):
+        return self._position.attackers(color == chess.WHITE, square)
+
     @property
     def legal_moves(self):
         return [chess.Move.from_uci(uci) for uci in self._position.legal_moves()]

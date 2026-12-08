@@ -569,6 +569,15 @@ impl Position {
         self.played.pop()
     }
 
+    fn attackers(&self, white: bool, square: u8) -> PyResult<Vec<u8>> {
+        let color = if white { Color::White } else { Color::Black };
+        let target = Square::try_index(square as usize)
+            .ok_or_else(|| PyValueError::new_err("square out of range"))?;
+        Ok(crate::review::attackers(&self.board, color, target)
+            .into_iter()
+            .map(|square| square as u8)
+            .collect())
+    }
     fn king(&self, white: bool) -> Option<u8> {
         let color = if white { Color::White } else { Color::Black };
         self.board

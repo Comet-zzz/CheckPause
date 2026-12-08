@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 from checkpause.gui.icons import action_icon
 from checkpause.gui.theme import (
@@ -156,7 +157,8 @@ class MoveListWidget(QWidget):
         self._current_node = None
         self._node_cells = {}
         self._mainline_nodes = []
-        start = game.board()
+        start_board = game.board()
+        start = RulesBoard(start_board.fen(), chess960=bool(start_board.chess960))
         board = start.copy()
         sans = []
         for move in game.mainline_moves():

@@ -70,7 +70,7 @@ fn mover_mate(mate: Option<i64>, white_to_move: bool) -> Option<i64> {
     mate.map(|value| if white_to_move { value } else { -value })
 }
 
-fn attackers(board: &Board, color: Color, target: Square) -> BitBoard {
+pub(crate) fn attackers(board: &Board, color: Color, target: Square) -> BitBoard {
     let mut result = BitBoard::EMPTY;
     let rank_delta = if color == Color::White { -1 } else { 1 };
     for file_delta in [-1i8, 1] {
