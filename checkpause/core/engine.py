@@ -6,6 +6,7 @@ import chess.engine
 import chess.polyglot
 
 from checkpause.config import BOOK_MAX_PLIES, BOOK_MIN_WEIGHT, ENGINE_LIMIT, REVIEW_MULTIPV
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 from checkpause.i18n import t
 from checkpause.resources import get_opening_book_path, get_stockfish_path
@@ -127,6 +128,11 @@ def _name_key(name):
     return "".join(character for character in (name or "").casefold() if character.isalnum())
 
 
+def _engine_board(board):
+    """python-chess view of the native board, used only to talk to Stockfish."""
+    return chess.Board(board.fen(), chess960=board.chess960)
+
+
 class StockfishAnalyzer:
     def __init__(self, path=None, limit=ENGINE_LIMIT, book_path=None):
         self.path = path
@@ -191,9 +197,14 @@ class StockfishAnalyzer:
         self, game, language="zh-CN", on_progress=None, on_move=None, should_stop=None
     ):
         try:
-            board = game.board()
+            start_board = game.board()
         except ValueError:
             return None, t("pgn_invalid", language), None
+        chess960 = bool(start_board.chess960)
+        if game.headers.get("SetUp") == "1" and game.headers.get("FEN"):
+            board = RulesBoard(game.headers["FEN"], chess960=chess960)
+        else:
+            board = RulesBoard(chess960=chess960)
         moves = list(game.mainline_moves())
         total_moves = len(moves)
         if total_moves == 0:
@@ -214,13 +225,15 @@ class StockfishAnalyzer:
 
                 san = board.san(move)
 
-                color = "White" if board.turn == chess.WHITE else "Black"
+                color = "White" if board.turn else "Black"
                 turn_desc = f"Turn {board.fullmove_number} {color}"
 
                 is_book = (
-                    book_active and idx <= BOOK_MAX_PLIES and self._is_book_move(book, board, move)
+                    book_active
+                    and idx <= BOOK_MAX_PLIES
+                    and self._is_book_move(book, _engine_board(board), move)
                 )
-                legal_count = board.legal_moves.count()
+                legal_count = len(board.legal_moves)
 
                 if is_book:
                     board.push(move)
@@ -242,7 +255,9 @@ class StockfishAnalyzer:
                     # analysis instead of searching it a second time. Only a
                     # book move (which skips the engine) invalidates the cache.
                     if cached_infos is None:
-                        cached_infos = engine.analyse(board, self.limit, multipv=REVIEW_MULTIPV)
+                        cached_infos = engine.analyse(
+                            _engine_board(board), self.limit, multipv=REVIEW_MULTIPV
+                        )
                     infos = cached_infos
                     if isinstance(infos, dict):
                         infos = [infos]
@@ -255,7 +270,9 @@ class StockfishAnalyzer:
 
                     board.push(move)
 
-                    after_infos = engine.analyse(board, self.limit, multipv=REVIEW_MULTIPV)
+                    after_infos = engine.analyse(
+                        _engine_board(board), self.limit, multipv=REVIEW_MULTIPV
+                    )
                     cached_infos = after_infos
                     if isinstance(after_infos, dict):
                         after_infos = [after_infos]
