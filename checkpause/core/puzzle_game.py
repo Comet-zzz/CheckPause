@@ -4,27 +4,23 @@ import json
 import urllib.parse
 import urllib.request
 
-import chess
-
+from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 
 LICHESS_PUZZLE_API = "https://lichess.org/api/puzzle/{puzzle_id}"
 _HISTORY_CACHE = {}
 
 
-def _same_position(left, right):
+def _position_key(board):
     # The en passant square is deliberately ignored: puzzle FENs and PGN game
     # records do not reliably agree on recording it, while the board, side and
     # castling rights are enough to identify the position.
-    return (
-        left.board_fen(),
-        left.turn,
-        left.castling_rights,
-    ) == (
-        right.board_fen(),
-        right.turn,
-        right.castling_rights,
-    )
+    fields = board.board_fen().split(" ")
+    return fields[0], board.turn, fields[2] if len(fields) > 2 else "-"
+
+
+def _same_position(left, right):
+    return _position_key(left) == _position_key(right)
 
 
 def history_from_pgn(pgn, fen, opponent_first=False):
@@ -34,7 +30,7 @@ def history_from_pgn(pgn, fen, opponent_first=False):
     exposed. Moves are ``chess.Move`` objects.
     """
     try:
-        target = chess.Board(fen)
+        target = RulesBoard(fen)
     except ValueError:
         return [], None
     game = parse_single_game(pgn)
@@ -44,7 +40,7 @@ def history_from_pgn(pgn, fen, opponent_first=False):
     if game.headers.get("SetUp") == "1" and game.headers.get("FEN"):
         start_fen = game.headers["FEN"]
     moves = list(game.mainline_moves())
-    board = game.board()
+    board = RulesBoard(start_fen) if start_fen else RulesBoard()
     for index, move in enumerate(moves):
         if _same_position(board, target):
             end = index + 1 if opponent_first else index
