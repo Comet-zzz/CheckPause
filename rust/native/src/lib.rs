@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 
@@ -6,6 +5,9 @@ use csv::{ReaderBuilder, StringRecord};
 use pyo3::exceptions::{PyIOError, PyRuntimeError};
 use pyo3::prelude::*;
 use serde::Serialize;
+
+type HeaderPairs = Vec<(String, String)>;
+type Game = (usize, usize, HeaderPairs);
 
 #[cfg(windows)]
 const JSONL_NEWLINE: &[u8] = b"\r\n";
@@ -132,52 +134,60 @@ fn import_csv(
     Ok(Some(count))
 }
 
-fn parse_header(line: &str) -> Option<(String, String)> {
-    let line = line.trim();
-    let body = line.strip_prefix('[')?.strip_suffix(']')?.trim();
-    let key_end = body.find(char::is_whitespace)?;
-    let key = &body[..key_end];
-    if key.is_empty()
-        || !key
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '_')
-    {
-        return None;
-    }
-    let value = body[key_end..].trim_start();
-    let mut chars = value.chars();
-    if chars.next()? != '"' {
-        return None;
-    }
-
-    let mut parsed = String::new();
-    let mut escaped = false;
-    let mut closing_index = None;
-    for (index, character) in chars.enumerate() {
-        if escaped {
-            parsed.push(character);
-            escaped = false;
-        } else if character == '\\' {
-            escaped = true;
-        } else if character == '"' {
-            closing_index = Some(index);
-            break;
-        } else {
-            parsed.push(character);
-        }
-    }
-    if escaped {
-        parsed.push('\\');
-    }
-    let closing_index = closing_index?;
-    let tail: String = value.chars().skip(closing_index + 2).collect();
-    if !tail.trim().is_empty() {
-        return None;
-    }
-    Some((key.to_owned(), parsed))
+fn is_py_space(character: char) -> bool {
+    character.is_whitespace() || matches!(character, '\u{1c}'..='\u{1f}')
 }
 
-fn update_movetext_state(line: &str, in_comment: &mut bool, variation_depth: &mut usize) -> bool {
+fn parse_header(line: &str) -> Option<(String, String)> {
+    if !line.starts_with('[') {
+        return None;
+    }
+    let mut characters = line.char_indices().skip(1);
+    let (index, first) = characters.next()?;
+    if !first.is_ascii_alphanumeric() {
+        return None;
+    }
+    let mut key_end = index + first.len_utf8();
+    for (index, character) in characters {
+        if character.is_ascii_alphanumeric()
+            || matches!(character, '_' | '+' | '#' | '=' | ':' | '-')
+        {
+            key_end = index + character.len_utf8();
+        } else {
+            break;
+        }
+    }
+    let key = &line[1..key_end];
+    let rest = &line[key_end..];
+    let mut saw_space = false;
+    let mut value_start = None;
+    for (index, character) in rest.char_indices() {
+        if is_py_space(character) {
+            saw_space = true;
+            continue;
+        }
+        if saw_space && character == '"' {
+            value_start = Some(key_end + index + character.len_utf8());
+        }
+        break;
+    }
+    let value_start = value_start?;
+    let closing = line.rfind('"')?;
+    if closing < value_start {
+        return None;
+    }
+    let after = &line[closing + 1..];
+    if !after.starts_with(']') || !after[1..].chars().all(is_py_space) {
+        return None;
+    }
+    let value = &line[value_start..closing];
+    if value.contains('\r') {
+        return None;
+    }
+    Some((key.to_owned(), value.to_owned()))
+}
+
+fn update_movetext_state(line: &str, in_comment: &mut bool) {
     let mut semicolon_comment = false;
     for character in line.chars() {
         if semicolon_comment {
@@ -191,73 +201,91 @@ fn update_movetext_state(line: &str, in_comment: &mut bool, variation_depth: &mu
         }
         match character {
             '{' => *in_comment = true,
-            '}' => return false,
+            '}' => *in_comment = false,
             ';' => semicolon_comment = true,
-            '(' => *variation_depth += 1,
-            ')' => {
-                if *variation_depth == 0 {
-                    return false;
-                }
-                *variation_depth -= 1;
-            }
             _ => {}
         }
     }
-    true
 }
 
-fn scan_headers(text: &str) -> Option<Vec<(usize, usize, HashMap<String, String>)>> {
+fn scan_headers(text: &str) -> Option<(Vec<Game>, usize)> {
+    let total = text.chars().count();
     let mut games = Vec::new();
-    let mut headers = HashMap::new();
+    let mut headers: HeaderPairs = Vec::new();
     let mut game_start = 0usize;
     let mut char_offset = 0usize;
     let mut header_block = true;
-    let mut has_header = false;
+    let mut empty_lines = 0usize;
     let mut in_comment = false;
-    let mut variation_depth = 0usize;
 
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(&['\r', '\n'][..]);
-        let at_top_level = !in_comment && variation_depth == 0;
+        let line_len = line.chars().count();
+        let parse_content = if char_offset == game_start {
+            content.trim_start_matches('\u{feff}')
+        } else {
+            content
+        };
+        let at_top_level = !in_comment;
+
         if at_top_level {
-            if let Some((key, value)) = parse_header(content) {
-                if !header_block {
-                    if headers.is_empty() {
-                        return None;
-                    }
-                    games.push((game_start, char_offset, headers));
-                    headers = HashMap::new();
-                    game_start = char_offset;
-                    header_block = true;
-                }
-                headers.insert(key, value);
-                has_header = true;
-                char_offset += line.chars().count();
+            if parse_content.starts_with('%') || (header_block && parse_content.starts_with(';')) {
+                char_offset += line_len;
                 continue;
             }
-            if content.trim_start().starts_with('[') {
-                return None;
+            if header_block {
+                if parse_content.trim().is_empty() {
+                    if !headers.is_empty() && empty_lines >= 1 {
+                        let end = char_offset + line_len;
+                        games.push((game_start, end, std::mem::take(&mut headers)));
+                        game_start = end;
+                        empty_lines = 0;
+                        char_offset = end;
+                        continue;
+                    }
+                    empty_lines += 1;
+                    char_offset += line_len;
+                    continue;
+                }
+                if let Some((key, value)) = parse_header(parse_content) {
+                    headers.push((key, value));
+                    empty_lines = 0;
+                    char_offset += line_len;
+                    continue;
+                }
+                if parse_content.starts_with('[') {
+                    empty_lines = 0;
+                    char_offset += line_len;
+                    continue;
+                }
+                header_block = false;
+                empty_lines = 0;
+            } else if parse_content.trim().is_empty() {
+                let end = char_offset + line_len;
+                if headers.is_empty() {
+                    return Some((games, game_start));
+                }
+                games.push((game_start, end, std::mem::take(&mut headers)));
+                game_start = end;
+                header_block = true;
+                char_offset = end;
+                continue;
             }
         }
 
-        if header_block && !content.trim().is_empty() {
-            header_block = false;
-        }
-        if !update_movetext_state(content, &mut in_comment, &mut variation_depth) {
-            return None;
-        }
-        char_offset += line.chars().count();
+        update_movetext_state(content, &mut in_comment);
+        char_offset += line_len;
     }
 
-    if in_comment || variation_depth != 0 || !has_header {
-        return None;
+    if headers.is_empty() {
+        return Some((games, game_start));
     }
-    games.push((game_start, text.chars().count(), headers));
-    Some(games)
+    games.push((game_start, total, headers));
+    Some((games, total))
 }
 
 #[pyfunction]
-fn scan_pgn_games(text: &str) -> Option<Vec<(usize, usize, HashMap<String, String>)>> {
+fn scan_pgn_games(text: &str) -> Option<(Vec<Game>, usize)> {
     scan_headers(text)
 }
 
@@ -270,14 +298,55 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_header, scan_headers};
+    use super::{parse_header, scan_headers, HeaderPairs};
+
+    fn tag<'a>(headers: &'a HeaderPairs, key: &str) -> Option<&'a str> {
+        headers
+            .iter()
+            .rev()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.as_str())
+    }
 
     #[test]
-    fn parses_escaped_headers() {
+    fn keeps_header_values_verbatim() {
         assert_eq!(
             parse_header(r#"[Event "A \"quoted\" event"]"#),
-            Some(("Event".to_owned(), "A \"quoted\" event".to_owned()))
+            Some(("Event".to_owned(), r#"A \"quoted\" event"#.to_owned()))
         );
+        assert_eq!(
+            parse_header(r#"[Event "a\nb"]"#),
+            Some(("Event".to_owned(), r#"a\nb"#.to_owned()))
+        );
+    }
+
+    #[test]
+    fn matches_python_chess_tag_syntax() {
+        assert!(parse_header(r#"[ Event "a"]"#).is_none());
+        assert!(parse_header(r#"[Event "a" ]"#).is_none());
+        assert!(parse_header(r#"[Event"a"]"#).is_none());
+        assert!(parse_header(r#"[Event "a"] extra"#).is_none());
+        assert!(parse_header("[Event \"a\"]  ").is_some());
+        assert!(parse_header(r#"[A+B "x"]"#).is_some());
+        assert!(parse_header(r#"[Event "a]b"]"#).is_some());
+    }
+
+    #[test]
+    fn does_not_treat_indented_tags_as_headers() {
+        let text = "[Event \"E\"]\n [White \"W\"]\n\n1. e4 *\n";
+        let (games, _stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(tag(&games[0].2, "Event"), Some("E"));
+        assert_eq!(tag(&games[0].2, "White"), None);
+    }
+
+    #[test]
+    fn strips_a_bom_from_the_first_line() {
+        let text = "\u{feff}[Event \"E\"]\n\n1. e4 *\n";
+        let (games, stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(tag(&games[0].2, "Event"), Some("E"));
+        assert_eq!(stop, text.chars().count());
     }
 
     #[test]
@@ -289,16 +358,16 @@ mod tests {
             "[Event \"Second\"]\n\n",
             "1. d4 d5 *\n"
         );
-        let games = scan_headers(text).unwrap();
+        let (games, _stop) = scan_headers(text).unwrap();
         assert_eq!(games.len(), 2);
-        assert_eq!(games[0].2["Event"], "First");
-        assert_eq!(games[1].2["Event"], "Second");
+        assert_eq!(tag(&games[0].2, "Event"), Some("First"));
+        assert_eq!(tag(&games[1].2, "Event"), Some("Second"));
     }
 
     #[test]
     fn offsets_count_characters_not_utf8_bytes() {
         let text = "[Event \"中文\"]\n\n1. e4 *\n\n[Event \"下一盘\"]\n\n1. d4 *";
-        let games = scan_headers(text).unwrap();
+        let (games, _stop) = scan_headers(text).unwrap();
         let (start, end, _) = games[0];
         let chars: Vec<char> = text.chars().collect();
         let slice: String = chars[start..end].iter().collect();
@@ -306,8 +375,62 @@ mod tests {
     }
 
     #[test]
-    fn leaves_headerless_or_malformed_games_to_python() {
-        assert!(scan_headers("1. e4 e5 *").is_none());
-        assert!(scan_headers("[Event \"broken\n\n1. e4 *").is_none());
+    fn stops_a_game_at_a_blank_line() {
+        let text = "[Event \"One\"]\n\n1. e4 e5 *\n\nGenerated by Site\n";
+        let (games, stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        let (start, end, _) = games[0];
+        assert_eq!(start, 0);
+        assert_eq!(end, 27);
+        assert_eq!(stop, 27);
+        let chars: Vec<char> = text.chars().collect();
+        let rest: String = chars[stop..].iter().collect();
+        assert_eq!(rest, "Generated by Site\n");
+    }
+
+    #[test]
+    fn skips_comment_lines_between_tags() {
+        let text = "[Event \"X\"]\n; hello\n[White \"Y\"]\n\n1. e4 *\n";
+        let (games, stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(stop, text.chars().count());
+        let (_, _, headers) = &games[0];
+        assert_eq!(tag(headers, "Event"), Some("X"));
+        assert_eq!(tag(headers, "White"), Some("Y"));
+    }
+
+    #[test]
+    fn keeps_a_second_tag_block_as_movetext_without_a_blank_separator() {
+        let text = concat!(
+            "[Event \"One\"]\n\n1. e4 e5 *\n",
+            "[Event \"Two\"]\n[White \"B\"]\n\n",
+            "1. d4 d5 *\n"
+        );
+        let (games, stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].1, 53);
+        assert_eq!(stop, 53);
+        let chars: Vec<char> = text.chars().collect();
+        let slice: String = chars[games[0].0..games[0].1].iter().collect();
+        assert!(slice.contains("[Event \"Two\"]"));
+        assert!(!slice.contains("1. d4 d5"));
+    }
+
+    #[test]
+    fn ends_a_tag_block_at_the_second_blank_line() {
+        let text = "[Event \"X\"]\n\n\n1. e4 *\n";
+        let (games, stop) = scan_headers(text).unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].1, 14);
+        assert_eq!(stop, 14);
+    }
+
+    #[test]
+    fn leaves_headerless_games_to_python() {
+        assert_eq!(scan_headers("1. e4 e5 *"), Some((Vec::new(), 0)));
+        assert_eq!(
+            scan_headers("[Event \"broken\n\n1. e4 *"),
+            Some((Vec::new(), 0))
+        );
     }
 }

@@ -21,12 +21,23 @@ class PgnGame:
 def scan_pgn_games(text):
     source = text or ""
     if _checkpause_native is not None:
-        native_games = _checkpause_native.scan_pgn_games(source)
-        if native_games is not None:
-            return [
-                PgnGame(offset=start, end=end, headers=headers)
-                for start, end, headers in native_games
+        native = _checkpause_native.scan_pgn_games(source)
+        if native is not None:
+            games, stop = native
+            result = [
+                PgnGame(offset=start, end=end, headers=dict(headers))
+                for start, end, headers in games
             ]
+            if stop < len(source):
+                result.extend(
+                    PgnGame(
+                        offset=stop + game.offset,
+                        end=stop + game.end,
+                        headers=game.headers,
+                    )
+                    for game in _scan_pgn_games_python(source[stop:])
+                )
+            return result
     return _scan_pgn_games_python(source)
 
 
