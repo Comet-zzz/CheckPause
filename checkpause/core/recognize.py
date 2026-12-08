@@ -13,6 +13,11 @@ boards rendered with the bundled piece sets.
 import chess
 import numpy as np
 
+try:
+    from _checkpause_native import validate_fen as _native_validate_fen
+except ImportError:  # pragma: no cover - the extension is optional
+    _native_validate_fen = None
+
 # Class order the bundled model is trained with: index 0 is an empty square,
 # 1-6 are the white pieces, 7-12 the black ones. The letters double as the FEN
 # alphabet, uppercase for White.
@@ -249,6 +254,11 @@ def fen_from_labels(labels):
 
 def validate_fen(fen):
     """Rule issues that hint the reading may be wrong, as short codes."""
+    if _native_validate_fen is not None:
+        try:
+            return _native_validate_fen(fen)
+        except (TypeError, ValueError):
+            pass
     board = chess.Board(fen)
     issues = []
     if len(board.pieces(chess.KING, chess.WHITE)) != 1:

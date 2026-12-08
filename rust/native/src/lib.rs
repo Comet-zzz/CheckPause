@@ -310,6 +310,7 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(parse_pgn_game, module)?)?;
     module.add_function(wrap_pyfunction!(pgn_import::import_pgn, module)?)?;
     module.add_function(wrap_pyfunction!(pgn_import::load_openings, module)?)?;
+    module.add_function(wrap_pyfunction!(pgn_import::validate_fen, module)?)?;
     module.add_function(wrap_pyfunction!(review::win_percent, module)?)?;
     module.add_function(wrap_pyfunction!(review::classify_move, module)?)?;
     module.add_class::<position::Position>()?;

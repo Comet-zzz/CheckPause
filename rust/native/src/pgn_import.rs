@@ -166,6 +166,49 @@ pub fn load_openings(path: &str) -> Option<Vec<(String, Vec<String>)>> {
     }
     Some(openings)
 }
+#[pyfunction]
+pub fn validate_fen(fen: &str) -> Vec<String> {
+    let placement = fen.split_whitespace().next().unwrap_or("");
+    let rows: Vec<&str> = placement.split('/').collect();
+    let mut issues = Vec::new();
+    if rows.len() != 8 {
+        issues.push("kings".to_owned());
+        return issues;
+    }
+    let mut kings = [0i32; 2];
+    let mut pawns = [0i32; 2];
+    let mut pawns_on_back_rank = false;
+    for (row_index, row) in rows.iter().enumerate() {
+        let rank_index = 7 - row_index;
+        for symbol in row.chars() {
+            let color = if symbol.is_ascii_uppercase() { 0 } else { 1 };
+            match symbol.to_ascii_lowercase() {
+                'k' => kings[color] += 1,
+                'p' => {
+                    pawns[color] += 1;
+                    if rank_index == 0 || rank_index == 7 {
+                        pawns_on_back_rank = true;
+                    }
+                }
+                'q' | 'r' | 'b' | 'n' => {}
+                digit if digit.is_ascii_digit() => {}
+                _ => {}
+            }
+        }
+    }
+    if kings[0] != 1 {
+        issues.push("kings".to_owned());
+    }
+    if kings[1] != 1 {
+        issues.push("kings".to_owned());
+    }
+    if pawns[0] > 8 || pawns[1] > 8 {
+        issues.push("pawns".to_owned());
+    } else if pawns_on_back_rank {
+        issues.push("pawns".to_owned());
+    }
+    issues
+}
 #[cfg(test)]
 mod tests {
     use super::{mainline_moves, ply_uci};
