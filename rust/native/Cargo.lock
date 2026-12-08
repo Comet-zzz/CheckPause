@@ -7,6 +7,7 @@ name = "checkpause-native"
 version = "0.1.0"
 dependencies = [
  "cozy-chess",
+ "cozy-chess-types",
  "csv",
  "pyo3",
  "serde",

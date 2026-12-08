@@ -17,6 +17,13 @@ import chess
 
 from checkpause.core.pgn import parse_single_game
 
+try:
+    from _checkpause_native import classify_move as _native_classify_move
+    from _checkpause_native import win_percent as _native_win_percent
+except ImportError:  # pragma: no cover - the extension is optional
+    _native_classify_move = None
+    _native_win_percent = None
+
 # Win probability lost by a move, in "win percentage points". The cutoffs
 # mirror the widely used review scale.
 EXCELLENT_MAX = 2.0
@@ -74,13 +81,23 @@ MOVE_LABELS = (
 )
 
 
-def win_percent(cp, mate=None):
+def _python_win_percent(cp, mate=None):
     """White's win probability (0..100) from centipawns or a mate score."""
     if mate is not None:
         return 100.0 if mate > 0 else 0.0
     if cp is None:
         return None
     return 50.0 + 50.0 * (2.0 / (1.0 + math.exp(-_WIN_SLOPE * cp)) - 1.0)
+
+
+def win_percent(cp, mate=None):
+    """White's win probability (0..100), using the Rust core when available."""
+    if _native_win_percent is not None:
+        try:
+            return _native_win_percent(cp, mate)
+        except TypeError:
+            pass
+    return _python_win_percent(cp, mate)
 
 
 def _side_win(cp, mate, white_to_move):
@@ -181,7 +198,42 @@ def _mating_label(board, move, record, white_to_move):
     return "Best"
 
 
+def _eval_pair(value):
+    value = value or {}
+    return value.get("cp"), value.get("mate")
+
+
+def _native_record_args(board, move, record):
+    before_cp, before_mate = _eval_pair(record.get("eval_before"))
+    after_cp, after_mate = _eval_pair(record.get("eval_after"))
+    alts = [_eval_pair(alt) for alt in record.get("alts") or []]
+    return (
+        board.fen(),
+        move.uci(),
+        bool(record.get("book")),
+        record.get("move_score"),
+        record.get("legal_count"),
+        record.get("best_move"),
+        before_cp,
+        before_mate,
+        after_cp,
+        after_mate,
+        alts,
+        bool(getattr(board, "chess960", False)),
+    )
+
+
 def classify_move(board, move, record):
+    """Label one played move, using the Rust core when available."""
+    if _native_classify_move is not None:
+        try:
+            return _native_classify_move(*_native_record_args(board, move, record))
+        except (TypeError, ValueError):
+            pass
+    return _python_classify_move(board, move, record)
+
+
+def _python_classify_move(board, move, record):
     """Label one played move from its pre/post evaluations and candidates."""
     if record.get("book"):
         return "Book"

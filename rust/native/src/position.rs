@@ -53,7 +53,7 @@ fn piece_letter(piece: Piece) -> char {
     }
 }
 
-fn all_legal_moves(board: &Board) -> Vec<Move> {
+pub(crate) fn all_legal_moves(board: &Board) -> Vec<Move> {
     let mut moves = Vec::with_capacity(64);
     board.generate_moves(|piece_moves| {
         moves.extend(piece_moves);
@@ -96,7 +96,7 @@ fn format_uci(mv: Move) -> String {
     text
 }
 
-fn parse_uci(board: &Board, uci: &str, chess960: bool) -> Option<(Move, String)> {
+pub(crate) fn parse_uci(board: &Board, uci: &str, chess960: bool) -> Option<(Move, String)> {
     let text = uci.trim();
     if text.len() != 4 && text.len() != 5 {
         return None;
@@ -308,7 +308,7 @@ fn translate_castling(board: &Board, castling: &str) -> Option<String> {
     }
 }
 
-fn parse_fen(fen: Option<&str>) -> Result<(Board, u32, u32), String> {
+pub(crate) fn parse_fen(fen: Option<&str>) -> Result<(Board, u32, u32), String> {
     let raw = fen.unwrap_or(DEFAULT_FEN).trim();
     let parts: Vec<&str> = raw.split_whitespace().collect();
     if parts.is_empty() {
