@@ -675,12 +675,15 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
     try:
         ext = os.path.splitext(path)[1].lower()
         if ext == ".csv" and _checkpause_native is not None:
-            native_count = _checkpause_native.import_csv(
-                os.fsdecode(path),
-                target,
-                progress if progress is not None else lambda _count: None,
-                should_stop if should_stop is not None else lambda: False,
-            )
+            try:
+                native_count = _checkpause_native.import_csv(
+                    os.fsdecode(path),
+                    target,
+                    progress if progress is not None else lambda _count: None,
+                    should_stop if should_stop is not None else lambda: False,
+                )
+            except UnicodeError:
+                native_count = None
             if native_count is not None:
                 count = native_count
             else:

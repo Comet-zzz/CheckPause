@@ -186,6 +186,19 @@ class PuzzleStoreTests(unittest.TestCase):
             python_data = python_file.read()
         self.assertEqual(native_data, python_data)
 
+    def test_import_falls_back_when_native_rejects_a_unicode_path(self):
+        path = self._write_csv()
+
+        class RejectingNative:
+            @staticmethod
+            def import_csv(*_args):
+                raise UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed")
+
+        with mock.patch.object(puzzles, "_checkpause_native", RejectingNative):
+            meta = puzzles.import_collection(path, base_dir=self.base)
+
+        self.assertEqual(meta["count"], 1)
+
     def test_cancelled_import_leaves_no_partial_collection(self):
         path = self._write_csv()
         with open(path, "a", encoding="utf-8") as handle:

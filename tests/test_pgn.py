@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import checkpause.core.pgn as pgn_module
 from checkpause.core.pgn import (
@@ -120,6 +121,16 @@ class ScanPgnGamesTests(unittest.TestCase):
         python = pgn_module._scan_pgn_games_python(text)[0].headers
 
         self.assertEqual(list(native), list(python))
+
+    def test_native_scan_falls_back_for_unicode_errors(self):
+        if pgn_module._checkpause_native is None:
+            self.skipTest("Rust extension is not installed")
+
+        def reject(_text):
+            raise UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed")
+
+        with mock.patch.object(pgn_module._checkpause_native, "scan_pgn_games", reject):
+            self.assertEqual(scan_pgn_games(GAME_ONE), pgn_module._scan_pgn_games_python(GAME_ONE))
 
     def test_native_scanner_falls_back_for_headerless_games(self):
         if pgn_module._checkpause_native is None:

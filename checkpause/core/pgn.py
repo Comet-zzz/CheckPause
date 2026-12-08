@@ -21,7 +21,10 @@ class PgnGame:
 def scan_pgn_games(text):
     source = text or ""
     if _checkpause_native is not None:
-        native = _checkpause_native.scan_pgn_games(source)
+        try:
+            native = _checkpause_native.scan_pgn_games(source)
+        except UnicodeError:
+            native = None
         if native is not None:
             games, stop = native
             result = [
