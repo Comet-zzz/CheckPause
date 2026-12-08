@@ -108,8 +108,7 @@ def _game_from_native(payload):
     for parent, from_square, to_square, promotion, starting, comment, nags in plies:
         parent_node = game if parent is None else nodes[parent]
         nodes.append(
-            chess.pgn.ChildNode(
-                parent_node,
+            parent_node.add_variation(
                 chess.Move(from_square, to_square, promotion),
                 comment=comment,
                 starting_comment=starting,
