@@ -8,7 +8,7 @@ use pyo3::exceptions::{PyIOError, PyRuntimeError};
 use pyo3::prelude::*;
 use serde::Serialize;
 
-type HeaderPairs = Vec<(String, String)>;
+pub(crate) type HeaderPairs = Vec<(String, String)>;
 type Game = (usize, usize, HeaderPairs);
 type ParsedGame = pgn::ParsedGame;
 

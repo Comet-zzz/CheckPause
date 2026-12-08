@@ -1,6 +1,6 @@
 use cozy_chess::{Board, Color, File, Move, Piece, Rank, Square};
 
-use crate::{is_py_space, parse_header};
+use crate::{is_py_space, parse_header, HeaderPairs};
 
 pub(crate) type Ply = (
     Option<usize>,
@@ -11,7 +11,6 @@ pub(crate) type Ply = (
     String,
     Vec<u32>,
 );
-pub(crate) type HeaderPairs = Vec<(String, String)>;
 pub(crate) type ParsedGame = (HeaderPairs, String, Vec<Ply>, Option<String>);
 
 const MAX_VARIATION_DEPTH: usize = 256;

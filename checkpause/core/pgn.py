@@ -99,6 +99,7 @@ def parse_pgn_game(text):
 
 
 def _game_from_native(payload):
+    """Rebuild a python-chess game from the native parser's flat move list."""
     headers, root_comment, plies, result = payload
     game = chess.pgn.Game()
     for key, value in headers:
