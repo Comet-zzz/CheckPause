@@ -137,6 +137,14 @@ class ScanPgnGamesTests(unittest.TestCase):
         with mock.patch.object(pgn_module._checkpause_native, "scan_pgn_games", reject):
             self.assertEqual(scan_pgn_games(GAME_ONE), pgn_module._scan_pgn_games_python(GAME_ONE))
 
+    def test_move_parser_falls_back_without_the_native_function(self):
+        with mock.patch.object(pgn_module, "_checkpause_native", object()):
+            actual = parse_pgn_game(GAME_ONE)
+        expected = chess.pgn.read_game(io.StringIO(GAME_ONE))
+
+        self.assertEqual(dict(actual.headers), dict(expected.headers))
+        self.assertEqual(_tree(actual), _tree(expected))
+
     def test_native_scanner_falls_back_for_headerless_games(self):
         if pgn_module._checkpause_native is None:
             self.skipTest("Rust extension is not installed")

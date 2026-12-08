@@ -84,9 +84,10 @@ def pgn_game_text(text, game):
 def parse_pgn_game(text):
     """Parse one PGN game, returning ``None`` when the text is unreadable."""
     source = text or ""
-    if _checkpause_native is not None:
+    parse_native = getattr(_checkpause_native, "parse_pgn_game", None)
+    if parse_native is not None:
         try:
-            native = _checkpause_native.parse_pgn_game(source)
+            native = parse_native(source)
         except UnicodeError:
             native = None
         if native is not None:
