@@ -27,11 +27,22 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Install Python dependencies
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-build.txt
+
+      - name: Build Rust acceleration module
+        run: |
+          set -euo pipefail
+          export PYO3_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          cargo build --release --manifest-path rust/native/Cargo.toml
+          python -c "import pathlib, shutil, sysconfig; shutil.copy2('rust/native/target/release/lib_checkpause_native.dylib', pathlib.Path(sysconfig.get_path('platlib')) / '_checkpause_native.so')"
+          python -c "import _checkpause_native"
 
       - name: Download Stockfish (macOS universal)
         env:

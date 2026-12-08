@@ -127,6 +127,83 @@ class PuzzleStoreTests(unittest.TestCase):
         self.assertTrue(puzzles.delete_collection(meta["id"], base_dir=self.base))
         self.assertEqual(puzzles.list_collections(self.base), [])
 
+    def test_import_reports_progress_and_keeps_fields(self):
+        path = os.path.join(self.base, "large.csv")
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(CSV_HEADER)
+            for index in range(201):
+                handle.write(f'p{index},"{chess.STARTING_FEN}",e2e4,1200,80,0,1,"mate fork",url,\n')
+        progress = []
+
+        meta = puzzles.import_collection(
+            path,
+            progress=progress.append,
+            base_dir=self.base,
+        )
+
+        self.assertEqual(meta["count"], 201)
+        self.assertEqual(progress, [200, 201])
+        puzzle = puzzles.PuzzleCollection(meta).get(0)
+        self.assertEqual(puzzle["themes"], ["mate", "fork"])
+        self.assertEqual(puzzle["rating"], 1200)
+
+    def test_import_falls_back_for_csv_with_invalid_utf8(self):
+        path = os.path.join(self.base, "invalid-utf8.csv")
+        row = CSV_ROW.encode("ascii").replace(b"00sHx", b"bad\xffid")
+        with open(path, "wb") as handle:
+            handle.write(CSV_HEADER.encode("ascii"))
+            handle.write(row)
+
+        meta = puzzles.import_collection(path, base_dir=self.base)
+
+        puzzle = puzzles.PuzzleCollection(meta).get(0)
+        self.assertEqual(puzzle["id"], "bad\ufffdid")
+
+    def test_import_csv_with_utf8_bom(self):
+        path = os.path.join(self.base, "bom.csv")
+        with open(path, "w", encoding="utf-8-sig") as handle:
+            handle.write(CSV_HEADER + CSV_ROW)
+
+        meta = puzzles.import_collection(path, base_dir=self.base)
+
+        self.assertEqual(puzzles.PuzzleCollection(meta).get(0)["id"], "00sHx")
+
+    def test_native_csv_output_matches_python_jsonl(self):
+        path = self._write_csv()
+        native_meta = puzzles.import_collection(
+            path,
+            base_dir=os.path.join(self.base, "native"),
+        )
+        with mock.patch.object(puzzles, "_checkpause_native", None):
+            python_meta = puzzles.import_collection(
+                path,
+                base_dir=os.path.join(self.base, "python"),
+            )
+
+        with open(native_meta["file"], "rb") as native_file:
+            native_data = native_file.read()
+        with open(python_meta["file"], "rb") as python_file:
+            python_data = python_file.read()
+        self.assertEqual(native_data, python_data)
+
+    def test_cancelled_import_leaves_no_partial_collection(self):
+        path = self._write_csv()
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(CSV_ROW)
+        checks = 0
+
+        def should_stop():
+            nonlocal checks
+            checks += 1
+            return checks > 1
+
+        with self.assertRaises(puzzles.PuzzleImportError) as ctx:
+            puzzles.import_collection(path, base_dir=self.base, should_stop=should_stop)
+
+        self.assertEqual(ctx.exception.code, "cancelled")
+        self.assertEqual(puzzles.list_collections(self.base), [])
+        self.assertFalse(any(name.endswith(".jsonl") for name in os.listdir(self.base)))
+
     def test_unsupported_format_leaves_no_collection(self):
         path = os.path.join(self.base, "data.bin")
         with open(path, "w", encoding="utf-8") as handle:

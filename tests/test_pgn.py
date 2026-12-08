@@ -1,5 +1,6 @@
 import unittest
 
+import checkpause.core.pgn as pgn_module
 from checkpause.core.pgn import (
     parse_pgn_game,
     parse_single_game,
@@ -61,6 +62,29 @@ class ScanPgnGamesTests(unittest.TestCase):
     def test_a_collection_is_not_silently_reduced_to_its_first_game(self):
         self.assertIsNone(parse_single_game(f"{GAME_ONE}\n\n{GAME_TWO}\n"))
         self.assertIsNone(parse_single_game(""))
+
+    def test_native_scan_matches_python_for_comments_and_unicode(self):
+        if pgn_module._checkpause_native is None:
+            self.skipTest("Rust extension is not installed")
+        text = (
+            '[Event "第一局"]\n\n'
+            '1. e4 {comment\n[NotAGame "inside comment"]} '
+            "(1. d4) e5 *\n\n"
+            f"{GAME_TWO}\n"
+        )
+
+        native = pgn_module.scan_pgn_games(text)
+        python = pgn_module._scan_pgn_games_python(text)
+
+        self.assertEqual(native, python)
+
+    def test_native_scanner_falls_back_for_headerless_games(self):
+        if pgn_module._checkpause_native is None:
+            self.skipTest("Rust extension is not installed")
+        text = "1. e4 e5 *"
+
+        self.assertIsNone(pgn_module._checkpause_native.scan_pgn_games(text))
+        self.assertEqual(scan_pgn_games(text), pgn_module._scan_pgn_games_python(text))
 
 
 if __name__ == "__main__":

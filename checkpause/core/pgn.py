@@ -3,6 +3,11 @@ from dataclasses import dataclass
 
 import chess.pgn
 
+try:
+    import _checkpause_native
+except ImportError:
+    _checkpause_native = None
+
 
 @dataclass(frozen=True)
 class PgnGame:
@@ -14,6 +19,18 @@ class PgnGame:
 
 
 def scan_pgn_games(text):
+    source = text or ""
+    if _checkpause_native is not None:
+        native_games = _checkpause_native.scan_pgn_games(source)
+        if native_games is not None:
+            return [
+                PgnGame(offset=start, end=end, headers=headers)
+                for start, end, headers in native_games
+            ]
+    return _scan_pgn_games_python(source)
+
+
+def _scan_pgn_games_python(text):
     """Return every game in ``text`` without parsing all of their moves.
 
     Header scanning is much cheaper than parsing complete games, which keeps a
@@ -21,7 +38,7 @@ def scan_pgn_games(text):
     least one move so trailing text does not become a phantom entry.
     """
     games = []
-    handle = io.StringIO(text or "")
+    handle = io.StringIO(text)
     while True:
         offset = handle.tell()
         try:

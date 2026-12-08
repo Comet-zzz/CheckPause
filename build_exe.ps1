@@ -35,6 +35,36 @@ try {
         throw "Failed to install build requirements (exit code $LASTEXITCODE)."
     }
 
+    Write-Host "==> Building Rust acceleration module" -ForegroundColor Cyan
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        throw "Visual Studio Build Tools with C++ support are required to build the Rust module."
+    }
+    $vsInstallPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $vsInstallPath) {
+        throw "Visual Studio C++ tools were not found. Install the C++ build tools workload."
+    }
+    $vcvars = Join-Path $vsInstallPath "VC\Auxiliary\Build\vcvars64.bat"
+    if (-not (Test-Path -LiteralPath $vcvars)) {
+        throw "Visual Studio C++ environment setup was not found: $vcvars"
+    }
+    $cargoBin = Join-Path $HOME ".cargo\bin"
+    $nativeBuildCommand = "call `"$vcvars`" >nul && set `"PATH=$cargoBin;%PATH%`" && set `"PYO3_PYTHON=$python`" && cargo build --release --manifest-path rust\native\Cargo.toml"
+    & $env:ComSpec /c $nativeBuildCommand
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to build Rust acceleration module (exit code $LASTEXITCODE)."
+    }
+    $sitePackages = & $python -c "import sysconfig; print(sysconfig.get_path('platlib'))"
+    $nativeDll = Join-Path $root "rust\native\target\release\_checkpause_native.dll"
+    if (-not (Test-Path -LiteralPath $nativeDll)) {
+        throw "Rust acceleration module was not produced: $nativeDll"
+    }
+    Copy-Item -LiteralPath $nativeDll -Destination (Join-Path $sitePackages "_checkpause_native.pyd") -Force
+    & $python -c "import _checkpause_native"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Rust acceleration module could not be imported after installation."
+    }
+
     Write-Host "==> Running PyInstaller" -ForegroundColor Cyan
     & $python -m PyInstaller CheckPause.spec --noconfirm
     if ($LASTEXITCODE -ne 0) {

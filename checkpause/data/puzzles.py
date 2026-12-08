@@ -9,6 +9,11 @@ from datetime import UTC, datetime, timedelta
 import chess
 import chess.pgn
 
+try:
+    import _checkpause_native
+except ImportError:
+    _checkpause_native = None
+
 from checkpause.data.jsonio import read_json, read_jsonl, write_json_atomic
 from checkpause.data.paths import DATA_DIR
 from checkpause.resources import resource_path
@@ -668,15 +673,27 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
     target = os.path.join(base, collection_id + ".jsonl")
     count = 0
     try:
-        with open(target, "w", encoding="utf-8") as out:
-            for puzzle in iter_puzzles(path):
-                if should_stop is not None and should_stop():
-                    raise PuzzleImportError("cancelled")
-                out.write(json.dumps(puzzle, ensure_ascii=False, separators=(",", ":")))
-                out.write("\n")
-                count += 1
-                if progress is not None and count % 200 == 0:
-                    progress(count)
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".csv" and _checkpause_native is not None:
+            native_count = _checkpause_native.import_csv(
+                os.fsdecode(path),
+                target,
+                progress if progress is not None else lambda _count: None,
+                should_stop if should_stop is not None else lambda: False,
+            )
+            if native_count is not None:
+                count = native_count
+            else:
+                _remove_quietly(target)
+                count = _write_imported_puzzles(path, target, progress, should_stop)
+        else:
+            count = _write_imported_puzzles(path, target, progress, should_stop)
+    except RuntimeError as exc:
+        if str(exc) == "cancelled":
+            _remove_quietly(target)
+            raise PuzzleImportError("cancelled") from exc
+        _remove_quietly(target)
+        raise PuzzleImportError("read_error", str(exc)) from exc
     except PuzzleImportError:
         _remove_quietly(target)
         raise
@@ -700,6 +717,20 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
     if progress is not None:
         progress(count)
     return meta
+
+
+def _write_imported_puzzles(path, target, progress, should_stop):
+    count = 0
+    with open(target, "w", encoding="utf-8") as out:
+        for puzzle in iter_puzzles(path):
+            if should_stop is not None and should_stop():
+                raise PuzzleImportError("cancelled")
+            out.write(json.dumps(puzzle, ensure_ascii=False, separators=(",", ":")))
+            out.write("\n")
+            count += 1
+            if progress is not None and count % 200 == 0:
+                progress(count)
+    return count
 
 
 def delete_collection(collection_id, base_dir=None):
