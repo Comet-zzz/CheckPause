@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from unittest import mock
 
 import chess
@@ -501,6 +502,75 @@ class PuzzleAttemptTests(unittest.TestCase):
         puzzles.record_attempt(self._puzzle("p1"), "solved", base_dir=self.base)
         mistakes = puzzles.mistake_puzzles(self.base)
         self.assertEqual([item["id"] for item in mistakes], ["p2"])
+
+    def test_load_attempts_since_filters_old_and_bad_timestamps(self):
+        path = puzzles.attempts_path(self.base)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(
+                '{"key": "old", "result": "solved", "created_at": "2026-12-01T10:00:00+00:00"}\n'
+            )
+            handle.write(
+                '{"key": "new", "result": "solved", "created_at": "2026-12-09T09:00:00+00:00"}\n'
+            )
+            handle.write('{"key": "bad", "result": "solved", "created_at": "not a time"}\n')
+        since = datetime(2026, 12, 8, tzinfo=UTC)
+        loaded = puzzles.load_attempts(self.base, since=since)
+        self.assertEqual([item["key"] for item in loaded], ["new"])
+
+    def test_summary_filters_by_days_and_rounds_like_python(self):
+        path = puzzles.attempts_path(self.base)
+        entries = [
+            {
+                "key": "a",
+                "result": "solved",
+                "rating": 1000,
+                "duration_ms": 1000,
+                "created_at": "2026-12-01T10:00:00+00:00",
+                "themes": ["mate"],
+            },
+            {
+                "key": "b",
+                "result": "failed",
+                "rating": 2000,
+                "duration_ms": 2001,
+                "created_at": "2026-12-08T23:30:00+00:00",
+                "themes": ["mate", "fork"],
+            },
+            {
+                "key": "c",
+                "result": "solved",
+                "rating": 1500,
+                "duration_ms": 3000,
+                "created_at": "2026-12-09T01:00:00+00:00",
+                "themes": ["fork"],
+            },
+        ]
+        with open(path, "w", encoding="utf-8") as handle:
+            for entry in entries:
+                handle.write(json.dumps(entry) + "\n")
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
+        summary = puzzles.attempt_summary(base_dir=self.base, days=2, now=now)
+        self.assertEqual(summary["attempts"], 2)
+        self.assertEqual(summary["solved"], 1)
+        self.assertEqual(summary["failed"], 1)
+        self.assertEqual(summary["accuracy"], 50)
+        self.assertEqual(summary["unique_attempted"], 2)
+        self.assertEqual(summary["unique_solved"], 1)
+        self.assertEqual(summary["retryable"], 1)
+        self.assertEqual(summary["streak"], 1)
+        self.assertEqual(summary["best_streak"], 1)
+        self.assertEqual(summary["solved_avg_rating"], 1500)
+        self.assertEqual(summary["failed_avg_rating"], 2000)
+        self.assertEqual(summary["avg_duration_ms"], 2500)
+        self.assertEqual(summary["active_days"], 2)
+        self.assertEqual([item["key"] for item in summary["recent"]], ["c", "b"])
+        themes = {row["theme"]: row for row in summary["themes"]}
+        self.assertEqual(
+            themes["fork"], {"theme": "fork", "attempts": 2, "solved": 1, "accuracy": 50}
+        )
+        self.assertEqual(
+            themes["mate"], {"theme": "mate", "attempts": 1, "solved": 0, "accuracy": 0}
+        )
 
     def test_puzzle_list_collection_reads_in_memory(self):
         collection = puzzles.PuzzleListCollection(

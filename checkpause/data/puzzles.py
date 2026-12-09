@@ -3,7 +3,7 @@ import csv
 import json
 import os
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
 
@@ -12,9 +12,16 @@ try:
 except ImportError:
     _checkpause_native = None
 
-from checkpause.data.jsonio import read_json, read_jsonl, write_json_atomic
+from checkpause.data.jsonio import read_json, write_json_atomic
 from checkpause.data.paths import DATA_DIR
 from checkpause.resources import resource_path
+
+
+def _native():
+    if _checkpause_native is None:
+        raise RuntimeError("the _checkpause_native extension is required; build native/ first")
+    return _checkpause_native
+
 
 PUZZLE_DIR = os.path.join(DATA_DIR, "puzzles")
 INDEX_NAME = "index.json"
@@ -183,39 +190,14 @@ def attempts_path(base_dir=None):
     return os.path.join(base, ATTEMPTS_NAME)
 
 
-def _parse_timestamp(value):
-    try:
-        parsed = datetime.fromisoformat(str(value))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=UTC)
-    return parsed
-
-
 def load_attempts(base_dir=None, since=None):
     """Every recorded practice attempt, oldest first.
 
     Bad lines are skipped rather than dropping the whole history: one corrupt
     append should never erase the rest of a user's progress.
     """
-    path = attempts_path(base_dir)
-    if not os.path.isfile(path):
-        return []
-    try:
-        items = read_jsonl(path)
-    except OSError:
-        return []
-    result = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        if since is not None:
-            created = _parse_timestamp(item.get("created_at"))
-            if created is None or created < since:
-                continue
-        result.append(item)
-    return result
+    since_text = since.isoformat() if since is not None else None
+    return json.loads(_native().load_attempts(attempts_path(base_dir), since_text))
 
 
 def record_attempt(
@@ -230,43 +212,25 @@ def record_attempt(
     """Append one practice attempt. A session is one row, not one wrong move."""
     if not isinstance(puzzle, dict):
         return None
-    key = puzzle_key(puzzle)
-    if not key:
-        return None
-    try:
-        rating = int(puzzle.get("rating"))
-    except (TypeError, ValueError):
-        rating = None
     try:
         duration = max(0, int(duration_ms))
     except (TypeError, ValueError):
         duration = 0
-    entry = {
-        "key": key,
-        "puzzle_id": str(puzzle.get("id") or "").strip(),
-        "fen": str(puzzle.get("fen") or "").strip(),
-        "moves": [str(move) for move in (puzzle.get("moves") or [])],
-        "rating": rating,
-        "themes": [str(theme) for theme in (puzzle.get("themes") or [])],
-        "opponent_first": bool(puzzle.get("opponent_first")),
-        "source_id": str(source_id or ""),
-        "result": "solved" if result == "solved" else "failed",
-        "hinted": bool(hinted),
-        "rated": bool(rated),
-        "duration_ms": duration,
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
-    base = base_dir or puzzle_dir()
-    os.makedirs(base, exist_ok=True)
-    with open(attempts_path(base), "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
-        handle.write("\n")
-    return entry
+    payload = _native().record_attempt(
+        attempts_path(base_dir or puzzle_dir()),
+        json.dumps(puzzle, ensure_ascii=False),
+        "solved" if result == "solved" else "failed",
+        str(source_id or ""),
+        duration,
+        bool(hinted),
+        bool(rated),
+        datetime.now(UTC).isoformat(timespec="seconds"),
+    )
+    return json.loads(payload) if payload is not None else None
 
 
 def clear_attempts(base_dir=None):
-    _remove_quietly(attempts_path(base_dir))
-    return True
+    return _native().clear_attempts(attempts_path(base_dir))
 
 
 # --- online outbox ---------------------------------------------------------
@@ -283,96 +247,37 @@ def outbox_path(base_dir=None):
     return os.path.join(base, OUTBOX_NAME)
 
 
-def _outbox_entry(item):
-    if not isinstance(item, dict):
-        return None
-    puzzle_id = str(item.get("puzzle_id") or "").strip()
-    result = item.get("result")
-    attempt_id = str(item.get("client_attempt_id") or "").strip()
-    if not puzzle_id or result not in ("solved", "failed") or not attempt_id:
-        return None
-    try:
-        duration = max(0, int(item.get("duration_ms") or 0))
-    except (TypeError, ValueError):
-        duration = 0
-    return {
-        "puzzle_id": puzzle_id,
-        "result": result,
-        "duration_ms": duration,
-        "hinted": bool(item.get("hinted")),
-        "rated": bool(item.get("rated", True)),
-        "client_attempt_id": attempt_id[:64],
-        "account": str(item.get("account") or "").strip().lower(),
-        "account_id": str(item.get("account_id") or "").strip(),
-        "server_url": str(item.get("server_url") or "").strip(),
-        "created_at": str(item.get("created_at") or "").strip()
-        or datetime.now(UTC).isoformat(timespec="seconds"),
-    }
+def _now_text():
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def load_outbox(base_dir=None):
     """Attempts still waiting to reach the server, oldest first."""
-    path = outbox_path(base_dir)
-    if not os.path.isfile(path):
-        return []
-    seen = set()
-    try:
-        items = read_jsonl(path)
-    except OSError:
-        return []
-    result = []
-    for item in items:
-        entry = _outbox_entry(item)
-        if entry is None or entry["client_attempt_id"] in seen:
-            continue
-        seen.add(entry["client_attempt_id"])
-        result.append(entry)
-    return result
-
-
-def _write_outbox(entries, base_dir=None):
-    base = base_dir or puzzle_dir()
-    os.makedirs(base, exist_ok=True)
-    path = outbox_path(base)
-    temp = path + ".tmp"
-    with open(temp, "w", encoding="utf-8") as handle:
-        for entry in entries:
-            handle.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
-            handle.write("\n")
-    os.replace(temp, path)
+    return json.loads(_native().load_outbox(outbox_path(base_dir), _now_text()))
 
 
 def append_outbox(entry, base_dir=None):
     """Remember one attempt before trying to report it. Idempotent by id."""
-    payload = _outbox_entry(entry)
-    if payload is None:
+    if not isinstance(entry, dict):
         return False
-    base = base_dir or puzzle_dir()
-    existing = load_outbox(base)
-    if any(item["client_attempt_id"] == payload["client_attempt_id"] for item in existing):
-        return False
-    existing.append(payload)
-    _write_outbox(existing, base)
-    return True
+    return _native().append_outbox(
+        outbox_path(base_dir or puzzle_dir()),
+        json.dumps(entry, ensure_ascii=False),
+        _now_text(),
+    )
 
 
 def remove_outbox(client_attempt_id, base_dir=None):
     """Forget one attempt once the server has taken responsibility for it."""
-    attempt_id = str(client_attempt_id or "").strip()
-    if not attempt_id:
-        return False
-    base = base_dir or PUZZLE_DIR
-    existing = load_outbox(base)
-    remaining = [item for item in existing if item["client_attempt_id"] != attempt_id]
-    if len(remaining) == len(existing):
-        return False
-    _write_outbox(remaining, base)
-    return True
+    return _native().remove_outbox(
+        outbox_path(base_dir),
+        str(client_attempt_id or "").strip(),
+        _now_text(),
+    )
 
 
 def clear_outbox(base_dir=None):
-    _remove_quietly(outbox_path(base_dir))
-    return True
+    return _native().clear_outbox(outbox_path(base_dir))
 
 
 def attach_outbox_account_id(account_id, username="", base_dir=None):
@@ -383,105 +288,12 @@ def attach_outbox_account_id(account_id, username="", base_dir=None):
     so they still belong to the right account after a rename or on another
     device.
     """
-    account_id = str(account_id or "").strip()
-    if not account_id:
-        return 0
-    username = str(username or "").strip().lower()
-    base = base_dir or PUZZLE_DIR
-    entries = load_outbox(base)
-    changed = 0
-    for entry in entries:
-        if entry.get("account_id"):
-            continue
-        entry_account = entry.get("account") or ""
-        if username:
-            if entry_account != username:
-                continue
-        elif entry_account:
-            # Without a username, only stamp entries that are not tied to one.
-            continue
-        entry["account_id"] = account_id
-        changed += 1
-    if changed:
-        _write_outbox(entries, base)
-    return changed
-
-
-def _average(values):
-    values = list(values)
-    if not values:
-        return None
-    return round(sum(values) / len(values))
-
-
-def _attempt_facts(attempts):
-    facts = {
-        "attempted": set(),
-        "solved": set(),
-        "session_solved": 0,
-        "runtime": [],
-        "solved_ratings": [],
-        "failed_ratings": [],
-        "themes": {},
-        "active_days": set(),
-    }
-    for entry in attempts:
-        key = entry.get("key") or entry.get("puzzle_id")
-        is_solved = entry.get("result") == "solved"
-        if key:
-            facts["attempted"].add(key)
-            if is_solved:
-                facts["solved"].add(key)
-        if is_solved:
-            facts["session_solved"] += 1
-        rating = _to_int(entry.get("rating"))
-        if rating is not None:
-            bucket = facts["solved_ratings" if is_solved else "failed_ratings"]
-            bucket.append(rating)
-        duration = _to_int(entry.get("duration_ms"))
-        if duration is not None:
-            facts["runtime"].append(max(0, duration))
-        created = _parse_timestamp(entry.get("created_at"))
-        if created is not None:
-            facts["active_days"].add(created.date().isoformat())
-        for theme in entry.get("themes") or []:
-            theme = str(theme)
-            bucket = facts["themes"].setdefault(theme, {"attempts": 0, "solved": 0})
-            bucket["attempts"] += 1
-            if is_solved:
-                bucket["solved"] += 1
-    return facts
-
-
-def _streak_counts(attempts):
-    streak = 0
-    for entry in reversed(attempts):
-        if entry.get("result") != "solved":
-            break
-        streak += 1
-    best = 0
-    running = 0
-    for entry in attempts:
-        if entry.get("result") == "solved":
-            running += 1
-            best = max(best, running)
-        else:
-            running = 0
-    return streak, best
-
-
-def _theme_rows(themes):
-    rows = [
-        {
-            "theme": name,
-            "attempts": bucket["attempts"],
-            "solved": bucket["solved"],
-            "accuracy": round(100 * bucket["solved"] / bucket["attempts"]),
-        }
-        for name, bucket in themes.items()
-    ]
-    rows.sort(key=lambda row: (-row["attempts"], row["theme"]))
-    return rows
+    return _native().attach_outbox_account_id(
+        outbox_path(base_dir),
+        str(account_id or "").strip(),
+        str(username or ""),
+        _now_text(),
+    )
 
 
 def attempt_summary(base_dir=None, days=None, now=None):
@@ -492,28 +304,13 @@ def attempt_summary(base_dir=None, days=None, now=None):
     The UI shows both, because 30 tries on 3 puzzles is not 30 puzzles learned.
     """
     now = now or datetime.now(UTC)
-    since = now - timedelta(days=days) if days else None
-    attempts = load_attempts(base_dir, since=since)
-    facts = _attempt_facts(attempts)
-    total = len(attempts)
-    streak, best_streak = _streak_counts(attempts)
-    return {
-        "attempts": total,
-        "solved": facts["session_solved"],
-        "failed": total - facts["session_solved"],
-        "accuracy": round(100 * facts["session_solved"] / total) if total else 0,
-        "unique_attempted": len(facts["attempted"]),
-        "unique_solved": len(facts["solved"]),
-        "retryable": len(facts["attempted"] - facts["solved"]),
-        "streak": streak,
-        "best_streak": best_streak,
-        "solved_avg_rating": _average(facts["solved_ratings"]),
-        "failed_avg_rating": _average(facts["failed_ratings"]),
-        "avg_duration_ms": _average(facts["runtime"]),
-        "active_days": len(facts["active_days"]),
-        "themes": _theme_rows(facts["themes"]),
-        "recent": list(reversed(attempts[-30:])),
-    }
+    return json.loads(
+        _native().attempt_summary(
+            attempts_path(base_dir),
+            now.isoformat(),
+            days if days else None,
+        )
+    )
 
 
 def mistake_puzzles(base_dir=None):
@@ -521,32 +318,7 @@ def mistake_puzzles(base_dir=None):
 
     A solved mistake must disappear here without affecting the puzzle itself.
     """
-    latest = {}
-    for entry in load_attempts(base_dir):
-        key = str(entry.get("key") or entry.get("puzzle_id") or "").strip()
-        if not key:
-            continue
-        latest.pop(key, None)
-        latest[key] = entry
-    result = []
-    for entry in reversed(list(latest.values())):
-        if entry.get("result") != "failed":
-            continue
-        fen = str(entry.get("fen") or "").strip()
-        moves = [str(move) for move in (entry.get("moves") or [])]
-        if not fen or not moves:
-            continue
-        result.append(
-            {
-                "id": str(entry.get("puzzle_id") or ""),
-                "fen": fen,
-                "moves": moves,
-                "rating": entry.get("rating"),
-                "themes": [str(theme) for theme in (entry.get("themes") or [])],
-                "opponent_first": bool(entry.get("opponent_first")),
-            }
-        )
-    return result
+    return json.loads(_native().mistake_puzzles(attempts_path(base_dir)))
 
 
 def puzzle_key(puzzle):
