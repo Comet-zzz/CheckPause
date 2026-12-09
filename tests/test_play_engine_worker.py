@@ -31,11 +31,11 @@ class _FakeEngine:
         self.plays = []
         self.quit_called = 0
 
-    def play(self, board, limit, *, game=None, options=None, **_kwargs):
+    def play(self, fen, limit, *, game=None, options=None, chess960=False, **_kwargs):
         self.plays.append(
             {
-                "fen": board.fen(),
-                "chess960": board.chess960,
+                "fen": fen,
+                "chess960": chess960,
                 "nodes": limit.nodes,
                 "game": game,
                 "options": dict(options or {}),
@@ -55,10 +55,10 @@ class _BlockingEngine(_FakeEngine):
         self.started = threading.Event()
         self.release = threading.Event()
 
-    def play(self, board, limit, *, game=None, options=None, **kwargs):
+    def play(self, fen, limit, *, game=None, options=None, **kwargs):
         self.started.set()
         self.release.wait(5)
-        return super().play(board, limit, game=game, options=options, **kwargs)
+        return super().play(fen, limit, game=game, options=options, **kwargs)
 
 
 class _SignalLog:

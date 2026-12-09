@@ -1,6 +1,6 @@
 import sys
 
-import chess.engine
+from checkpause.core.uci import Limit
 
 STOCKFISH_DIRECTORY = ("stockfish", "stockfish")
 
@@ -51,7 +51,7 @@ def analysis_limit(depth=None):
     """The engine limit for a full-game analysis run at ``depth``."""
     if depth is None:
         depth = DEFAULT_ANALYSIS_DEPTH
-    return chess.engine.Limit(depth=int(depth), time=ANALYSIS_TIME_LIMIT)
+    return Limit(depth=int(depth), time=ANALYSIS_TIME_LIMIT)
 
 
 ENGINE_LIMIT = analysis_limit()

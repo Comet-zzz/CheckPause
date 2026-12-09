@@ -2,8 +2,6 @@ import contextlib
 import threading
 import time
 
-import chess
-import chess.engine
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
@@ -17,6 +15,7 @@ from checkpause.core.engine import (
     read_lines,
 )
 from checkpause.core.puzzle_game import load_history
+from checkpause.core.uci import EngineError, Limit
 from checkpause.core.updater import (
     UpdateDownloadCancelledError,
     UpdateDownloadError,
@@ -181,10 +180,11 @@ class PlayEngineWorker(QThread):
             # overrides Skill Level, so switch it off explicitly.
             options["UCI_LimitStrength"] = False
         result = engine.play(
-            chess.Board(fen, chess960=chess960),
-            chess.engine.Limit(nodes=settings["nodes"]),
+            fen,
+            Limit(nodes=settings["nodes"]),
             game=game,
             options=options,
+            chess960=chess960,
         )
         return result.move
 
@@ -271,40 +271,37 @@ class LiveAnalysisWorker(QThread):
             return not self._running or generation != self._generation
 
     def _search(self, fen, depth, token, generation, chess960=False):
-        try:
-            board = chess.Board(fen, chess960=chess960)
-        except ValueError:
-            return
         infos = {}
         last_emit = 0.0
+        analysis = self._engine.analysis(
+            fen, Limit(depth=depth), multipv=EVAL_MULTIPV, chess960=chess960
+        )
         try:
-            analysis = self._engine.analysis(
-                board, chess.engine.Limit(depth=depth), multipv=EVAL_MULTIPV
-            )
-            with analysis:
-                for info in analysis:
-                    if self._superseded(generation):
-                        break
-                    index = info.get("multipv")
-                    if index is None or "score" not in info:
-                        continue
-                    infos[index] = info
-                    reached = info.get("depth") or 0
-                    now = time.monotonic()
-                    if reached < depth and now - last_emit < _EVAL_EMIT_INTERVAL:
-                        continue
-                    last_emit = now
-                    self.evaluated.emit(
-                        {
-                            "token": token,
-                            "depth": reached,
-                            "lines": read_lines(infos),
-                        }
-                    )
-        except chess.engine.EngineError as exc:
+            for info in analysis:
+                if self._superseded(generation):
+                    break
+                index = info.get("multipv")
+                if index is None or ("cp" not in info and "mate" not in info):
+                    continue
+                infos[index] = info
+                reached = info.get("depth") or 0
+                now = time.monotonic()
+                if reached < depth and now - last_emit < _EVAL_EMIT_INTERVAL:
+                    continue
+                last_emit = now
+                self.evaluated.emit(
+                    {
+                        "token": token,
+                        "depth": reached,
+                        "lines": read_lines(infos),
+                    }
+                )
+        except EngineError as exc:
             self.failed.emit(str(exc))
         except Exception as exc:
             self.failed.emit(str(exc))
+        finally:
+            analysis.close()
 
 
 class PuzzleImportWorker(QThread):

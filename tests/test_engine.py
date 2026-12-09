@@ -1,8 +1,5 @@
 import unittest
 
-import chess
-import chess.engine
-
 from checkpause.core.engine import (
     StockfishAnalyzer,
     compact_analysis,
@@ -12,6 +9,7 @@ from checkpause.core.engine import (
     read_lines,
     read_score,
 )
+from checkpause.core.pieces import Move
 
 
 class CompactAnalysisTests(unittest.TestCase):
@@ -32,16 +30,10 @@ class CompactAnalysisTests(unittest.TestCase):
 
 class ReadScoreTests(unittest.TestCase):
     def test_centipawns_are_read_in_whites_favour(self):
-        info = {"score": chess.engine.PovScore(chess.engine.Cp(50), chess.WHITE)}
-        self.assertEqual(read_score(info), (50, None))
-
-    def test_black_point_of_view_is_converted_for_white(self):
-        info = {"score": chess.engine.PovScore(chess.engine.Cp(50), chess.BLACK)}
-        self.assertEqual(read_score(info), (-50, None))
+        self.assertEqual(read_score({"cp": 50, "mate": None}), (50, None))
 
     def test_mate_is_reported_separately(self):
-        info = {"score": chess.engine.PovScore(chess.engine.Mate(-3), chess.WHITE)}
-        self.assertEqual(read_score(info), (None, -3))
+        self.assertEqual(read_score({"cp": None, "mate": -3}), (None, -3))
 
     def test_missing_score_is_neutral(self):
         self.assertEqual(read_score({}), (None, None))
@@ -51,14 +43,8 @@ class ReadScoreTests(unittest.TestCase):
 class ReadLinesTests(unittest.TestCase):
     def test_lines_are_ranked_best_first(self):
         infos = {
-            2: {
-                "score": chess.engine.PovScore(chess.engine.Cp(120), chess.WHITE),
-                "pv": [chess.Move.from_uci("d2d4")],
-            },
-            1: {
-                "score": chess.engine.PovScore(chess.engine.Cp(50), chess.WHITE),
-                "pv": [chess.Move.from_uci("e2e4")],
-            },
+            2: {"cp": 120, "mate": None, "pv": [Move.from_uci("d2d4")]},
+            1: {"cp": 50, "mate": None, "pv": [Move.from_uci("e2e4")]},
         }
         self.assertEqual(
             read_lines(infos),
@@ -69,20 +55,12 @@ class ReadLinesTests(unittest.TestCase):
         )
 
     def test_lines_without_a_continuation_are_skipped(self):
-        infos = {
-            1: {
-                "score": chess.engine.PovScore(chess.engine.Cp(0), chess.WHITE),
-                "pv": [],
-            }
-        }
+        infos = {1: {"cp": 0, "mate": None, "pv": []}}
         self.assertEqual(read_lines(infos), [])
 
     def test_mate_lines_report_the_mate_count(self):
         infos = {
-            1: {
-                "score": chess.engine.PovScore(chess.engine.Mate(3), chess.WHITE),
-                "pv": [chess.Move.from_uci("e2e4")],
-            }
+            1: {"cp": None, "mate": 3, "pv": [Move.from_uci("e2e4")]},
         }
         self.assertEqual(read_lines(infos), [{"uci": "e2e4", "margin": None, "mate": 3}])
 
