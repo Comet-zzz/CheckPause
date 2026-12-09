@@ -12,6 +12,7 @@ try:
     from PySide6.QtWidgets import QApplication
 
     from checkpause.core.pgn import parse_single_game
+    from checkpause.core.pieces import WHITE
     from checkpause.gui.widgets.board import BoardWidget
     from checkpause.gui.widgets.board.canvas import _coordinate_labels
     from checkpause.gui.widgets.move_list import (
@@ -70,6 +71,18 @@ class BoardWidgetTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIsNone(error)
         self.assertEqual(len(board._moves), 10)
+
+    def test_selecting_a_chess960_king_offers_two_square_castle_targets(self):
+        board = BoardWidget()
+        board.set_chess960(True)
+        board.set_start_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        board.set_paused(False)
+        board.set_interactive(True, WHITE)
+
+        self.assertTrue(board.select_square(4))
+
+        self.assertIn(6, board._targets)
+        self.assertIn(2, board._targets)
 
     def test_coordinates_label_ranks_left_and_files_bottom(self):
         labels = _coordinate_labels(flipped=False)

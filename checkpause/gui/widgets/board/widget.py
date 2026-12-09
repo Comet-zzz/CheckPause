@@ -1087,16 +1087,16 @@ class BoardWidget(QWidget):
             return False
         return piece.color == board.turn
 
-    def select_square(self, square):
-        if not self.can_pick(square):
+    def select_square(self, square_index):
+        if not self.can_pick(square_index):
             return False
-        self._selected = square
-        moves = [move for move in self._board.legal_moves if move.from_square == square]
+        self._selected = square_index
+        moves = [move for move in self._board.legal_moves if move.from_square == square_index]
         targets = {move.to_square for move in moves}
         if self._chess960:
             # Chess960 encodes castling as king-to-rook, but players also drag
             # the king two squares, so accept the usual g1/c1 destination too.
-            rank = square_rank(square)
+            rank = square_rank(square_index)
             for move in moves:
                 if not self._board.is_castling(move):
                     continue
