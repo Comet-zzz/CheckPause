@@ -3,7 +3,6 @@ import os
 import time
 
 import chess
-import chess.pgn
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtSvg import QSvgRenderer
@@ -31,7 +30,7 @@ from checkpause.assets import (
 from checkpause.config import EVAL_DEPTH_OPTIONS
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.engine import format_eval
-from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
+from checkpause.core.pgn import Game, parse_pgn_game, pgn_game_text, scan_pgn_games
 from checkpause.gui.icons import nav_icon
 from checkpause.gui.sound import SoundPlayer, move_sound_kind
 from checkpause.gui.theme import DARK
@@ -904,10 +903,10 @@ class BoardWidget(QWidget):
         return True
 
     def line_game(self, up_to=None):
-        game = chess.pgn.Game()
+        game = Game()
         if self._start_fen:
             try:
-                start = chess.Board(self._start_fen, chess960=self._chess960)
+                start = RulesBoard(self._start_fen, chess960=self._chess960)
             except ValueError:
                 start = None
             if start is not None:
@@ -1009,10 +1008,10 @@ class BoardWidget(QWidget):
             self._tree_root = None
             self._node = None
             return
-        root = chess.pgn.Game()
+        root = Game()
         if self._start_fen:
             with contextlib.suppress(ValueError):
-                root.setup(chess.Board(self._start_fen, chess960=self._chess960))
+                root.setup(RulesBoard(self._start_fen, chess960=self._chess960))
         node = root
         for move in self._moves:
             node = node.add_variation(move)
@@ -1026,10 +1025,10 @@ class BoardWidget(QWidget):
         self._node = current
 
     def _clone_game(self, game):
-        root = chess.pgn.Game()
+        root = Game()
         if self._start_fen:
             with contextlib.suppress(ValueError):
-                root.setup(chess.Board(self._start_fen, chess960=self._chess960))
+                root.setup(RulesBoard(self._start_fen, chess960=self._chess960))
         self._copy_variations(game, root)
         return root
 

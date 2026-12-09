@@ -2,7 +2,6 @@ import random
 import time
 
 import chess
-import chess.pgn
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -31,6 +30,7 @@ from checkpause.config import (
 )
 from checkpause.core.endgames import load_endgames
 from checkpause.core.openings import load_openings, opening_display_name, opening_san
+from checkpause.core.pgn import game_from_moves
 from checkpause.core.play_session import PlaySession
 from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import BoardWorkspace
@@ -532,13 +532,12 @@ class PlayPage(QWidget):
 
     def _pgn(self):
         session = self._session
-        board = chess.Board(
-            session.start_fen or chess.STARTING_FEN,
+        game = game_from_moves(
+            session.start_fen,
+            session.moves,
             chess960=session.chess960,
         )
-        for move in session.moves:
-            board.push(move)
-        return str(chess.pgn.Game.from_board(board))
+        return str(game)
 
     def _time_control(self):
         for control in PLAY_TIME_CONTROLS:

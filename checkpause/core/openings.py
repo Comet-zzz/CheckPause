@@ -1,9 +1,8 @@
 import os
 
-import chess
-import chess.pgn
-
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
+from checkpause.core.pieces import Move
 from checkpause.resources import resource_path
 
 try:
@@ -198,20 +197,21 @@ def load_openings(path=None):
 
     openings = []
     with open(path, encoding="utf-8", errors="replace") as handle:
-        while True:
-            try:
-                game = chess.pgn.read_game(handle)
-            except Exception:
-                break
-            if game is None:
-                break
-            moves = _legal_moves(game.mainline_moves())
-            if not moves:
-                continue
-            name = game.headers.get("Opening") or f"Opening {len(openings) + 1}"
-            opening = {"name": name, "moves": moves}
-            opening.update(_opening_meta(name))
-            openings.append(opening)
+        text = handle.read()
+    for scanned in scan_pgn_games(text):
+        try:
+            game = parse_pgn_game(pgn_game_text(text, scanned))
+        except (ValueError, OSError):
+            game = None
+        if game is None:
+            continue
+        moves = _legal_moves(game.mainline_moves())
+        if not moves:
+            continue
+        name = game.headers.get("Opening") or f"Opening {len(openings) + 1}"
+        opening = {"name": name, "moves": moves}
+        opening.update(_opening_meta(name))
+        openings.append(opening)
     return openings
 
 
@@ -221,7 +221,7 @@ def _native_openings(rows):
         moves = []
         try:
             for uci in lines:
-                moves.append(chess.Move.from_uci(uci))
+                moves.append(Move.from_uci(uci))
         except ValueError:
             continue
         if not moves:
@@ -233,7 +233,7 @@ def _native_openings(rows):
 
 
 def _legal_moves(moves):
-    board = chess.Board()
+    board = RulesBoard()
     legal = []
     for move in moves:
         if move not in board.legal_moves:

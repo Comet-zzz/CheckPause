@@ -1,13 +1,11 @@
 import array
 import csv
-import io
 import json
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import chess
-import chess.pgn
+from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
 
 try:
     import _checkpause_native
@@ -627,11 +625,11 @@ def iter_lichess_csv(handle):
 
 
 def iter_pgn_puzzles(text):
-    stream = io.StringIO(text)
-    while True:
-        game = chess.pgn.read_game(stream)
+    source = text or ""
+    for scanned in scan_pgn_games(source):
+        game = parse_pgn_game(pgn_game_text(source, scanned))
         if game is None:
-            break
+            continue
         fen = (game.headers.get("FEN") or "").strip()
         moves = [move.uci() for move in game.mainline_moves()]
         if not fen or not moves:

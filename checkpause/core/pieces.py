@@ -112,6 +112,8 @@ class Move:
     def uci(self):
         if self.drop:
             return PIECE_SYMBOLS[self.drop].upper() + "@" + square_name(self.to_square)
+        if not self:
+            return "0000"
         text = square_name(self.from_square) + square_name(self.to_square)
         if self.promotion:
             text += PIECE_SYMBOLS[self.promotion]
