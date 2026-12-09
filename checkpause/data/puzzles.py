@@ -23,6 +23,10 @@ def _native():
     return _checkpause_native
 
 
+def _native_has(name):
+    return _checkpause_native is not None and hasattr(_checkpause_native, name)
+
+
 PUZZLE_DIR = os.path.join(DATA_DIR, "puzzles")
 INDEX_NAME = "index.json"
 PROGRESS_NAME = "progress.json"
@@ -57,13 +61,18 @@ def _index_path(base_dir):
 
 def load_index(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    data = read_json(_index_path(base), [])
-    return data if isinstance(data, list) else []
+    if not _native_has("load_index"):
+        data = read_json(_index_path(base), [])
+        return data if isinstance(data, list) else []
+    return json.loads(_native().load_index(_index_path(base)))
 
 
 def save_index(entries, base_dir=None):
     base = base_dir or puzzle_dir()
-    write_json_atomic(_index_path(base), entries)
+    if not _native_has("save_index"):
+        write_json_atomic(_index_path(base), entries)
+        return
+    _native().save_index(_index_path(base), json.dumps(entries, ensure_ascii=False))
 
 
 def _progress_path(base_dir):
@@ -72,52 +81,29 @@ def _progress_path(base_dir):
 
 def load_progress(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    data = read_json(_progress_path(base), {})
-    return data if isinstance(data, dict) else {}
+    return json.loads(_native().load_progress(_progress_path(base)))
 
 
 def save_progress(progress, base_dir=None):
     base = base_dir or puzzle_dir()
-    write_json_atomic(_progress_path(base), progress)
+    _native().save_progress(_progress_path(base), json.dumps(progress, ensure_ascii=False))
 
 
 def solved_indices(collection_id, base_dir=None):
-    raw = load_progress(base_dir).get(collection_id)
-    if not isinstance(raw, list):
-        return set()
-    result = set()
-    for value in raw:
-        try:
-            result.add(int(value))
-        except (TypeError, ValueError):
-            continue
-    return result
+    base = base_dir or PUZZLE_DIR
+    return set(json.loads(_native().solved_indices(_progress_path(base), collection_id)))
 
 
 def mark_solved(collection_id, index, base_dir=None):
     if not collection_id:
         return
-    progress = load_progress(base_dir)
-    raw = progress.get(collection_id)
-    values = set()
-    if isinstance(raw, list):
-        for value in raw:
-            try:
-                values.add(int(value))
-            except (TypeError, ValueError):
-                continue
-    values.add(int(index))
-    progress[collection_id] = sorted(values)
-    save_progress(progress, base_dir)
+    base = base_dir or puzzle_dir()
+    _native().mark_solved(_progress_path(base), collection_id, int(index))
 
 
 def clear_progress(collection_id, base_dir=None):
-    progress = load_progress(base_dir)
-    if collection_id in progress:
-        del progress[collection_id]
-        save_progress(progress, base_dir)
-        return True
-    return False
+    base = base_dir or PUZZLE_DIR
+    return _native().clear_progress(_progress_path(base), collection_id)
 
 
 def solved_keys(collection, base_dir=None):
@@ -132,57 +118,18 @@ def solved_keys(collection, base_dir=None):
     collection_id = getattr(collection, "id", "")
     if not collection_id:
         return set()
-    progress = load_progress(base_dir)
-    raw = progress.get(collection_id)
-    if not isinstance(raw, list):
-        return set()
-    keys = set()
-    legacy = []
-    unresolved = []
-    for value in raw:
-        if isinstance(value, str):
-            if value:
-                keys.add(value)
-            continue
-        try:
-            legacy.append(int(value))
-        except (TypeError, ValueError):
-            continue
-    for index in legacy:
-        try:
-            puzzle = collection.get(index)
-        except Exception:
-            puzzle = None
-        key = puzzle_key(puzzle)
-        if key:
-            keys.add(key)
-        else:
-            unresolved.append(index)
-    if legacy:
-        progress[collection_id] = sorted(keys) + sorted(unresolved)
-        save_progress(progress, base_dir)
-    return keys
+    base = base_dir or PUZZLE_DIR
+    collection_file = getattr(collection, "file", "") or ""
+    payload = _native().solved_keys(_progress_path(base), collection_id, collection_file)
+    return set(json.loads(payload))
 
 
 def mark_solved_key(collection_id, key, base_dir=None):
     """Remember one solved puzzle by its stable key."""
-    key = str(key or "").strip()
-    if not collection_id or not key:
+    if not collection_id:
         return
-    progress = load_progress(base_dir)
-    raw = progress.get(collection_id)
-    values = set()
-    legacy = []
-    if isinstance(raw, list):
-        for value in raw:
-            if isinstance(value, str):
-                if value:
-                    values.add(value)
-            else:
-                legacy.append(value)
-    values.add(key)
-    progress[collection_id] = sorted(values) + legacy
-    save_progress(progress, base_dir)
+    base = base_dir or puzzle_dir()
+    _native().mark_solved_key(_progress_path(base), collection_id, str(key or ""))
 
 
 def attempts_path(base_dir=None):
@@ -499,9 +446,12 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
         "count": count,
         "source": path,
     }
-    entries = load_index(base)
-    entries.append(meta)
-    save_index(entries, base)
+    if _native_has("add_index_entry"):
+        _native().add_index_entry(_index_path(base), json.dumps(meta, ensure_ascii=False))
+    else:
+        entries = load_index(base)
+        entries.append(meta)
+        save_index(entries, base)
     if progress is not None:
         progress(count)
     return meta
@@ -523,22 +473,20 @@ def _write_imported_puzzles(path, target, progress, should_stop):
 
 def delete_collection(collection_id, base_dir=None):
     base = base_dir or puzzle_dir()
-    entries = load_index(base)
-    keep = []
-    removed = None
-    for meta in entries:
-        if isinstance(meta, dict) and meta.get("id") == collection_id:
-            removed = meta
-            continue
-        keep.append(meta)
     if collection_id == BUILTIN_ID:
+        entries = load_index(base)
+        keep = [
+            meta
+            for meta in entries
+            if not (isinstance(meta, dict) and meta.get("id") == collection_id)
+        ]
         keep.append({"id": BUILTIN_ID, "builtin": True, "hidden": True})
         save_index(keep, base)
         clear_progress(collection_id, base)
         return True
+    removed = json.loads(_native().remove_index_entry(_index_path(base), collection_id) or "null")
     if removed is None:
         return False
-    save_index(keep, base)
     clear_progress(collection_id, base)
     _remove_quietly(removed.get("file"))
     return True

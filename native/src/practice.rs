@@ -83,7 +83,7 @@ fn py_int_from_str(text: &str) -> Option<i64> {
 
 /// Python's ``int(value)``: numbers are truncated toward zero, integer strings
 /// are parsed, and bools become 0/1.
-fn py_int(value: &Value) -> Option<i64> {
+pub(crate) fn py_int(value: &Value) -> Option<i64> {
     match value {
         Value::Number(number) => {
             if let Some(value) = number.as_i64() {
@@ -249,7 +249,7 @@ fn list_of_strings(value: Option<&Value>) -> Vec<String> {
     }
 }
 
-fn puzzle_key(puzzle: &Value) -> String {
+pub(crate) fn puzzle_key(puzzle: &Value) -> String {
     let puzzle_id = str_or_empty(puzzle.get("id"));
     if !puzzle_id.is_empty() {
         return puzzle_id;
