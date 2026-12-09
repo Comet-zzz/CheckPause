@@ -2,7 +2,6 @@ import contextlib
 import os
 import time
 
-import chess
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtSvg import QSvgRenderer
@@ -29,8 +28,32 @@ from checkpause.assets import (
 )
 from checkpause.config import EVAL_DEPTH_OPTIONS
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.chess_board import EditBoard
 from checkpause.core.engine import format_eval
 from checkpause.core.pgn import Game, parse_pgn_game, pgn_game_text, scan_pgn_games
+from checkpause.core.pieces import (
+    BB_A1,
+    BB_A8,
+    BB_EMPTY,
+    BB_H1,
+    BB_H8,
+    BISHOP,
+    BLACK,
+    KING,
+    KNIGHT,
+    PAWN,
+    QUEEN,
+    ROOK,
+    STARTING_FEN,
+    WHITE,
+    Move,
+    Piece,
+    parse_square,
+    square,
+    square_file,
+    square_name,
+    square_rank,
+)
 from checkpause.gui.icons import nav_icon
 from checkpause.gui.sound import SoundPlayer, move_sound_kind
 from checkpause.gui.theme import DARK
@@ -67,7 +90,7 @@ class BoardWidget(QWidget):
         self._interactive = False
         self._free_line = False
         self._paused = False
-        self._human_color = chess.WHITE
+        self._human_color = WHITE
         self._selected = None
         self._targets = set()
         self._animation = None
@@ -202,16 +225,16 @@ class BoardWidget(QWidget):
         self._palette_buttons = {}
         pieces_row = QHBoxLayout()
         pieces_row.setSpacing(2)
-        for color in (chess.WHITE, chess.BLACK):
-            if color == chess.BLACK:
+        for color in (WHITE, BLACK):
+            if color == BLACK:
                 pieces_row.addSpacing(10)
             for piece_type in (
-                chess.KING,
-                chess.QUEEN,
-                chess.ROOK,
-                chess.BISHOP,
-                chess.KNIGHT,
-                chess.PAWN,
+                KING,
+                QUEEN,
+                ROOK,
+                BISHOP,
+                KNIGHT,
+                PAWN,
             ):
                 button = QToolButton()
                 button.setCheckable(True)
@@ -219,7 +242,7 @@ class BoardWidget(QWidget):
                 button.setIconSize(QSize(22, 22))
                 button.clicked.connect(
                     lambda _checked=False, piece_type=piece_type, color=color: (
-                        self._on_palette(chess.Piece(piece_type, color))
+                        self._on_palette(Piece(piece_type, color))
                     )
                 )
                 self._palette_group.addButton(button)
@@ -242,10 +265,10 @@ class BoardWidget(QWidget):
         castling_row = QHBoxLayout()
         castling_row.setSpacing(4)
         for label, right in (
-            ("K", chess.BB_H1),
-            ("Q", chess.BB_A1),
-            ("k", chess.BB_H8),
-            ("q", chess.BB_A8),
+            ("K", BB_H1),
+            ("Q", BB_A1),
+            ("k", BB_H8),
+            ("q", BB_A8),
         ):
             box = QCheckBox(label)
             box.toggled.connect(self._on_edit_castling)
@@ -306,14 +329,14 @@ class BoardWidget(QWidget):
     def _retranslate_edit_bar(self, language):
         for (color, piece_type), button in self._palette_buttons.items():
             name = {
-                chess.KING: "piece_king",
-                chess.QUEEN: "piece_queen",
-                chess.ROOK: "piece_rook",
-                chess.BISHOP: "piece_bishop",
-                chess.KNIGHT: "piece_knight",
-                chess.PAWN: "piece_pawn",
+                KING: "piece_king",
+                QUEEN: "piece_queen",
+                ROOK: "piece_rook",
+                BISHOP: "piece_bishop",
+                KNIGHT: "piece_knight",
+                PAWN: "piece_pawn",
             }[piece_type]
-            color_key = "play_side_white" if color == chess.WHITE else "play_side_black"
+            color_key = "play_side_white" if color == WHITE else "play_side_black"
             button.setAccessibleName(t(color_key, language) + " " + t(name, language))
         self._erase_button.setAccessibleName(t("edit_erase", language))
         self._edit_turn_label.setText(t("edit_turn_label", language))
@@ -328,8 +351,8 @@ class BoardWidget(QWidget):
         self._edit_turn.blockSignals(True)
         current = self._edit_turn.currentData()
         self._edit_turn.clear()
-        self._edit_turn.addItem(t("edit_side_white", language), chess.WHITE)
-        self._edit_turn.addItem(t("edit_side_black", language), chess.BLACK)
+        self._edit_turn.addItem(t("edit_side_white", language), WHITE)
+        self._edit_turn.addItem(t("edit_side_black", language), BLACK)
         index = self._edit_turn.findData(current)
         self._edit_turn.setCurrentIndex(max(0, index))
         self._edit_turn.blockSignals(False)
@@ -337,7 +360,7 @@ class BoardWidget(QWidget):
 
     def _refresh_palette_icons(self):
         for (color, piece_type), button in self._palette_buttons.items():
-            pixmap = self._piece_pixmap(chess.Piece(piece_type, color), 22)
+            pixmap = self._piece_pixmap(Piece(piece_type, color), 22)
             button.setIcon(QIcon(pixmap) if pixmap is not None else QIcon())
         self._erase_button.setIcon(QIcon(self._erase_pixmap()))
 
@@ -526,13 +549,13 @@ class BoardWidget(QWidget):
         self._lesson_marks = set()
         for name in squares or ():
             try:
-                self._lesson_marks.add(chess.parse_square(name))
+                self._lesson_marks.add(parse_square(name))
             except ValueError:
                 continue
         self._lesson_arrows = []
         for uci in arrows or ():
             try:
-                chess.Move.from_uci(uci)
+                Move.from_uci(uci)
             except ValueError:
                 continue
             self._lesson_arrows.append(uci)
@@ -667,7 +690,7 @@ class BoardWidget(QWidget):
         self._free_line = human_color is None
         if human_color is not None:
             self._human_color = human_color
-            self._flipped = human_color == chess.BLACK
+            self._flipped = human_color == BLACK
         else:
             self._human_color = None
         self.render()
@@ -696,9 +719,9 @@ class BoardWidget(QWidget):
             self._node,
         )
         try:
-            self._board = chess.Board(self._board.fen(), chess960=self._chess960)
+            self._board = EditBoard(self._board.fen(), chess960=self._chess960)
         except ValueError:
-            self._board = chess.Board(chess960=self._chess960)
+            self._board = EditBoard(STARTING_FEN, chess960=self._chess960)
         self._editable = True
         self._edit_tool = None
         self._selected = None
@@ -720,7 +743,7 @@ class BoardWidget(QWidget):
             return None
         fen = self._board.fen()
         self._end_edit()
-        self.set_start_fen(None if fen == chess.Board().fen() else fen)
+        self.set_start_fen(None if fen == STARTING_FEN else fen)
         self.position_applied.emit(fen)
         return fen
 
@@ -769,7 +792,7 @@ class BoardWidget(QWidget):
             if self._board.piece_at(square) is not None:
                 self._board.remove_piece_at(square)
         else:
-            self._board.set_piece_at(square, chess.Piece(tool.piece_type, tool.color))
+            self._board.set_piece_at(square, Piece(tool.piece_type, tool.color))
         self._canvas.update()
 
     def edit_move_piece(self, from_square, to_square):
@@ -797,7 +820,7 @@ class BoardWidget(QWidget):
         self._canvas.update()
 
     def _on_edit_castling(self, _checked):
-        rights = chess.BB_EMPTY
+        rights = BB_EMPTY
         for box, right in self._castling_boxes:
             if box.isChecked():
                 rights |= right
@@ -809,12 +832,12 @@ class BoardWidget(QWidget):
         self._canvas.update()
 
     def _edit_start(self):
-        self._board = chess.Board()
+        self._board = EditBoard(STARTING_FEN)
         self._sync_edit_controls()
         self._canvas.update()
 
     def _edit_empty(self):
-        self._board = chess.Board(None)
+        self._board = EditBoard(None)
         self._sync_edit_controls()
         self._canvas.update()
 
@@ -831,7 +854,7 @@ class BoardWidget(QWidget):
     def _sync_edit_controls(self):
         board = self._board
         self._edit_turn.blockSignals(True)
-        self._edit_turn.setCurrentIndex(0 if board.turn == chess.WHITE else 1)
+        self._edit_turn.setCurrentIndex(0 if board.turn == WHITE else 1)
         self._edit_turn.blockSignals(False)
         for box, right in self._castling_boxes:
             box.blockSignals(True)
@@ -846,25 +869,25 @@ class BoardWidget(QWidget):
         self._ep_combo.addItem(t("edit_ep_none", self._language), None)
         ep_index = 0
         turn = board.turn
-        rank = 5 if turn == chess.WHITE else 2
-        pawn_rank = rank - 1 if turn == chess.WHITE else rank + 1
-        enemy_pawn = chess.Piece(chess.PAWN, not turn)
+        rank = 5 if turn == WHITE else 2
+        pawn_rank = rank - 1 if turn == WHITE else rank + 1
+        enemy_pawn = Piece(PAWN, not turn)
         for file_index in range(8):
-            square = chess.square(file_index, rank)
-            if board.piece_at(chess.square(file_index, pawn_rank)) != enemy_pawn:
+            ep_square = square(file_index, rank)
+            if board.piece_at(square(file_index, pawn_rank)) != enemy_pawn:
                 continue
             if not any(
-                board.piece_at(chess.square(neighbour, pawn_rank)) == chess.Piece(chess.PAWN, turn)
+                board.piece_at(square(neighbour, pawn_rank)) == Piece(PAWN, turn)
                 for neighbour in (file_index - 1, file_index + 1)
                 if 0 <= neighbour <= 7
             ):
                 continue
             probe = board.copy()
-            probe.ep_square = square
+            probe.ep_square = ep_square
             if not probe.has_legal_en_passant():
                 continue
-            self._ep_combo.addItem(chess.square_name(square), square)
-            if square == board.ep_square:
+            self._ep_combo.addItem(square_name(ep_square), ep_square)
+            if ep_square == board.ep_square:
                 ep_index = self._ep_combo.count() - 1
         self._ep_combo.setCurrentIndex(ep_index)
         self._ep_combo.blockSignals(False)
@@ -875,12 +898,12 @@ class BoardWidget(QWidget):
         if piece is None:
             return False
         promotion = None
-        if piece.piece_type == chess.PAWN and chess.square_rank(to_square) in (0, 7):
+        if piece.piece_type == PAWN and square_rank(to_square) in (0, 7):
             promotion = self.promotion_choice(to_square, piece.color)
             if promotion is None:
                 self.clear_selection()
                 return False
-        move = chess.Move(from_square, to_square, promotion=promotion)
+        move = Move(from_square, to_square, promotion=promotion)
         if move not in self._board.legal_moves:
             self.clear_selection()
             return False
@@ -953,7 +976,7 @@ class BoardWidget(QWidget):
             return False
         for uci in uci_moves:
             try:
-                move = chess.Move.from_uci(uci)
+                move = Move.from_uci(uci)
             except ValueError:
                 return False
             node = next((child for child in node.variations if child.move == move), None)
@@ -1073,12 +1096,12 @@ class BoardWidget(QWidget):
         if self._chess960:
             # Chess960 encodes castling as king-to-rook, but players also drag
             # the king two squares, so accept the usual g1/c1 destination too.
-            rank = chess.square_rank(square)
+            rank = square_rank(square)
             for move in moves:
                 if not self._board.is_castling(move):
                     continue
                 kingside = self._board.is_kingside_castling(move)
-                targets.add(chess.square(6 if kingside else 2, rank))
+                targets.add(square(6 if kingside else 2, rank))
         self._targets = targets
         self._canvas.update()
         return True
@@ -1118,9 +1141,9 @@ class BoardWidget(QWidget):
 
         captured_square = move.to_square
         if before.is_en_passant(move):
-            captured_square = chess.square(
-                chess.square_file(move.to_square),
-                chess.square_rank(move.from_square),
+            captured_square = square(
+                square_file(move.to_square),
+                square_rank(move.from_square),
             )
         captured_piece = before.piece_at(captured_square)
 
@@ -1129,14 +1152,12 @@ class BoardWidget(QWidget):
         if before.is_castling(move):
             # Chess960 encodes the move as king-to-rook, so the king's real
             # destination and the rook's squares come from the castling side.
-            rank = chess.square_rank(move.from_square)
+            rank = square_rank(move.from_square)
             kingside = before.is_kingside_castling(move)
             piece = before.piece_at(move.from_square)
-            path_to = chess.square(6 if kingside else 2, rank)
-            rook_from = (
-                move.to_square if before.chess960 else chess.square(7 if kingside else 0, rank)
-            )
-            rook = (rook_from, chess.square(5 if kingside else 3, rank))
+            path_to = square(6 if kingside else 2, rank)
+            rook_from = move.to_square if before.chess960 else square(7 if kingside else 0, rank)
+            rook = (rook_from, square(5 if kingside else 3, rank))
         if piece is None:
             return
 
@@ -1332,7 +1353,7 @@ class BoardWidget(QWidget):
         }
 
     def _piece_renderer(self, piece):
-        color = "w" if piece.color == chess.WHITE else "b"
+        color = "w" if piece.color == WHITE else "b"
         code = color + piece.symbol().upper()
         cache_key = self._piece_set + ":" + code
         if cache_key not in self._piece_cache:
@@ -1408,14 +1429,17 @@ class BoardWidget(QWidget):
                     # The editor allows setups cozy-chess rejects (for example
                     # more than 16 pieces on one side). Keep rendering them.
                     try:
-                        self._board = chess.Board(self._start_fen, chess960=self._chess960)
+                        self._board = EditBoard(self._start_fen, chess960=self._chess960)
                     except ValueError:
-                        self._board = chess.Board()
+                        self._board = EditBoard(None, chess960=self._chess960)
             else:
                 self._board = RulesBoard(chess960=self._chess960)
-            for move in self._moves[: self._index]:
-                self._board.push(move)
-            self._last_move = self._moves[self._index - 1] if self._index > 0 else None
+            if isinstance(self._board, EditBoard):
+                self._last_move = None
+            else:
+                for move in self._moves[: self._index]:
+                    self._board.push(move)
+                self._last_move = self._moves[self._index - 1] if self._index > 0 else None
 
         self._canvas.update()
 

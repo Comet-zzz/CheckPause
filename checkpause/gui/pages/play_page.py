@@ -1,7 +1,6 @@
 import random
 import time
 
-import chess
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -28,9 +27,12 @@ from checkpause.config import (
     clamp_play_rating,
     play_rating_tier,
 )
+from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.chess_board import chess960_start_fen
 from checkpause.core.endgames import load_endgames
 from checkpause.core.openings import load_openings, opening_display_name, opening_san
 from checkpause.core.pgn import game_from_moves
+from checkpause.core.pieces import BLACK, KING, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
 from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import BoardWorkspace
@@ -46,7 +48,7 @@ CLOCK_TICK_MS = 100
 START_MODES = ("standard", "opening", "endgame")
 VARIANTS = ("standard", "chess960")
 CHESS960_COUNT = 960
-SIDE_ORDER = (chess.WHITE, chess.BLACK)
+SIDE_ORDER = (WHITE, BLACK)
 
 
 def _shorten(text, limit=48):
@@ -405,8 +407,7 @@ class PlayPage(QWidget):
         self._started = False
         self._game_id += 1
         if self._variant == "chess960":
-            start_board = chess.Board.from_chess960_pos(self._chess960_index)
-            start_fen = start_board.fen()
+            start_fen = chess960_start_fen(self._chess960_index)
             self._session.new_game(
                 human_color=self._session.human_color,
                 start_fen=start_fen,
@@ -475,9 +476,7 @@ class PlayPage(QWidget):
 
     def _update_summary(self):
         tier = t("play_level_" + play_rating_tier(self._level_rating), self._language)
-        side_key = (
-            "play_side_white" if self._session.human_color == chess.WHITE else "play_side_black"
-        )
+        side_key = "play_side_white" if self._session.human_color == WHITE else "play_side_black"
         parts = [
             t(side_key, self._language),
             t("play_time_" + self._time_control()["id"], self._language),
@@ -576,10 +575,10 @@ class PlayPage(QWidget):
         self._update_chess960_card()
 
     def _update_chess960_card(self):
-        board = chess.Board.from_chess960_pos(self._chess960_index)
+        board = RulesBoard(chess960_start_fen(self._chess960_index), chess960=True)
         back_rank = []
         for file in range(8):
-            piece = board.piece_at(chess.square(file, 0))
+            piece = board.piece_at(square(file, 0))
             back_rank.append(piece.symbol().upper() if piece is not None else "?")
         self._chess960_name.setText(t("play_960_name", self._language, index=self._chess960_index))
         self._chess960_meta.setText(t("play_960_meta", self._language, layout=" ".join(back_rank)))
@@ -597,17 +596,17 @@ class PlayPage(QWidget):
     def _chess960_castling_move(self, from_square, to_square):
         board = self._session.board
         piece = board.piece_at(from_square)
-        if piece is None or piece.piece_type != chess.KING:
+        if piece is None or piece.piece_type != KING:
             return None
-        rank = chess.square_rank(from_square)
-        if to_square not in (chess.square(6, rank), chess.square(2, rank)):
+        rank = square_rank(from_square)
+        if to_square not in (square(6, rank), square(2, rank)):
             return None
         for move in board.legal_moves:
             if move.from_square != from_square or not board.is_castling(move):
                 continue
-            if board.is_kingside_castling(move) and to_square == chess.square(6, rank):
+            if board.is_kingside_castling(move) and to_square == square(6, rank):
                 return move
-            if board.is_queenside_castling(move) and to_square == chess.square(2, rank):
+            if board.is_queenside_castling(move) and to_square == square(2, rank):
                 return move
         return None
 
@@ -658,10 +657,10 @@ class PlayPage(QWidget):
         active_changed = active != self._clock_active
         self._clock_active = active
         for color, label in (
-            (chess.WHITE, self._clock_white),
-            (chess.BLACK, self._clock_black),
+            (WHITE, self._clock_white),
+            (BLACK, self._clock_black),
         ):
-            key = "play_clock_white" if color == chess.WHITE else "play_clock_black"
+            key = "play_clock_white" if color == WHITE else "play_clock_black"
             label.setText(
                 f"{t(key, self._language)} "
                 f"{PlaySession.format_clock(session.clock_remaining[color])}"
@@ -801,18 +800,14 @@ class PlayPage(QWidget):
         if session.board.turn != session.human_color:
             return
 
-        move = chess.Move(from_square, to_square)
+        move = Move(from_square, to_square)
         piece = session.board.piece_at(from_square)
-        if (
-            piece is not None
-            and piece.piece_type == chess.PAWN
-            and chess.square_rank(to_square) in (0, 7)
-        ):
+        if piece is not None and piece.piece_type == PAWN and square_rank(to_square) in (0, 7):
             promotion = self.board.promotion_choice(to_square, piece.color)
             if promotion is None:
                 self.board.clear_selection()
                 return
-            move = chess.Move(from_square, to_square, promotion=promotion)
+            move = Move(from_square, to_square, promotion=promotion)
 
         if move not in session.board.legal_moves and session.chess960:
             castling = self._chess960_castling_move(from_square, to_square)
@@ -861,7 +856,7 @@ class PlayPage(QWidget):
             self._update_buttons()
             return
         try:
-            move = chess.Move.from_uci(uci)
+            move = Move.from_uci(uci)
         except ValueError:
             self._update_buttons()
             return
@@ -975,15 +970,15 @@ class PlayPage(QWidget):
         self.board.set_sound_set(name)
 
     def reset(self):
-        self._session.human_color = chess.WHITE
+        self._session.human_color = WHITE
         self._level_rating = PLAY_RATING_DEFAULT
         self._time_id = DEFAULT_PLAY_TIME
         self._start_mode = "standard"
         self._variant = "standard"
         self._opening_index = -1
         self._endgame_index = -1
-        self._side_buttons[chess.WHITE].setChecked(True)
-        self._side_buttons[chess.BLACK].setChecked(False)
+        self._side_buttons[WHITE].setChecked(True)
+        self._side_buttons[BLACK].setChecked(False)
         self._level_slider.blockSignals(True)
         self._level_slider.setValue(PLAY_RATING_DEFAULT)
         self._level_slider.blockSignals(False)
@@ -1026,9 +1021,9 @@ class PlayPage(QWidget):
         self._language = language
         self.board.retranslate(language)
 
-        self._side_buttons[chess.WHITE].setText(t("play_side_white", language))
-        self._side_buttons[chess.BLACK].setText(t("play_side_black", language))
-        side_index = 0 if self._session.human_color == chess.WHITE else 1
+        self._side_buttons[WHITE].setText(t("play_side_white", language))
+        self._side_buttons[BLACK].setText(t("play_side_black", language))
+        side_index = 0 if self._session.human_color == WHITE else 1
         for index, color in enumerate(SIDE_ORDER):
             self._side_buttons[color].setChecked(index == side_index)
 
