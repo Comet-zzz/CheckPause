@@ -1,6 +1,5 @@
-import chess
-
 from checkpause.core.chess_board import Board
+from checkpause.core.pieces import Move
 
 
 class PuzzleSession:
@@ -17,7 +16,7 @@ class PuzzleSession:
         self.board = Board(fen)
         if opponent_first and self._solution:
             try:
-                setup = chess.Move.from_uci(self._solution[0])
+                setup = Move.from_uci(self._solution[0])
             except ValueError as exc:
                 raise ValueError("invalid setup move") from exc
             if setup not in self.board.legal_moves:
@@ -80,7 +79,7 @@ class PuzzleSession:
         if self.is_human_turn:
             return None
         try:
-            move = chess.Move.from_uci(self._solution[self.progress])
+            move = Move.from_uci(self._solution[self.progress])
         except ValueError:
             return None
         if move not in self.board.legal_moves:
@@ -119,7 +118,7 @@ def validate_puzzle(fen, moves, opponent_first=False, max_plies=200):
             if not uci:
                 return False
             try:
-                move = chess.Move.from_uci(uci)
+                move = Move.from_uci(uci)
             except ValueError:
                 return False
             if move not in session.board.legal_moves:

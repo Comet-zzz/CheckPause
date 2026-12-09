@@ -6,9 +6,8 @@ moving right away. Every card has three tasks so a beginner repeats the idea
 instead of seeing it once.
 """
 
-import chess
-
 from checkpause.core.lesson import MOVE, Lesson, LessonStep
+from checkpause.core.pieces import STARTING_FEN
 
 SECTION_ORDER = ("pieces", "basics", "advanced", "mates")
 
@@ -469,7 +468,7 @@ LESSONS = (
         icon="learn_board",
         steps=(
             _move(
-                chess.STARTING_FEN,
+                STARTING_FEN,
                 "learn_task_pawn_move",
                 "move_to",
                 target="e4",
@@ -478,7 +477,7 @@ LESSONS = (
                 note_key="learn_setup_intro",
             ),
             _move(
-                chess.STARTING_FEN,
+                STARTING_FEN,
                 "learn_task_pawn_move",
                 "move_to",
                 target="d4",
@@ -486,7 +485,7 @@ LESSONS = (
                 marks=("d4",),
             ),
             _move(
-                chess.STARTING_FEN,
+                STARTING_FEN,
                 "learn_task_knight_move",
                 "move_to",
                 target="f3",

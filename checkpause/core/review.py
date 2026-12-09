@@ -13,10 +13,9 @@ thresholds below are the knobs to tune.
 
 import math
 
-import chess
-
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
+from checkpause.core.pieces import BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE
 
 try:
     from _checkpause_native import classify_move as _native_classify_move
@@ -57,12 +56,12 @@ BRILLIANT_MAX_WIN = 97.0
 _WIN_SLOPE = 0.00368208
 
 PIECE_VALUES = {
-    chess.PAWN: 1,
-    chess.KNIGHT: 3,
-    chess.BISHOP: 3,
-    chess.ROOK: 5,
-    chess.QUEEN: 9,
-    chess.KING: 0,
+    PAWN: 1,
+    KNIGHT: 3,
+    BISHOP: 3,
+    ROOK: 5,
+    QUEEN: 9,
+    KING: 0,
 }
 
 # Every label, in the order the report should list them.
@@ -245,7 +244,7 @@ def _python_classify_move(board, move, record):
     if legal == 1:
         return "Forced"
 
-    white_to_move = board.turn == chess.WHITE
+    white_to_move = board.turn == WHITE
 
     # Delivering checkmate is never a mistake, whatever the engine reports for
     # the (already finished) position after it.
@@ -321,7 +320,7 @@ def classify(results, pgn_text, game=None):
         annotated_record = dict(record)
         if board is not None and index < len(moves):
             move = moves[index]
-            side = "white" if board.turn == chess.WHITE else "black"
+            side = "white" if board.turn == WHITE else "black"
             annotated_record["label"] = classify_move(board, move, record)
             annotated_record["side"] = side
             board.push(move)

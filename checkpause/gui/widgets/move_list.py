@@ -1,4 +1,3 @@
-import chess
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
@@ -14,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
+from checkpause.core.pieces import BLACK, WHITE
 from checkpause.gui.icons import action_icon
 from checkpause.gui.theme import (
     LIGHT,
@@ -167,7 +167,7 @@ class MoveListWidget(QWidget):
         if not sans:
             return False
 
-        self._offset = 0 if start.turn == chess.WHITE else 1
+        self._offset = 0 if start.turn == WHITE else 1
         self._first_number = start.fullmove_number
         self._ply_count = len(sans)
         self._sans = sans
@@ -203,7 +203,7 @@ class MoveListWidget(QWidget):
             return False
 
         start = root.board()
-        self._offset = 0 if start.turn == chess.WHITE else 1
+        self._offset = 0 if start.turn == WHITE else 1
         self._first_number = start.fullmove_number
         node = root
         while node.variations:
@@ -288,10 +288,10 @@ class MoveListWidget(QWidget):
     def _variation_text(self, node, first, last):
         parent_board = node.parent.board()
         number = f"{parent_board.fullmove_number}."
-        if parent_board.turn == chess.BLACK:
+        if parent_board.turn == BLACK:
             number = f"{parent_board.fullmove_number}..."
         text = node.san()
-        if first or parent_board.turn == chess.WHITE:
+        if first or parent_board.turn == WHITE:
             text = f"{number} {text}"
         if first:
             text = f"({text}"

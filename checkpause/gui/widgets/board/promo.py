@@ -1,8 +1,8 @@
-import chess
 from PySide6.QtCore import QEventLoop, QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
+from checkpause.core.pieces import Piece, square_file, square_rank
 from checkpause.gui.widgets.board.constants import (
     PROMOTION_CHOICES,
     PROMOTION_HOVER_RGBA,
@@ -39,8 +39,8 @@ class _PromotionPopup(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
 
         light, dark = self._board_widget._square_colors()
-        file_index = chess.square_file(self._to_square)
-        rank_index = chess.square_rank(self._to_square)
+        file_index = square_file(self._to_square)
+        rank_index = square_rank(self._to_square)
         size = int(self._cell * 0.82)
         for index, piece_type in enumerate(PROMOTION_CHOICES):
             rect = QRectF(0, index * self._cell, self._cell, self._cell)
@@ -48,7 +48,7 @@ class _PromotionPopup(QWidget):
             painter.fillRect(rect, QColor(light if is_light else dark))
             if index == self._hover:
                 painter.fillRect(rect, QColor(*PROMOTION_HOVER_RGBA))
-            pixmap = self._board_widget._piece_pixmap(chess.Piece(piece_type, self._color), size)
+            pixmap = self._board_widget._piece_pixmap(Piece(piece_type, self._color), size)
             if pixmap is not None:
                 painter.drawPixmap(
                     int((self._cell - size) / 2),

@@ -3,7 +3,6 @@
 import os
 from collections import Counter
 
-import chess
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtSvg import QSvgRenderer
@@ -28,6 +27,7 @@ from checkpause.assets import (
 )
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.openings import opening_display_name, opening_san
+from checkpause.core.pieces import WHITE, square
 from checkpause.gui.widgets.board.constants import LAST_MOVE_RGBA
 from checkpause.i18n import t
 from checkpause.resources import resource_path
@@ -55,7 +55,7 @@ class _OpeningPreview(QWidget):
         self.update()
 
     def _piece_renderer(self, piece):
-        code = ("w" if piece.color == chess.WHITE else "b") + piece.symbol().upper()
+        code = ("w" if piece.color == WHITE else "b") + piece.symbol().upper()
         if code not in self._renderers:
             path = resource_path("assets", "pieces", self._piece_set, code + ".svg")
             renderer = None
@@ -84,7 +84,7 @@ class _OpeningPreview(QWidget):
         for row in range(8):
             rank = 7 - row
             for file_index in range(8):
-                square = chess.square(file_index, rank)
+                sq = square(file_index, rank)
                 rect = QRectF(
                     x0 + file_index * cell,
                     y0 + row * cell,
@@ -93,9 +93,9 @@ class _OpeningPreview(QWidget):
                 )
                 is_light = (file_index + rank) % 2 == 1
                 painter.fillRect(rect, QColor(light_color if is_light else dark_color))
-                if square in highlighted:
+                if sq in highlighted:
                     painter.fillRect(rect, QColor(*LAST_MOVE_RGBA))
-                piece = self._board.piece_at(square)
+                piece = self._board.piece_at(sq)
                 if piece is None:
                     continue
                 renderer = self._piece_renderer(piece)

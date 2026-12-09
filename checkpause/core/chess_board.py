@@ -1,24 +1,33 @@
 """A ``chess.Board``-compatible facade over the Rust position core.
 
-The GUI and the sessions pass ``chess.Move``/``chess.Piece`` objects around
-and render with python-chess constants, so this wrapper keeps those public
-types and only offloads the rules engine. When the native module is missing
-(e.g. running from source before a Rust build) it falls back to python-chess
-with the same API.
+The GUI and the sessions pass :class:`checkpause.core.pieces.Move` /
+:class:`checkpause.core.pieces.Piece` objects around, so this wrapper keeps
+those public types and only offloads the rules engine. The Rust extension is a
+hard dependency; there is no python-chess fallback.
 """
 
 from dataclasses import dataclass
 
-import chess
+from checkpause.core.pieces import (
+    KING,
+    PAWN,
+    ROOK,
+    STARTING_FEN,
+    WHITE,
+    Move,
+    Piece,
+    square_file,
+    square_rank,
+)
 
 try:
     from _checkpause_native import Position as _Position
-except ImportError:  # pragma: no cover - the extension is optional
+except ImportError:  # pragma: no cover - the extension is required at runtime
     _Position = None
 
 NATIVE = _Position is not None
 
-_STARTING_FEN = chess.STARTING_FEN
+_STARTING_FEN = STARTING_FEN
 
 
 @dataclass(frozen=True)
@@ -35,20 +44,24 @@ class Outcome:
 
 
 def _uci(move):
-    return move.uci() if isinstance(move, chess.Move) else str(move)
+    return move.uci() if hasattr(move, "uci") else str(move)
 
 
 def _piece(value):
     if value is None:
         return None
     white, piece_type = value
-    return chess.Piece(piece_type, chess.WHITE if white else chess.BLACK)
+    return Piece(piece_type, white)
 
 
 class _NativeBoard:
     """``chess.Board`` subset backed by ``_checkpause_native.Position``."""
 
     def __init__(self, fen=None, chess960=False):
+        if _Position is None:
+            raise RuntimeError(
+                "the _checkpause_native extension is required; build rust/native first"
+            )
         self.chess960 = bool(chess960)
         self._position = _Position(fen or _STARTING_FEN, self.chess960)
 
@@ -79,14 +92,14 @@ class _NativeBoard:
         return _piece(self._position.piece_at(square))
 
     def king(self, color):
-        return self._position.king(color == chess.WHITE)
+        return self._position.king(color == WHITE)
 
     def attackers(self, color, square):
-        return self._position.attackers(color == chess.WHITE, square)
+        return self._position.attackers(color == WHITE, square)
 
     @property
     def legal_moves(self):
-        return [chess.Move.from_uci(uci) for uci in self._position.legal_moves()]
+        return [Move.from_uci(uci) for uci in self._position.legal_moves()]
 
     # -- moves ----------------------------------------------------------
     def push(self, move):
@@ -96,15 +109,15 @@ class _NativeBoard:
         uci = self._position.pop()
         if uci is None:
             raise IndexError("pop from empty position")
-        return chess.Move.from_uci(uci)
+        return Move.from_uci(uci)
 
     def is_en_passant(self, move):
         piece = self.piece_at(move.from_square)
-        if piece is None or piece.piece_type != chess.PAWN:
+        if piece is None or piece.piece_type != PAWN:
             return False
         if self.ep_square is None or move.to_square != self.ep_square:
             return False
-        return chess.square_file(move.from_square) != chess.square_file(move.to_square)
+        return square_file(move.from_square) != square_file(move.to_square)
 
     def gives_check(self, move):
         probe = self.copy()
@@ -130,28 +143,24 @@ class _NativeBoard:
         if not self.is_legal(move):
             return False
         piece = self.piece_at(move.from_square)
-        if piece is None or piece.piece_type != chess.KING:
+        if piece is None or piece.piece_type != KING:
             return False
-        if chess.square_rank(move.from_square) != chess.square_rank(move.to_square):
+        if square_rank(move.from_square) != square_rank(move.to_square):
             return False
         if self.chess960:
             target = self.piece_at(move.to_square)
-            return (
-                target is not None
-                and target.color == piece.color
-                and target.piece_type == chess.ROOK
-            )
-        return abs(chess.square_file(move.from_square) - chess.square_file(move.to_square)) == 2
+            return target is not None and target.color == piece.color and target.piece_type == ROOK
+        return abs(square_file(move.from_square) - square_file(move.to_square)) == 2
 
     def is_kingside_castling(self, move):
         if not self.is_castling(move):
             return False
-        return chess.square_file(move.to_square) > chess.square_file(move.from_square)
+        return square_file(move.to_square) > square_file(move.from_square)
 
     def is_queenside_castling(self, move):
         if not self.is_castling(move):
             return False
-        return chess.square_file(move.to_square) < chess.square_file(move.from_square)
+        return square_file(move.to_square) < square_file(move.from_square)
 
     # -- state ----------------------------------------------------------
     def is_check(self):
@@ -189,11 +198,4 @@ class _NativeBoard:
         return f"Board({self.fen()!r})"
 
 
-class _PythonBoard(chess.Board):
-    """Fallback used when the Rust module is not built."""
-
-    def __init__(self, fen=None, chess960=False):
-        super().__init__(fen or _STARTING_FEN, chess960=chess960)
-
-
-Board = _NativeBoard if NATIVE else _PythonBoard
+Board = _NativeBoard

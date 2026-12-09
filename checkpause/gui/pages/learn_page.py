@@ -5,7 +5,6 @@ A lesson opens as a centred board with the explanation underneath, never the
 board-left / panel-right layout used by the other modules.
 """
 
-import chess
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame,
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause.core.lesson import INFO, MOVE, LessonSession
+from checkpause.core.pieces import PAWN, WHITE, Move, square_rank
 from checkpause.data.learn import load_progress, save_lesson_progress
 from checkpause.data.lessons import SECTIONS, load_lessons
 from checkpause.gui.icons import action_icon
@@ -440,7 +440,7 @@ class LearnPage(QWidget):
         self._step_progress.setValue(session.completed_steps)
 
         interactive = step.kind == MOVE and not session.solved
-        self._board.set_interactive(interactive, chess.WHITE)
+        self._board.set_interactive(interactive, WHITE)
         self._board.set_start_fen(step.fen)
         self._board.set_moves(session.display_moves, animate=animate)
         self._board.clear_hint()
@@ -486,7 +486,7 @@ class LearnPage(QWidget):
             ),
             "success",
         )
-        self._board.set_interactive(False, chess.WHITE)
+        self._board.set_interactive(False, WHITE)
         self._board.clear_hint()
         self._board.set_lesson_marks((), ())
         self._btn_primary.setText(t("learn_back_short", self._language))
@@ -519,18 +519,14 @@ class LearnPage(QWidget):
             self._board.clear_selection()
             return
 
-        move = chess.Move(from_square, to_square)
+        move = Move(from_square, to_square)
         piece = session.board.piece_at(from_square)
-        if (
-            piece is not None
-            and piece.piece_type == chess.PAWN
-            and chess.square_rank(to_square) in (0, 7)
-        ):
+        if piece is not None and piece.piece_type == PAWN and square_rank(to_square) in (0, 7):
             promotion = self._board.promotion_choice(to_square, piece.color)
             if promotion is None:
                 self._board.clear_selection()
                 return
-            move = chess.Move(from_square, to_square, promotion=promotion)
+            move = Move(from_square, to_square, promotion=promotion)
 
         status = session.play(move)
         self._board.clear_selection()

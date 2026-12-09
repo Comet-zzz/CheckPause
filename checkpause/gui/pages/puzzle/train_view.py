@@ -1,4 +1,3 @@
-import chess
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
@@ -12,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause.assets import DEFAULT_PIECE_SET
+from checkpause.core.pieces import WHITE
 from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.puzzle.shared import (
@@ -302,7 +302,7 @@ class _TrainView(QWidget):
         if kind == "turn":
             if self._turn_color is None:
                 return QPixmap()
-            code = "wK" if self._turn_color == chess.WHITE else "bK"
+            code = "wK" if self._turn_color == WHITE else "bK"
             return _piece_pixmap(self._piece_set, code, 26)
         if kind == "check":
             color = token_color(self._theme, "success")
@@ -330,7 +330,7 @@ class _TrainView(QWidget):
     def set_turn(self, human_color):
         self._turn_color = human_color
         color = t(
-            "puzzle_side_white" if human_color == chess.WHITE else "puzzle_side_black",
+            "puzzle_side_white" if human_color == WHITE else "puzzle_side_black",
             self._language,
         )
         self._set_status(

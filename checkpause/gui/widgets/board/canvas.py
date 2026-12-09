@@ -1,7 +1,6 @@
 import math
 import time
 
-import chess
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QBrush,
@@ -15,6 +14,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from checkpause.core.engine import eval_ratio
+from checkpause.core.pieces import Move, square, square_file, square_rank
 from checkpause.gui.widgets.board.constants import (
     CHECK_RGBA,
     DRAG_LIFT,
@@ -337,12 +337,12 @@ class _BoardCanvas(QWidget):
 
     def _square_from_display(self, row, col, flipped):
         if flipped:
-            return chess.square(7 - col, row)
-        return chess.square(col, 7 - row)
+            return square(7 - col, row)
+        return square(col, 7 - row)
 
     def _display_from_square(self, sq, flipped):
-        file_index = chess.square_file(sq)
-        rank_index = chess.square_rank(sq)
+        file_index = square_file(sq)
+        rank_index = square_rank(sq)
         if flipped:
             return rank_index, 7 - file_index
         return 7 - rank_index, file_index
@@ -390,7 +390,7 @@ class _BoardCanvas(QWidget):
                     square,
                     square,
                 )
-                is_light = (chess.square_file(sq) + chess.square_rank(sq)) % 2 == 1
+                is_light = (square_file(sq) + square_rank(sq)) % 2 == 1
                 painter.fillRect(rect, QColor(light_color if is_light else dark_color))
 
                 if sq in highlighted:
@@ -473,7 +473,7 @@ class _BoardCanvas(QWidget):
         painter.setFont(font)
         for text, row, col, kind in _coordinate_labels(flipped):
             square = self._square_from_display(row, col, flipped)
-            is_light = (chess.square_file(square) + chess.square_rank(square)) % 2 == 1
+            is_light = (square_file(square) + square_rank(square)) % 2 == 1
             # The opposite square's colour is the classic choice; nudging it
             # away from the background keeps thin labels readable on the
             # lower-contrast themes (blue, coral).
@@ -652,7 +652,7 @@ class _BoardCanvas(QWidget):
     def _draw_arrow(self, painter, uci, x0, y0, square, width_scale=1.0, opacity_scale=1.0):
         """A frosted-glass arrow: translucent fill, bright rim, soft shadow."""
         try:
-            move = chess.Move.from_uci(uci)
+            move = Move.from_uci(uci)
         except ValueError:
             return
 

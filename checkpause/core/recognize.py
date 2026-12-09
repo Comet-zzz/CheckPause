@@ -10,8 +10,9 @@ The model is trained offline by ``tools/train_recognizer.py`` from synthetic
 boards rendered with the bundled piece sets.
 """
 
-import chess
 import numpy as np
+
+from checkpause.core.pieces import BLACK, WHITE
 
 try:
     from _checkpause_native import validate_fen as _native_validate_fen
@@ -252,6 +253,34 @@ def fen_from_labels(labels):
     return "/".join(rows) + " w - - 0 1"
 
 
+def _fen_issues(fen):
+    """Count kings and pawns straight from the FEN placement field."""
+    ranks = (fen or "").split(" ", 1)[0].split("/")
+    if len(ranks) != 8:
+        return ["kings"]
+    kings = {WHITE: 0, not WHITE: 0}
+    pawns = {WHITE: 0, not WHITE: 0}
+    stray_pawn = False
+    for row, rank in enumerate(ranks):
+        for letter in rank:
+            if letter.isdigit():
+                continue
+            color = letter.isupper()
+            kind = letter.upper()
+            if kind == "K":
+                kings[color] += 1
+            elif kind == "P":
+                pawns[color] += 1
+                if row in (0, 7):
+                    stray_pawn = True
+    issues = []
+    if kings[WHITE] != 1 or kings[not WHITE] != 1:
+        issues.append("kings")
+    if pawns[WHITE] > 8 or pawns[not WHITE] > 8 or stray_pawn:
+        issues.append("pawns")
+    return issues
+
+
 def validate_fen(fen):
     """Rule issues that hint the reading may be wrong, as short codes."""
     if _native_validate_fen is not None:
@@ -259,25 +288,7 @@ def validate_fen(fen):
             return _native_validate_fen(fen)
         except (TypeError, ValueError):
             pass
-    board = chess.Board(fen)
-    issues = []
-    if len(board.pieces(chess.KING, chess.WHITE)) != 1:
-        issues.append("kings")
-    if len(board.pieces(chess.KING, chess.BLACK)) != 1:
-        issues.append("kings")
-    for color in (chess.WHITE, chess.BLACK):
-        if len(board.pieces(chess.PAWN, color)) > 8:
-            issues.append("pawns")
-            break
-    if "pawns" not in issues:
-        for color in (chess.WHITE, chess.BLACK):
-            for square in board.pieces(chess.PAWN, color):
-                if chess.square_rank(square) in (0, 7):
-                    issues.append("pawns")
-                    break
-            if "pawns" in issues:
-                break
-    return issues
+    return _fen_issues(fen)
 
 
 def _neighbour_offsets():
@@ -395,8 +406,8 @@ def piece_color(cell, mask):
     if pixels.shape[0] == 0:
         return None
     if float(pixels.mean()) >= _PIECE_LUMINANCE:
-        return chess.WHITE
-    return chess.BLACK
+        return WHITE
+    return BLACK
 
 
 class OnnxClassifier:
@@ -439,7 +450,7 @@ class OnnxClassifier:
         for (index, color), shape, prob in zip(
             slots, best, probabilities.max(axis=1), strict=False
         ):
-            labels[index] = int(shape) + (1 if color == chess.WHITE else 7)
+            labels[index] = int(shape) + (1 if color == WHITE else 7)
             confidence[index] = float(prob)
         return labels, confidence
 

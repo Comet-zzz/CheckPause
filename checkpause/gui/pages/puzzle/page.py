@@ -1,7 +1,6 @@
 import time
 import uuid
 
-import chess
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
     QStackedWidget,
@@ -10,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.pieces import PAWN, Move, square_rank
 from checkpause.core.puzzle import PuzzleSession, validate_puzzle
 from checkpause.data.puzzles import (
     PuzzleCollection,
@@ -544,7 +544,7 @@ class PuzzlePage(
                 if move not in board.legal_moves:
                     return False
                 board.push(move)
-            solution = [chess.Move.from_uci(str(uci)) for uci in (self._puzzle.get("moves") or [])]
+            solution = [Move.from_uci(str(uci)) for uci in (self._puzzle.get("moves") or [])]
         except (TypeError, ValueError):
             return False
         if self._puzzle.get("opponent_first"):
@@ -570,18 +570,14 @@ class PuzzlePage(
             self._train.board.last()
             self._train.board.clear_selection()
             return
-        move = chess.Move(from_square, to_square)
+        move = Move(from_square, to_square)
         piece = session.board.piece_at(from_square)
-        if (
-            piece is not None
-            and piece.piece_type == chess.PAWN
-            and chess.square_rank(to_square) in (0, 7)
-        ):
+        if piece is not None and piece.piece_type == PAWN and square_rank(to_square) in (0, 7):
             promotion = self._train.board.promotion_choice(to_square, piece.color)
             if promotion is None:
                 self._train.board.clear_selection()
                 return
-            move = chess.Move(from_square, to_square, promotion=promotion)
+            move = Move(from_square, to_square, promotion=promotion)
         if move not in session.board.legal_moves:
             self._train.board.clear_selection()
             return
@@ -681,7 +677,7 @@ class PuzzlePage(
             if not expected:
                 return
             try:
-                move = chess.Move.from_uci(expected)
+                move = Move.from_uci(expected)
             except ValueError:
                 return
             if session.play(move) == "wrong":

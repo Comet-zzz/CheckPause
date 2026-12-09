@@ -1,7 +1,6 @@
 import math
 from xml.sax.saxutils import escape
 
-import chess
 from PySide6.QtCore import QByteArray, QSize, Qt, Signal
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
@@ -17,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.pieces import WHITE, Move
 from checkpause.data.puzzles import (
     MISTAKES_ID,
     solved_keys,
@@ -46,7 +46,7 @@ def _solution_text(fen, moves, opponent_first=False):
     start = 0
     if opponent_first and move_list:
         try:
-            setup = chess.Move.from_uci(str(move_list[0]))
+            setup = Move.from_uci(str(move_list[0]))
         except ValueError:
             setup = None
         if setup is not None and setup in board.legal_moves:
@@ -55,13 +55,13 @@ def _solution_text(fen, moves, opponent_first=False):
     parts = []
     for uci in move_list[start:]:
         try:
-            move = chess.Move.from_uci(str(uci))
+            move = Move.from_uci(str(uci))
         except ValueError:
             break
         if move not in board.legal_moves:
             break
         san = board.san(move)
-        if board.turn == chess.WHITE:
+        if board.turn == WHITE:
             parts.append(f"{board.fullmove_number}.{san}")
         else:
             parts.append(san)

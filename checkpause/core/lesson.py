@@ -7,9 +7,8 @@ without replaying a game.
 
 from dataclasses import dataclass, field
 
-import chess
-
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.pieces import Move, square_name
 
 INFO = "info"
 MOVE = "move"
@@ -70,11 +69,11 @@ def goal_accepts(step, board, move):
     if step.goal == "exact":
         return move.uci() in step.accept
     if step.goal == "move_to":
-        return chess.square_name(move.to_square) == step.target
+        return square_name(move.to_square) == step.target
     if step.goal == "capture":
         if not board.is_capture(move):
             return False
-        return step.target is None or chess.square_name(move.to_square) == step.target
+        return step.target is None or square_name(move.to_square) == step.target
     if step.goal == "check":
         return board.gives_check(move)
     if step.goal == "escape_check":
@@ -156,7 +155,7 @@ class LessonSession:
         board.push(move)
         moves = [move]
         if step.reply:
-            reply = chess.Move.from_uci(step.reply)
+            reply = Move.from_uci(step.reply)
             if reply not in board.legal_moves:
                 raise ValueError(f"lesson reply is illegal: {step.reply}")
             board.push(reply)

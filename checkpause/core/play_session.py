@@ -5,13 +5,12 @@ list, the result state, and both players' remaining time. The page drives
 it from the GUI (timers, labels, engine workers).
 """
 
-import chess
-
 from checkpause.core.chess_board import Board
+from checkpause.core.pieces import BLACK, WHITE
 
 
 class PlaySession:
-    def __init__(self, human_color=chess.WHITE):
+    def __init__(self, human_color=WHITE):
         self.human_color = human_color
         self.board = Board()
         self.moves = []
@@ -136,8 +135,8 @@ class PlaySession:
             self.clock_last = None
         else:
             self.clock_remaining = {
-                chess.WHITE: float(base),
-                chess.BLACK: float(base),
+                WHITE: float(base),
+                BLACK: float(base),
             }
             self.clock_last = now
 
