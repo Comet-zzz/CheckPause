@@ -14,7 +14,7 @@ pip-wheel-metadata/
 build/
 dist/
 *.manifest
-rust/native/target/
+native/target/
 
 # Test / lint caches
 .pytest_cache/

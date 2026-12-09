@@ -49,13 +49,13 @@ try {
         throw "Visual Studio C++ environment setup was not found: $vcvars"
     }
     $cargoBin = Join-Path $HOME ".cargo\bin"
-    $nativeBuildCommand = "call `"$vcvars`" >nul && set `"PATH=$cargoBin;%PATH%`" && set `"PYO3_PYTHON=$python`" && cargo build --release --locked --manifest-path rust\native\Cargo.toml"
+    $nativeBuildCommand = "call `"$vcvars`" >nul && set `"PATH=$cargoBin;%PATH%`" && set `"PYO3_PYTHON=$python`" && cargo build --release --locked --manifest-path native\Cargo.toml"
     & $env:ComSpec /c $nativeBuildCommand
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to build Rust acceleration module (exit code $LASTEXITCODE)."
     }
     $sitePackages = & $python -c "import sysconfig; print(sysconfig.get_path('platlib'))"
-    $nativeDll = Join-Path $root "rust\native\target\release\_checkpause_native.dll"
+    $nativeDll = Join-Path $root "native\target\release\_checkpause_native.dll"
     if (-not (Test-Path -LiteralPath $nativeDll)) {
         throw "Rust acceleration module was not produced: $nativeDll"
     }

@@ -68,9 +68,7 @@ class _NativeBoard:
 
     def __init__(self, fen=None, chess960=False):
         if _Position is None:
-            raise RuntimeError(
-                "the _checkpause_native extension is required; build rust/native first"
-            )
+            raise RuntimeError("the _checkpause_native extension is required; build native/ first")
         self.chess960 = bool(chess960)
         self._position = _Position(fen or _STARTING_FEN, self.chess960)
 
