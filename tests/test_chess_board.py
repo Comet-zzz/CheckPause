@@ -4,7 +4,7 @@ import unittest
 import chess
 
 from checkpause.core.chess_board import Board as RulesBoard
-from checkpause.core.chess_board import Outcome
+from checkpause.core.chess_board import Outcome, chess960_index_for_fen, chess960_start_fen
 
 FENS = [
     chess.STARTING_FEN,
@@ -108,6 +108,16 @@ class NativeBoardTests(unittest.TestCase):
                         board.is_queenside_castling(move),
                         expected.is_queenside_castling(expected_move),
                     )
+
+    def test_chess960_start_positions_map_back_to_their_setup_number(self):
+        for index in (0, 142, 518, 959):
+            with self.subTest(index=index):
+                self.assertEqual(chess960_index_for_fen(chess960_start_fen(index)), index)
+
+    def test_non_start_positions_have_no_chess960_setup_number(self):
+        after_e4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+        self.assertIsNone(chess960_index_for_fen(after_e4))
+        self.assertIsNone(chess960_index_for_fen("not a fen"))
 
     def test_chess960_castling_round_trip(self):
         fen = "rk5r/8/8/8/8/8/8/RK5R w KQkq - 0 1"

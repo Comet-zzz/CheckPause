@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSlider,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -117,8 +118,6 @@ class PlayPage(QWidget):
         self._btn_resign.setIconSize(QSize(16, 16))
         self._btn_choose_opening.setIcon(action_icon(self._theme, "list"))
         self._btn_choose_opening.setIconSize(QSize(14, 14))
-        self._btn_shuffle_960.setIcon(action_icon(self._theme, "reset"))
-        self._btn_shuffle_960.setIconSize(QSize(14, 14))
         self._update_pause_button()
 
     def _build_panel(self):
@@ -324,21 +323,22 @@ class PlayPage(QWidget):
         row.setContentsMargins(12, 10, 12, 10)
         row.setSpacing(10)
 
-        text = QVBoxLayout()
-        text.setSpacing(2)
-        self._chess960_name = QLabel()
-        self._chess960_name.setObjectName("positionName")
-        self._chess960_name.setWordWrap(True)
+        self._chess960_spin = QSpinBox()
+        self._chess960_spin.setObjectName("variantSetupSpin")
+        self._chess960_spin.setRange(0, CHESS960_COUNT - 1)
+        self._chess960_spin.setFixedSize(78, 32)
+        self._chess960_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._chess960_spin.setKeyboardTracking(False)
+        self._chess960_spin.lineEdit().returnPressed.connect(self._load_960)
         self._chess960_meta = QLabel()
         self._chess960_meta.setObjectName("positionMeta")
-        self._chess960_meta.setWordWrap(True)
-        text.addWidget(self._chess960_name)
-        text.addWidget(self._chess960_meta)
+        self._btn_load_960 = QPushButton()
+        self._btn_load_960.clicked.connect(self._load_960)
 
-        self._btn_shuffle_960 = QPushButton()
-        self._btn_shuffle_960.clicked.connect(self._shuffle_960)
-        row.addLayout(text, 1)
-        row.addWidget(self._btn_shuffle_960, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._chess960_spin, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._chess960_meta, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+        row.addWidget(self._btn_load_960, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(card)
         return block
 
@@ -460,10 +460,7 @@ class PlayPage(QWidget):
     def _rematch(self):
         if not self._session.game_over:
             return
-        if self._variant == "chess960":
-            self._shuffle_960()
-        else:
-            self._prepare_game()
+        self._prepare_game()
         self._start_game()
 
     def _update_panel_state(self):
@@ -580,15 +577,14 @@ class PlayPage(QWidget):
         for file in range(8):
             piece = board.piece_at(square(file, 0))
             back_rank.append(piece.symbol().upper() if piece is not None else "?")
-        self._chess960_name.setText(t("play_960_name", self._language, index=self._chess960_index))
         self._chess960_meta.setText(t("play_960_meta", self._language, layout=" ".join(back_rank)))
+        self._chess960_spin.blockSignals(True)
+        self._chess960_spin.setValue(self._chess960_index)
+        self._chess960_spin.blockSignals(False)
 
-    def _shuffle_960(self):
-        previous = self._chess960_index
-        index = random.randrange(CHESS960_COUNT)
-        if index == previous:
-            index = (index + 1) % CHESS960_COUNT
-        self._chess960_index = index
+    def _load_960(self):
+        self._chess960_spin.interpretText()
+        self._chess960_index = int(self._chess960_spin.value())
         self._update_chess960_card()
         if self._variant == "chess960":
             self._prepare_game()
@@ -1071,7 +1067,7 @@ class PlayPage(QWidget):
         self._start_label.setText(t("play_start_position_label", language))
         self._chess960_label.setText(t("play_960_label", language))
         self._btn_choose_opening.setText(t("play_choose_opening", language))
-        self._btn_shuffle_960.setText(t("play_960_shuffle", language))
+        self._btn_load_960.setText(t("variant_load_setup", language))
         self._btn_start.setText(t("play_start", language))
         self._btn_leave.setText(t("play_leave_game", language))
         self._btn_rematch.setText(t("play_new_game", language))

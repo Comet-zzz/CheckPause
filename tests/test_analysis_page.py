@@ -77,6 +77,22 @@ class ImageRecognitionGateTests(unittest.TestCase):
 
         self.assertEqual(seen, ["paste"])
 
+    def test_primary_action_waits_until_a_game_can_be_reviewed(self):
+        page = AnalysisPage()
+        page.set_can_analyze(False)
+        self.assertFalse(page._btn_analyze.isEnabled())
+
+        page.set_can_analyze(True)
+        self.assertTrue(page._btn_analyze.isEnabled())
+
+    def test_stop_stays_available_without_a_reviewable_game(self):
+        page = AnalysisPage()
+        page.set_can_analyze(False)
+
+        page.set_busy(True)
+
+        self.assertTrue(page._btn_analyze.isEnabled())
+
     def test_primary_action_turns_into_stop_while_busy(self):
         page = AnalysisPage()
         seen = []

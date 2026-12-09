@@ -232,6 +232,21 @@ class NativeMoveParsingTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(self.native().parse_pgn_game(text))
 
+    def test_setup_writes_the_chess960_variant_header(self):
+        from checkpause.core.chess_board import Board as RulesBoard
+        from checkpause.core.chess_board import chess960_start_fen
+        from checkpause.core.pgn import Game
+
+        board = RulesBoard(chess960_start_fen(142), chess960=True)
+        game = Game()
+        game.setup(board)
+        game.add_variation(next(iter(board.legal_moves)))
+
+        self.assertEqual(game.headers.get("Variant"), "Chess960")
+        reparsed = parse_single_game(str(game))
+        self.assertIsNotNone(reparsed)
+        self.assertTrue(reparsed.chess960)
+
     def test_chess960_castling_parses_as_king_to_rook(self):
         fen = "bqnnrkrb/pppppppp/8/8/8/8/PPPPPPPP/BQNNRKRB w KQkq - 0 1"
         text = f'[Variant "Chess960"]\n[SetUp "1"]\n[FEN "{fen}"]\n\n1. O-O *\n'

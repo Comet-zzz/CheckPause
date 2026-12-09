@@ -829,6 +829,98 @@ QTableWidget#moveTable::item {
     border-radius: 8px;
     padding: 1px 9px;
 }
+QToolButton#variantPicker {
+    background-color: $surface_alt;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 5px 28px 5px 10px;
+    font-weight: 600;
+}
+QToolButton#variantPicker:hover {
+    background-color: $hover;
+    border-color: $border_strong;
+}
+QToolButton#variantPicker:pressed {
+    background-color: $pressed;
+}
+QToolButton#variantPicker::menu-indicator {
+    image: url("$icon_chevron_down");
+    width: 12px;
+    height: 12px;
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    right: 8px;
+}
+QPushButton#variantLoadButton {
+    background-color: $accent;
+    color: $accent_text;
+    border: 1px solid $accent;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-weight: 600;
+}
+QPushButton#variantLoadButton:hover {
+    background-color: $accent_hover;
+    border-color: $accent_hover;
+}
+QPushButton#variantLoadButton:pressed {
+    background-color: $accent_pressed;
+    border-color: $accent_pressed;
+}
+QSpinBox#variantSetupSpin {
+    padding: 5px 20px 5px 8px;
+}
+QSpinBox#variantSetupSpin::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 18px;
+    background: transparent;
+    border-left: 1px solid $border;
+    border-top-right-radius: 6px;
+}
+QSpinBox#variantSetupSpin::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 18px;
+    background: transparent;
+    border-left: 1px solid $border;
+    border-bottom-right-radius: 6px;
+}
+QSpinBox#variantSetupSpin::up-button:hover,
+QSpinBox#variantSetupSpin::down-button:hover {
+    background-color: $hover;
+}
+QSpinBox#variantSetupSpin::up-arrow {
+    image: url("$icon_chevron_up");
+    width: 9px;
+    height: 9px;
+}
+QSpinBox#variantSetupSpin::down-arrow {
+    image: url("$icon_chevron_down");
+    width: 9px;
+    height: 9px;
+}
+QMenu#variantMenu {
+    background-color: $menu_bg;
+    border: 1px solid $border;
+    border-radius: 10px;
+    padding: 6px;
+}
+QMenu#variantMenu::item {
+    padding: 0px;
+    margin: 0px;
+}
+#variantOption {
+    background: transparent;
+    border-radius: 6px;
+}
+#variantOption:hover {
+    background-color: $hover;
+}
+#variantOption[selected="true"] {
+    background-color: $accent_soft;
+}
 #boardEditBar QToolButton {
     background-color: $editbar_btn_bg;
     border: 1px solid $editbar_btn_border;
@@ -1565,6 +1657,7 @@ _CHECK_ICONS = {
     DARK: ("assets", "icons", "check_dark.svg"),
 }
 _CHEVRON_PATH = ("assets", "icons", "chevron_down.svg")
+_CHEVRON_UP_PATH = ("assets", "icons", "chevron_up.svg")
 
 
 def _icon_url(parts):
@@ -1575,6 +1668,7 @@ def _stylesheet(theme):
     tokens = dict(_TOKENS[theme])
     tokens["icon_check"] = _icon_url(_CHECK_ICONS[theme])
     tokens["icon_chevron_down"] = _icon_url(_CHEVRON_PATH)
+    tokens["icon_chevron_up"] = _icon_url(_CHEVRON_UP_PATH)
     return _TEMPLATE.substitute(tokens)
 
 

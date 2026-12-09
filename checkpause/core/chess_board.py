@@ -7,6 +7,7 @@ hard dependency; there is no python-chess fallback.
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from _checkpause_native import Position as _Position
 
@@ -257,6 +258,29 @@ def chess960_start_fen(index):
     placement = "/".join((black_rank, "pppppppp", "8", "8", "8", "8", "PPPPPPPP", white_rank))
     raw = f"{placement} w KQkq - 0 1"
     return _NativeBoard(raw, chess960=True).fen()
+
+
+@lru_cache(maxsize=1)
+def _chess960_placements():
+    return tuple(chess960_start_fen(index).split(" ")[0] for index in range(960))
+
+
+def chess960_index_for_fen(fen):
+    """The setup number whose starting position matches ``fen``.
+
+    Only the piece placement is compared, so a game that was castled or has
+    extra FEN fields still maps back to its starting setup. Returns ``None``
+    when the placement is not a setup at all. The standard layout is setup
+    518, so callers use the game's variant flag - not this result - to tell a
+    real Chess960 game from a standard one.
+    """
+    fields = (fen or "").split(" ")
+    if len(fields) != 6 or "/" not in fields[0]:
+        return None
+    try:
+        return _chess960_placements().index(fields[0])
+    except ValueError:
+        return None
 
 
 class EditBoard:

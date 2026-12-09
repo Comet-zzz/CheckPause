@@ -139,6 +139,11 @@ class Game(GameNode):
         self.headers["SetUp"] = "1"
         self.headers["FEN"] = fen
         self.chess960 = bool(getattr(board, "chess960", False))
+        if self.chess960:
+            # The FEN castling field can still read KQkq for a Chess960 setup,
+            # so the header is what keeps a reparse from treating it as
+            # standard chess (king-on-e-file castling).
+            self.headers["Variant"] = "Chess960"
 
 
 def scan_pgn_games(text):

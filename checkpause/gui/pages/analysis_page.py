@@ -39,6 +39,7 @@ class AnalysisPage(QWidget):
         self._review_side = "all"
         self._review_visible = True
         self._busy = False
+        self._can_analyze = True
 
         self._move_list = MoveListWidget()
         self._move_list.ply_selected.connect(self.ply_selected.emit)
@@ -272,6 +273,18 @@ class AnalysisPage(QWidget):
         widgets = (self._accuracy_label, self._classification_label)
         self._summary_card.setVisible(any(not widget.isHidden() for widget in widgets))
 
+    def set_can_analyze(self, enabled):
+        """Enable the primary action only when there is a game to review.
+
+        A fresh Chess960 position has no moves yet, and the full review needs
+        a move list; the live evaluation on the right keeps working either way.
+        """
+        enabled = bool(enabled)
+        if enabled == self._can_analyze:
+            return
+        self._can_analyze = enabled
+        self._sync_primary_action()
+
     def set_busy(self, busy):
         self._busy = busy
         self._btn_open.setEnabled(not busy)
@@ -301,6 +314,7 @@ class AnalysisPage(QWidget):
         else:
             key = "btn_analyze"
         self._btn_analyze.setText(t(key, self._language))
+        self._btn_analyze.setEnabled(self._busy or self._can_analyze)
         self._btn_analyze.setObjectName("dangerButton" if self._busy else "primaryButton")
         if self._busy:
             icon = action_icon(self._theme, "stop", color=danger_color(self._theme))

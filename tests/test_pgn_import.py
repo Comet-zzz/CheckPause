@@ -33,6 +33,8 @@ class PgnImportTests(unittest.TestCase):
             _tree_review_visible=True,
             _messages=[],
             _user_side="",
+            _current_chess960_index=None,
+            _sync_variant_bar=lambda variant, index=None: None,
             profile=None,
             analysis_page=AnalysisPage(),
             board=BoardWidget(),
@@ -74,6 +76,22 @@ class PgnImportTests(unittest.TestCase):
             loaded = self.load(f"{GAME_ONE}\n\n{GAME_TWO}\n")
 
         self.assertFalse(loaded)
+
+    def test_a_chess960_game_loads_its_setup_number(self):
+        from checkpause.core.chess_board import Board, chess960_start_fen
+        from checkpause.core.pgn import game_from_moves
+
+        fen = chess960_start_fen(142)
+        move = next(iter(Board(fen, chess960=True).legal_moves))
+        text = str(game_from_moves(fen, [move], chess960=True))
+        seen = []
+        self.window._sync_variant_bar = lambda variant, index=None: seen.append((variant, index))
+
+        loaded = self.load(text)
+
+        self.assertTrue(loaded)
+        self.assertEqual(seen, [("chess960", 142)])
+        self.assertEqual(self.window._current_chess960_index, 142)
 
     def test_invalidating_analysis_clears_the_old_context(self):
         self.window._current_game = object()

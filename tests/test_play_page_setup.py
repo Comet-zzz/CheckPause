@@ -85,14 +85,24 @@ class PlaySetupTests(unittest.TestCase):
         )
         self.assertFalse(self.page._btn_start.isHidden())
 
-    def test_chess960_shuffle_draws_a_new_setup(self):
+    def test_typing_a_number_waits_for_the_load_button(self):
         self.page._on_variant_clicked("chess960")
         before = self.page._chess960_index
-        self.page._shuffle_960()
-        self.assertNotEqual(before, self.page._chess960_index)
+        target = (before + 1) % 960
+        self.page._chess960_spin.setValue(target)
+
+        self.assertEqual(self.page._chess960_index, before)
         self.assertEqual(
             self.page._session.start_fen,
-            chess.Board.from_chess960_pos(self.page._chess960_index).fen(),
+            chess.Board.from_chess960_pos(before).fen(),
+        )
+
+        self.page._btn_load_960.click()
+
+        self.assertEqual(self.page._chess960_index, target)
+        self.assertEqual(
+            self.page._session.start_fen,
+            chess.Board.from_chess960_pos(target).fen(),
         )
 
     def test_switching_back_to_standard_restores_the_board(self):

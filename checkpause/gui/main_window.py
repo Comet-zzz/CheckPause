@@ -1,3 +1,4 @@
+import random
 import subprocess
 import sys
 
@@ -8,6 +9,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
     QMessageBox,
+    QPushButton,
+    QSpinBox,
     QStackedWidget,
     QTabBar,
     QTabWidget,
@@ -32,6 +35,7 @@ from checkpause.config import (
     USER_PROMPT_TEMPLATE,
 )
 from checkpause.core import collect
+from checkpause.core.chess_board import chess960_index_for_fen, chess960_start_fen
 from checkpause.core.engine import compact_analysis, player_side
 from checkpause.core.pgn import (
     parse_pgn_game,
@@ -90,6 +94,7 @@ from checkpause.gui.theme import LIGHT, apply_theme
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.eval_bar import EvalBar
 from checkpause.gui.widgets.module_rail import ModuleRail
+from checkpause.gui.widgets.variant_picker import VariantPicker
 from checkpause.gui.workers import (
     AccountWorker,
     AnalysisWorker,
@@ -173,6 +178,7 @@ class MainWindow(QMainWindow):
         self._analysis_mainline_uci = ()
         self._tree_review_visible = True
         self._user_side = ""
+        self._current_chess960_index = None
         api_config = get_api_config()
         self._ai_mode = api_config["mode"]
         self._server_url = api_config["server_url"]
@@ -360,6 +366,36 @@ class MainWindow(QMainWindow):
         self._eval_bar.set_colors(*self.board.eval_colors())
         self.board.eval_ratio_changed.connect(self._eval_bar.set_ratio)
 
+        self.variant_picker = VariantPicker()
+        self.variant_picker.setFixedHeight(32)
+        self.variant_picker.retranslate(self._language)
+        self.variant_picker.set_theme(self._theme)
+        self.variant_picker.set_variant("standard")
+        self.variant_picker.variant_selected.connect(self._on_variant_selected)
+
+        self._setup_spin = QSpinBox()
+        self._setup_spin.setObjectName("variantSetupSpin")
+        self._setup_spin.setRange(0, 959)
+        self._setup_spin.setFixedSize(78, 32)
+        self._setup_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._setup_spin.lineEdit().returnPressed.connect(self._load_chess960_setup)
+        self._btn_load_setup = QPushButton()
+        self._btn_load_setup.setObjectName("variantLoadButton")
+        self._btn_load_setup.setFixedHeight(32)
+        self._btn_load_setup.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_load_setup.clicked.connect(self._load_chess960_setup)
+
+        variant_bar = QWidget()
+        variant_row = QHBoxLayout(variant_bar)
+        variant_row.setContentsMargins(0, 0, 0, 0)
+        variant_row.setSpacing(8)
+        variant_row.addWidget(self.variant_picker)
+        variant_row.addStretch(1)
+        variant_row.addWidget(self._setup_spin)
+        variant_row.addWidget(self._btn_load_setup)
+        self._setup_spin.setVisible(False)
+        self._btn_load_setup.setVisible(False)
+
         bar_host = QWidget()
         bar_layout = QVBoxLayout(bar_host)
         bar_layout.setContentsMargins(6, 6, 0, 0)
@@ -370,6 +406,7 @@ class MainWindow(QMainWindow):
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(10, 10, 10, 10)
         content_layout.setSpacing(8)
+        content_layout.addWidget(variant_bar)
         content_layout.addWidget(self.board.eval_controls())
         content_layout.addWidget(self.tabs, 1)
 
@@ -500,6 +537,13 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(1, t("tab_chat", self._language))
         self.tabs.setTabText(2, t("tab_stats", self._language))
 
+        self.variant_picker.retranslate(self._language)
+        self._btn_load_setup.setText(t("variant_load_setup", self._language))
+        self._sync_variant_bar(
+            "chess960" if self.board.chess960 else "standard",
+            self._current_chess960_index,
+        )
+
         self._welcome.retranslate(self._language)
         self._rail.retranslate(self._language)
         self.board.retranslate(self._language)
@@ -530,6 +574,52 @@ class MainWindow(QMainWindow):
             self.analysis_page.set_status(t("empty_pgn_error", self._language))
             return
         self._start_analysis(self._current_pgn)
+
+    def _on_variant_selected(self, variant):
+        if variant == "chess960":
+            self._enter_chess960()
+        else:
+            self._enter_standard()
+
+    def _enter_standard(self):
+        self._load_variant_board("standard")
+
+    def _enter_chess960(self, index=None):
+        if index is None:
+            index = random.randrange(960)
+        self._load_variant_board("chess960", index)
+
+    def _load_chess960_setup(self):
+        self._enter_chess960(int(self._setup_spin.value()))
+
+    def _load_variant_board(self, variant, index=None):
+        """Start a fresh board for the chosen rules, discarding the old game."""
+        if self._analysis_worker is not None and self._analysis_worker.isRunning():
+            self._stop_analysis()
+            self.analysis_page.set_busy(False)
+            self.board.set_interactive(True, None)
+            self.board.set_edit_enabled(True)
+        self._invalidate_analysis(clear_chat=True)
+        is_960 = variant == "chess960"
+        self._current_chess960_index = index if is_960 else None
+        self.board.set_chess960(is_960)
+        self.board.set_start_fen(chess960_start_fen(index) if is_960 else None)
+        self._current_pgn = ""
+        self._current_game = None
+        self._user_side = ""
+        self.analysis_page.show_empty()
+        self.analysis_page.set_status("")
+        self.analysis_page.set_can_analyze(False)
+        self._sync_variant_bar(variant, self._current_chess960_index)
+        self._request_live_eval(self.board.current_fen())
+
+    def _sync_variant_bar(self, variant, index=None):
+        self.variant_picker.set_variant(variant)
+        is_960 = variant == "chess960"
+        self._setup_spin.setVisible(is_960)
+        self._btn_load_setup.setVisible(is_960)
+        if is_960 and index is not None:
+            self._setup_spin.setValue(int(index))
 
     def _start_analysis(self, pgn):
         if self._analysis_worker and self._analysis_worker.isRunning():
@@ -653,9 +743,12 @@ class MainWindow(QMainWindow):
         self.board.clear()
         self._current_pgn = ""
         self._user_side = ""
+        self._current_chess960_index = None
         self._invalidate_analysis(clear_chat=True)
         self.analysis_page.show_empty()
         self.analysis_page.set_status("")
+        self.analysis_page.set_can_analyze(False)
+        self._sync_variant_bar("standard")
 
     def _invalidate_analysis(self, clear_chat=True):
         self._clear_analysis_results()
@@ -677,6 +770,11 @@ class MainWindow(QMainWindow):
     def _refresh_analysis_line(self, status=None, show_moves=True):
         self._current_game = self.board.line_game()
         self._current_pgn = str(self._current_game)
+        try:
+            has_moves = any(self._current_game.mainline_moves())
+        except (ValueError, OSError):
+            has_moves = False
+        self.analysis_page.set_can_analyze(has_moves)
         if show_moves:
             if self.board.variation_root() is not None:
                 self._show_board_tree()
@@ -786,6 +884,13 @@ class MainWindow(QMainWindow):
         self._user_side = player_side(
             game_text, (self.profile or {}).get("username", ""), game=game
         )
+        if self.board.chess960:
+            self._current_chess960_index = chess960_index_for_fen(game.board().fen())
+            self._sync_variant_bar("chess960", self._current_chess960_index)
+        else:
+            self._current_chess960_index = None
+            self._sync_variant_bar("standard")
+        self.analysis_page.set_can_analyze(True)
         self._show_board_tree()
         self.analysis_page.set_status("")
         self.tabs.setCurrentWidget(self.analysis_page)
@@ -1028,6 +1133,7 @@ class MainWindow(QMainWindow):
         self._rail.set_theme(self._theme)
         self.chat_page.set_theme(self._theme)
         self.board.set_theme(self._theme)
+        self.variant_picker.set_theme(self._theme)
         if hasattr(self, "_eval_bar"):
             self._eval_bar.set_colors(*self.board.eval_colors())
         self.analysis_page.set_theme(self._theme)
