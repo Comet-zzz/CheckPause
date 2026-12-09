@@ -1,25 +1,19 @@
 """PGN scanning, parsing and export.
 
 Games are parsed by the Rust extension into a small internal move tree
-(:class:`GameNode`) so the app no longer needs python-chess to read or write a
-game. python-chess is kept only as a fallback/oracle while the migration is in
-progress.
+(:class:`GameNode`), so reading, displaying and writing a game needs no
+python-chess.
 """
 
-import io
+import re
 from dataclasses import dataclass
 
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pieces import BLACK, STARTING_FEN, WHITE, Move
 
 try:
-    import chess.pgn as _chess_pgn
-except ImportError:  # pragma: no cover - only used during the migration
-    _chess_pgn = None
-
-try:
     import _checkpause_native
-except ImportError:
+except ImportError:  # pragma: no cover - the extension is a hard dependency
     _checkpause_native = None
 
 DEFAULT_HEADERS = (
@@ -152,59 +146,50 @@ class Game(GameNode):
 
 def scan_pgn_games(text):
     source = text or ""
-    if _checkpause_native is not None:
-        try:
-            native = _checkpause_native.scan_pgn_games(source)
-        except UnicodeError:
-            native = None
-        if native is not None:
-            games, stop = native
-            result = [
-                PgnGame(offset=start, end=end, headers=dict(headers))
-                for start, end, headers in games
-            ]
-            if stop < len(source):
-                result.extend(
-                    PgnGame(
-                        offset=stop + game.offset,
-                        end=stop + game.end,
-                        headers=game.headers,
-                    )
-                    for game in _scan_pgn_games_python(source[stop:])
-                )
-            return result
-    return _scan_pgn_games_python(source)
+    if _checkpause_native is None:
+        return _scan_headerless(source)
+    try:
+        native = _checkpause_native.scan_pgn_games(source)
+    except UnicodeError:
+        return _scan_headerless(source)
+    if native is None:
+        return _scan_headerless(source)
+    games, stop = native
+    if not games:
+        return _scan_headerless(source)
+    result = [
+        PgnGame(offset=start, end=end, headers=dict(headers)) for start, end, headers in games
+    ]
+    if stop < len(source):
+        result.extend(_scan_headerless(source[stop:], stop))
+    return result
 
 
-def _scan_pgn_games_python(text):
-    """Return every game in ``text`` without parsing all of their moves.
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
 
-    Header scanning is much cheaper than parsing complete games, which keeps a
-    large collection usable in a picker. Headerless games are checked for at
-    least one move so trailing text does not become a phantom entry.
+
+def _scan_headerless(text, base=0):
+    """Split headerless movetext into blank-line separated games.
+
+    The native scanner deliberately leaves headerless movetext to Python; here
+    each chunk is parsed with the native move parser, which both decides whether
+    it is a real game and rejects trailing notes, so a document never grows a
+    phantom entry.
     """
     games = []
-    handle = io.StringIO(text)
-    while True:
-        offset = handle.tell()
-        try:
-            headers = _chess_pgn.read_headers(handle)
-        except (ValueError, OSError):
+    start = 0
+    length = len(text)
+    while start < length:
+        match = _BLANK_LINE.search(text, start)
+        end = match.start() if match else length
+        chunk = text[start:end]
+        if chunk.strip():
+            game = parse_pgn_game(chunk)
+            if game is not None and _has_moves(game):
+                games.append(PgnGame(offset=base + start, end=base + end, headers={}))
+        if match is None:
             break
-        if headers is None:
-            break
-        end = handle.tell()
-        if not headers:
-            handle.seek(offset)
-            try:
-                game = _chess_pgn.read_game(handle)
-            except (ValueError, OSError):
-                break
-            if game is None or not _has_moves(game):
-                continue
-            headers = game.headers
-            end = handle.tell()
-        games.append(PgnGame(offset=offset, end=end, headers=dict(headers)))
+        start = match.end()
     return games
 
 
@@ -215,16 +200,25 @@ def pgn_game_text(text, game):
 
 def parse_pgn_game(text):
     """Parse one PGN game, returning ``None`` when the text is unreadable."""
-    source = text or ""
     parse_native = getattr(_checkpause_native, "parse_pgn_game", None)
-    if parse_native is not None:
-        try:
-            native = parse_native(source)
-        except UnicodeError:
-            native = None
-        if native is not None:
-            return _game_from_native(native)
-    return _game_from_python(source)
+    if parse_native is None:
+        return None
+    try:
+        native = parse_native(text or "")
+    except UnicodeError:
+        return None
+    if native is None:
+        return None
+    return _game_from_native(native)
+
+
+def _is_chess960_fen(fen):
+    if not fen:
+        return False
+    fields = fen.split()
+    if len(fields) < 3:
+        return False
+    return any(character.isalpha() and character not in "KQkq" for character in fields[2])
 
 
 def _game_from_native(payload):
@@ -237,7 +231,9 @@ def _game_from_native(payload):
             game._start_fen = value.strip()
     if root_comment:
         game.comment = root_comment
-    game.chess960 = False
+    game.chess960 = game.headers.get("Variant", "").strip().lower() == "chess960" or (
+        _is_chess960_fen(game.headers.get("FEN"))
+    )
     nodes = []
     for parent, from_square, to_square, promotion, starting, comment, nags in plies:
         parent_node = game if parent is None else nodes[parent]
@@ -252,47 +248,6 @@ def _game_from_native(payload):
     if result is not None and game.headers.get("Result", "*") == "*":
         game.headers["Result"] = result
     return game
-
-
-def _game_from_python(source):
-    if _chess_pgn is None:
-        return None
-    try:
-        game = _chess_pgn.read_game(io.StringIO(source))
-    except (ValueError, OSError):
-        return None
-    if game is None:
-        return None
-    return _game_from_chess(game)
-
-
-def _game_from_chess(game):
-    """Convert a python-chess game into the internal tree (fallback only)."""
-    root = Game()
-    root.headers.update(dict(game.headers))
-    root.comment = game.comment
-    if game.headers.get("SetUp") == "1" and game.headers.get("FEN"):
-        root._start_fen = game.headers["FEN"]
-    try:
-        root.chess960 = bool(game.board().chess960)
-    except ValueError:
-        root.chess960 = False
-
-    def copy(source, target):
-        for child in source.variations:
-            move = child.move
-            internal = Move(move.from_square, move.to_square, move.promotion)
-            added = target.add_variation(
-                internal,
-                comment=child.comment,
-                starting_comment=child.starting_comment,
-                nags=child.nags,
-            )
-            copy(child, added)
-
-    copy(game, root)
-    root.errors = list(getattr(game, "errors", []))
-    return root
 
 
 def parse_single_game(text):
@@ -314,6 +269,8 @@ def game_from_moves(start_fen, moves, chess960=False):
     """Build a single-line game from a start FEN and a move list."""
     game = Game()
     game.chess960 = bool(chess960)
+    if game.chess960:
+        game.headers["Variant"] = "Chess960"
     if start_fen and start_fen != STARTING_FEN:
         game.headers["SetUp"] = "1"
         game.headers["FEN"] = start_fen

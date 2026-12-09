@@ -298,6 +298,10 @@ class UciEngine:
                     self._process.wait(timeout=2)
                 except subprocess.TimeoutExpired:
                     self._process.kill()
+                for stream in (self._process.stdin, self._process.stdout):
+                    if stream is not None:
+                        with contextlib.suppress(Exception):
+                            stream.close()
             self._process = _ClosedProcess()
 
 

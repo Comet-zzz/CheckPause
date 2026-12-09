@@ -1,4 +1,4 @@
-use cozy_chess::{Board, Color, File, Move, Piece, Rank, Square};
+use cozy_chess::{Board, File, Move, Piece, Rank, Square};
 
 use crate::{is_py_space, parse_header, HeaderPairs};
 
@@ -299,6 +299,7 @@ fn parse_movetext(
     start: usize,
     board: Board,
     header_result: &str,
+    chess960: bool,
 ) -> Option<(Vec<Ply>, String, Option<String>)> {
     struct Level {
         depth: usize,
@@ -478,7 +479,11 @@ fn parse_movetext(
                 }
                 let level = stack.last()?;
                 let mv = resolve_san(&level.board, word)?;
-                let exposed = python_move(&level.board, mv);
+                let exposed = if chess960 {
+                    mv
+                } else {
+                    python_move(&level.board, mv)
+                };
                 let parent = level.node;
                 let next_depth = level.depth + 1;
                 let index = plies.len();
@@ -566,51 +571,43 @@ pub(crate) fn parse_pgn(text: &str) -> Option<ParsedGame> {
 
     let mut header_result = "*".to_owned();
     let mut fen = None;
+    let mut chess960 = false;
     for (key, value) in &headers {
         if key == "Result" {
             header_result = value.clone();
         }
-        if key == "Variant" && !value.trim().eq_ignore_ascii_case("standard") {
-            return None;
+        if key == "Variant" {
+            let variant = value.trim();
+            if variant.eq_ignore_ascii_case("chess960") {
+                chess960 = true;
+            } else if !variant.eq_ignore_ascii_case("standard") {
+                return None;
+            }
         }
         if key == "FEN" {
             fen = Some(value.trim().to_owned());
         }
     }
 
-    let board = match fen {
+    let board = match &fen {
         Some(fen) => {
             let fields: Vec<&str> = fen.split_whitespace().collect();
-            if fields.len() < 4
-                || !fields[2]
-                    .chars()
-                    .all(|character| matches!(character, 'K' | 'Q' | 'k' | 'q' | '-'))
-            {
+            if fields.len() < 4 {
                 return None;
             }
-            let board = Board::from_fen(&fen, false).ok()?;
-            for right in fields[2].chars() {
-                let (king, rook, color) = match right {
-                    'K' => (Square::E1, Square::H1, Color::White),
-                    'Q' => (Square::E1, Square::A1, Color::White),
-                    'k' => (Square::E8, Square::H8, Color::Black),
-                    'q' => (Square::E8, Square::A8, Color::Black),
-                    _ => continue,
-                };
-                if board.piece_on(king) != Some(Piece::King)
-                    || board.color_on(king) != Some(color)
-                    || board.piece_on(rook) != Some(Piece::Rook)
-                    || board.color_on(rook) != Some(color)
-                {
-                    return None;
-                }
+            if fields[2].chars().any(|character| {
+                character.is_ascii_alphabetic() && !matches!(character, 'K' | 'Q' | 'k' | 'q')
+            }) {
+                chess960 = true;
             }
+            let (board, _, _) = crate::position::parse_fen(Some(fen)).ok()?;
             board
         }
         None => Board::startpos(),
     };
 
-    let (plies, root_comment, result) = parse_movetext(text, movetext_start, board, &header_result)?;
+    let (plies, root_comment, result) =
+        parse_movetext(text, movetext_start, board, &header_result, chess960)?;
     Some((headers, root_comment, plies, result))
 }
 
@@ -697,11 +694,18 @@ mod tests {
         assert!(parse_pgn(
             "[FEN \"r3k2r/8/8/8/8/8/8/R3K2R w HAha - 0 1\"]\n\n1. O-O"
         )
-        .is_none());
+        .is_some());
         assert!(parse_pgn(
             "[FEN \"4k3/8/8/8/8/8/8/4K2R w K - 0 1\"]\n\n1. O-O"
         )
         .is_some());
+    }
+
+    #[test]
+    fn chess960_castling_is_king_to_rook() {
+        let text = "[Variant \"Chess960\"]\n[FEN \"bqnnrkrb/pppppppp/8/8/8/8/PPPPPPPP/BQNNRKRB w KQkq - 0 1\"]\n\n1. O-O";
+        let moves = plies(text);
+        assert_eq!((moves[0].1, moves[0].2), (5, 6));
     }
 
     #[test]

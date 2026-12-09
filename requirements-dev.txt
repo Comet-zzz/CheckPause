@@ -2,3 +2,5 @@
 # ruff 版本与 .pre-commit-config.yaml 的 ruff-pre-commit rev 保持一致
 ruff==0.4.0
 pre-commit
+# 仅测试对拍与生成素材的脚本使用；运行时已改用 Rust 解析，不打包进安装包
+python-chess>=1.11
