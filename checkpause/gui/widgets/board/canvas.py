@@ -17,6 +17,7 @@ from checkpause.core.engine import eval_ratio
 from checkpause.core.pieces import Move, square, square_file, square_rank
 from checkpause.gui.widgets.board.constants import (
     CHECK_RGBA,
+    DRAG_GHOST_OPACITY,
     DRAG_LIFT,
     DRAG_THRESHOLD,
     HOVER_RGBA,
@@ -423,6 +424,15 @@ class _BoardCanvas(QWidget):
                 if sq in owner._lesson_marks:
                     self._draw_lesson_mark(painter, rect, square)
 
+        if self._dragging and owner._selected is not None:
+            ghost = board.piece_at(owner._selected)
+            if ghost is not None:
+                ghost_center = self._center_of(owner._selected, x0, y0, square)
+                painter.save()
+                painter.setOpacity(DRAG_GHOST_OPACITY)
+                self._draw_piece_at(painter, ghost, ghost_center, square)
+                painter.restore()
+
         if animation is not None:
             self._draw_animation(painter, x0, y0, square, animation)
         if self._dragging and owner._selected is not None:
@@ -576,10 +586,7 @@ class _BoardCanvas(QWidget):
         piece = self._owner._board.piece_at(square)
         if piece is None:
             return
-        painter.save()
-        painter.setOpacity(0.92)
         self._draw_piece_at(painter, piece, self._drag_pos, cell, DRAG_LIFT)
-        painter.restore()
 
     def _draw_drag_return(self, painter, x0, y0, cell, drag_return):
         elapsed = time.monotonic() - drag_return["start"]
