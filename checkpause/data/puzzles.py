@@ -1,20 +1,115 @@
 import csv
 import json
+import math
 import os
+import re
 import uuid
 from datetime import UTC, datetime
 
 import _checkpause_native
 
 from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
+from checkpause.data.jsonio import (
+    append_jsonl,
+    read_json,
+    read_jsonl,
+    write_json_atomic,
+    write_jsonl_atomic,
+)
 from checkpause.data.paths import DATA_DIR
 from checkpause.resources import resource_path
+
+_I64_MIN = -(2**63)
+_I64_MAX = 2**63 - 1
+_INT_STRING = re.compile(r"[+-]?[0-9](?:_?[0-9])*")
 
 
 def _native():
     if _checkpause_native is None:
         raise RuntimeError("the _checkpause_native extension is required; build native/ first")
     return _checkpause_native
+
+
+def _py_truthy(value):
+    if value is None:
+        return False
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int | float):
+        return value != 0
+    if isinstance(value, str | list | dict):
+        return bool(value)
+    return True
+
+
+def _py_str(value):
+    if value is None:
+        return "None"
+    if isinstance(value, bool):
+        return "True" if value else "False"
+    if isinstance(value, str):
+        return value
+    if isinstance(value, int | float):
+        return str(value)
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _py_int(value):
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value if _I64_MIN <= value <= _I64_MAX else None
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None
+        truncated = int(value)
+        return truncated if _I64_MIN <= truncated <= _I64_MAX else None
+    if isinstance(value, str):
+        text = value.strip()
+        if not _INT_STRING.fullmatch(text):
+            return None
+        parsed = int(text)
+        return parsed if _I64_MIN <= parsed <= _I64_MAX else None
+    return None
+
+
+def _stored_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if _I64_MIN <= value <= _I64_MAX else None
+    if isinstance(value, str):
+        return _py_int(value)
+    return None
+
+
+def _str_or_empty(value):
+    return _py_str(value).strip() if _py_truthy(value) else ""
+
+
+def _list_of_strings(value):
+    return [_py_str(item) for item in value] if isinstance(value, list) else []
+
+
+def _parse_timestamp(value):
+    if value is None:
+        return None
+    text = value if isinstance(value, str) else _py_str(value)
+    text = text.strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed
+
+
+def _entry_key(entry):
+    key = _str_or_empty(entry.get("key"))
+    return key or _str_or_empty(entry.get("puzzle_id"))
 
 
 PUZZLE_DIR = os.path.join(DATA_DIR, "puzzles")
@@ -51,12 +146,23 @@ def _index_path(base_dir):
 
 def load_index(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    return json.loads(_native().load_index(_index_path(base)))
+    entries = read_json(_index_path(base), [])
+    return entries if isinstance(entries, list) else []
 
 
 def save_index(entries, base_dir=None):
     base = base_dir or puzzle_dir()
-    _native().save_index(_index_path(base), json.dumps(entries, ensure_ascii=False))
+    write_json_atomic(_index_path(base), entries)
+
+
+def _remove_index_entry(collection_id, base_dir):
+    entries = load_index(base_dir)
+    for index, meta in enumerate(entries):
+        if isinstance(meta, dict) and meta.get("id") == collection_id:
+            removed = entries.pop(index)
+            save_index(entries, base_dir)
+            return removed
+    return None
 
 
 def _progress_path(base_dir):
@@ -65,29 +171,75 @@ def _progress_path(base_dir):
 
 def load_progress(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    return json.loads(_native().load_progress(_progress_path(base)))
+    progress = read_json(_progress_path(base), {})
+    return progress if isinstance(progress, dict) else {}
 
 
 def save_progress(progress, base_dir=None):
     base = base_dir or puzzle_dir()
-    _native().save_progress(_progress_path(base), json.dumps(progress, ensure_ascii=False))
+    write_json_atomic(_progress_path(base), progress)
 
 
 def solved_indices(collection_id, base_dir=None):
-    base = base_dir or PUZZLE_DIR
-    return set(json.loads(_native().solved_indices(_progress_path(base), collection_id)))
+    progress = load_progress(base_dir)
+    result = set()
+    raw = progress.get(collection_id)
+    if isinstance(raw, list):
+        for value in raw:
+            index = _py_int(value)
+            if index is not None:
+                result.add(index)
+    return result
 
 
 def mark_solved(collection_id, index, base_dir=None):
     if not collection_id:
         return
     base = base_dir or puzzle_dir()
-    _native().mark_solved(_progress_path(base), collection_id, int(index))
+    progress = load_progress(base)
+    values = set()
+    raw = progress.get(collection_id)
+    if isinstance(raw, list):
+        for value in raw:
+            parsed = _py_int(value)
+            if parsed is not None:
+                values.add(parsed)
+    values.add(int(index))
+    progress[collection_id] = sorted(values)
+    save_progress(progress, base)
 
 
 def clear_progress(collection_id, base_dir=None):
     base = base_dir or PUZZLE_DIR
-    return _native().clear_progress(_progress_path(base), collection_id)
+    progress = load_progress(base)
+    if collection_id not in progress:
+        return False
+    del progress[collection_id]
+    save_progress(progress, base)
+    return True
+
+
+def _collection_key_at(path, index):
+    if index < 0:
+        return None
+    try:
+        with open(path, "rb") as handle:
+            position = 0
+            for raw_line in handle:
+                line = raw_line[:-1] if raw_line.endswith(b"\n") else raw_line
+                line = line[:-1] if line.endswith(b"\r") else line
+                if not line.strip():
+                    continue
+                if position == index:
+                    try:
+                        value = json.loads(line.decode("utf-8"))
+                    except (UnicodeDecodeError, ValueError):
+                        return None
+                    return puzzle_key(value) if isinstance(value, dict) else None
+                position += 1
+    except OSError:
+        return None
+    return None
 
 
 def solved_keys(collection, base_dir=None):
@@ -103,17 +255,56 @@ def solved_keys(collection, base_dir=None):
     if not collection_id:
         return set()
     base = base_dir or PUZZLE_DIR
-    collection_file = getattr(collection, "file", "") or ""
-    payload = _native().solved_keys(_progress_path(base), collection_id, collection_file)
-    return set(json.loads(payload))
+    progress = load_progress(base)
+    raw = progress.get(collection_id)
+    if not isinstance(raw, list):
+        return set()
+
+    keys = set()
+    legacy = []
+    for value in raw:
+        if isinstance(value, str):
+            if value:
+                keys.add(value)
+        else:
+            index = _py_int(value)
+            if index is not None:
+                legacy.append(index)
+
+    if legacy:
+        collection_file = getattr(collection, "file", "") or ""
+        unresolved = []
+        for index in legacy:
+            key = _collection_key_at(collection_file, index)
+            if key:
+                keys.add(key)
+            else:
+                unresolved.append(index)
+        progress[collection_id] = sorted(keys) + unresolved
+        save_progress(progress, base)
+    return keys
 
 
 def mark_solved_key(collection_id, key, base_dir=None):
     """Remember one solved puzzle by its stable key."""
-    if not collection_id:
+    key = str(key or "").strip()
+    if not collection_id or not key:
         return
     base = base_dir or puzzle_dir()
-    _native().mark_solved_key(_progress_path(base), collection_id, str(key or ""))
+    progress = load_progress(base)
+    values = set()
+    legacy = []
+    raw = progress.get(collection_id)
+    if isinstance(raw, list):
+        for value in raw:
+            if isinstance(value, str):
+                if value:
+                    values.add(value)
+            else:
+                legacy.append(value)
+    values.add(key)
+    progress[collection_id] = sorted(values) + legacy
+    save_progress(progress, base)
 
 
 def attempts_path(base_dir=None):
@@ -127,8 +318,17 @@ def load_attempts(base_dir=None, since=None):
     Bad lines are skipped rather than dropping the whole history: one corrupt
     append should never erase the rest of a user's progress.
     """
-    since_text = since.isoformat() if since is not None else None
-    return json.loads(_native().load_attempts(attempts_path(base_dir), since_text))
+    entries = [entry for entry in read_jsonl(attempts_path(base_dir)) if isinstance(entry, dict)]
+    if since is None:
+        return entries
+    if since.tzinfo is None:
+        since = since.replace(tzinfo=UTC)
+    result = []
+    for entry in entries:
+        created = _parse_timestamp(entry.get("created_at"))
+        if created is not None and created >= since:
+            result.append(entry)
+    return result
 
 
 def record_attempt(
@@ -143,25 +343,35 @@ def record_attempt(
     """Append one practice attempt. A session is one row, not one wrong move."""
     if not isinstance(puzzle, dict):
         return None
+    key = puzzle_key(puzzle)
+    if not key:
+        return None
     try:
         duration = max(0, int(duration_ms))
     except (TypeError, ValueError):
         duration = 0
-    payload = _native().record_attempt(
-        attempts_path(base_dir or puzzle_dir()),
-        json.dumps(puzzle, ensure_ascii=False),
-        "solved" if result == "solved" else "failed",
-        str(source_id or ""),
-        duration,
-        bool(hinted),
-        bool(rated),
-        datetime.now(UTC).isoformat(timespec="seconds"),
-    )
-    return json.loads(payload) if payload is not None else None
+    entry = {
+        "key": key,
+        "puzzle_id": _str_or_empty(puzzle.get("id")),
+        "fen": _str_or_empty(puzzle.get("fen")),
+        "moves": _list_of_strings(puzzle.get("moves")),
+        "rating": _py_int(puzzle.get("rating")),
+        "themes": _list_of_strings(puzzle.get("themes")),
+        "opponent_first": _py_truthy(puzzle.get("opponent_first")),
+        "source_id": str(source_id or ""),
+        "result": "solved" if result == "solved" else "failed",
+        "hinted": bool(hinted),
+        "rated": bool(rated),
+        "duration_ms": duration,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    append_jsonl(attempts_path(base_dir or puzzle_dir()), entry)
+    return entry
 
 
 def clear_attempts(base_dir=None):
-    return _native().clear_attempts(attempts_path(base_dir))
+    _remove_quietly(attempts_path(base_dir))
+    return True
 
 
 # --- online outbox ---------------------------------------------------------
@@ -182,33 +392,86 @@ def _now_text():
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _outbox_entry(value, now):
+    if not isinstance(value, dict):
+        return None
+    puzzle_id = _str_or_empty(value.get("puzzle_id"))
+    result = value.get("result")
+    if result not in ("solved", "failed"):
+        return None
+    client_attempt_id = _str_or_empty(value.get("client_attempt_id"))
+    if not puzzle_id or not client_attempt_id:
+        return None
+    duration = _py_int(value.get("duration_ms"))
+    return {
+        "puzzle_id": puzzle_id,
+        "result": result,
+        "duration_ms": max(0, duration) if duration is not None else 0,
+        "hinted": _py_truthy(value.get("hinted")),
+        "rated": True if "rated" not in value else _py_truthy(value.get("rated")),
+        "client_attempt_id": client_attempt_id[:64],
+        "account": _str_or_empty(value.get("account")).lower(),
+        "account_id": _str_or_empty(value.get("account_id")),
+        "server_url": _str_or_empty(value.get("server_url")),
+        "created_at": _str_or_empty(value.get("created_at")) or now,
+    }
+
+
+def _load_outbox_entries(path, now):
+    entries = []
+    seen = set()
+    for value in read_jsonl(path):
+        entry = _outbox_entry(value, now)
+        if entry is None:
+            continue
+        attempt_id = entry["client_attempt_id"]
+        if attempt_id in seen:
+            continue
+        seen.add(attempt_id)
+        entries.append(entry)
+    return entries
+
+
 def load_outbox(base_dir=None):
     """Attempts still waiting to reach the server, oldest first."""
-    return json.loads(_native().load_outbox(outbox_path(base_dir), _now_text()))
+    return _load_outbox_entries(outbox_path(base_dir), _now_text())
 
 
 def append_outbox(entry, base_dir=None):
     """Remember one attempt before trying to report it. Idempotent by id."""
     if not isinstance(entry, dict):
         return False
-    return _native().append_outbox(
-        outbox_path(base_dir or puzzle_dir()),
-        json.dumps(entry, ensure_ascii=False),
-        _now_text(),
-    )
+    path = outbox_path(base_dir or puzzle_dir())
+    now = _now_text()
+    payload = _outbox_entry(entry, now)
+    if payload is None:
+        return False
+    entries = _load_outbox_entries(path, now)
+    attempt_id = payload["client_attempt_id"]
+    if any(item["client_attempt_id"] == attempt_id for item in entries):
+        return False
+    entries.append(payload)
+    write_jsonl_atomic(path, entries)
+    return True
 
 
 def remove_outbox(client_attempt_id, base_dir=None):
     """Forget one attempt once the server has taken responsibility for it."""
-    return _native().remove_outbox(
-        outbox_path(base_dir),
-        str(client_attempt_id or "").strip(),
-        _now_text(),
-    )
+    attempt_id = str(client_attempt_id or "").strip()
+    if not attempt_id:
+        return False
+    path = outbox_path(base_dir)
+    entries = _load_outbox_entries(path, _now_text())
+    remaining = [item for item in entries if item["client_attempt_id"] != attempt_id]
+    if len(remaining) == len(entries):
+        return False
+    write_jsonl_atomic(path, remaining)
+    return True
 
 
 def clear_outbox(base_dir=None):
-    return _native().clear_outbox(outbox_path(base_dir))
+    _remove_quietly(outbox_path(base_dir))
+    return True
 
 
 def attach_outbox_account_id(account_id, username="", base_dir=None):
@@ -219,29 +482,27 @@ def attach_outbox_account_id(account_id, username="", base_dir=None):
     so they still belong to the right account after a rename or on another
     device.
     """
-    return _native().attach_outbox_account_id(
-        outbox_path(base_dir),
-        str(account_id or "").strip(),
-        str(username or ""),
-        _now_text(),
-    )
-
-
-def attempt_summary(base_dir=None, days=None, now=None):
-    """Aggregate practice history for the puzzle profile.
-
-    Counts are kept in two shapes on purpose: attempts mirror how much someone
-    practised, while unique keys describe how many different puzzles they met.
-    The UI shows both, because 30 tries on 3 puzzles is not 30 puzzles learned.
-    """
-    now = now or datetime.now(UTC)
-    return json.loads(
-        _native().attempt_summary(
-            attempts_path(base_dir),
-            now.isoformat(),
-            days if days else None,
-        )
-    )
+    account_id = str(account_id or "").strip()
+    if not account_id:
+        return 0
+    username = str(username or "").strip().lower()
+    path = outbox_path(base_dir)
+    entries = _load_outbox_entries(path, _now_text())
+    changed = 0
+    for entry in entries:
+        if entry.get("account_id"):
+            continue
+        entry_account = entry.get("account") or ""
+        if username:
+            if entry_account != username:
+                continue
+        elif entry_account:
+            continue
+        entry["account_id"] = account_id
+        changed += 1
+    if changed:
+        write_jsonl_atomic(path, entries)
+    return changed
 
 
 def mistake_puzzles(base_dir=None):
@@ -249,17 +510,43 @@ def mistake_puzzles(base_dir=None):
 
     A solved mistake must disappear here without affecting the puzzle itself.
     """
-    return json.loads(_native().mistake_puzzles(attempts_path(base_dir)))
+    latest = {}
+    for order, entry in enumerate(read_jsonl(attempts_path(base_dir))):
+        if not isinstance(entry, dict):
+            continue
+        key = _entry_key(entry)
+        if key:
+            latest[key] = (order, entry)
+
+    result = []
+    for _order, entry in sorted(latest.values(), key=lambda item: item[0], reverse=True):
+        if entry.get("result") != "failed":
+            continue
+        fen = _str_or_empty(entry.get("fen"))
+        moves = _list_of_strings(entry.get("moves"))
+        if not fen or not moves:
+            continue
+        result.append(
+            {
+                "id": _str_or_empty(entry.get("puzzle_id")),
+                "fen": fen,
+                "moves": moves,
+                "rating": entry.get("rating"),
+                "themes": _list_of_strings(entry.get("themes")),
+                "opponent_first": _py_truthy(entry.get("opponent_first")),
+            }
+        )
+    return result
 
 
 def puzzle_key(puzzle):
     if not isinstance(puzzle, dict):
         return ""
-    puzzle_id = str(puzzle.get("id") or "").strip()
+    puzzle_id = _str_or_empty(puzzle.get("id"))
     if puzzle_id:
         return puzzle_id
-    fen = str(puzzle.get("fen") or "").strip()
-    moves = " ".join(str(move) for move in (puzzle.get("moves") or []))
+    fen = _str_or_empty(puzzle.get("fen"))
+    moves = " ".join(_list_of_strings(puzzle.get("moves")))
     if not fen and not moves:
         return ""
     return f"{fen}|{moves}"
@@ -303,13 +590,6 @@ def builtin_collection():
     }
 
 
-def _to_int(value):
-    try:
-        return int(str(value).strip())
-    except (TypeError, ValueError):
-        return None
-
-
 def iter_lichess_csv(handle):
     reader = csv.DictReader(handle)
     for row in reader:
@@ -321,7 +601,7 @@ def iter_lichess_csv(handle):
             "id": (row.get("PuzzleId") or "").strip(),
             "fen": fen,
             "moves": moves,
-            "rating": _to_int(row.get("Rating")),
+            "rating": _stored_int(row.get("Rating")),
             "themes": (row.get("Themes") or "").split(),
             "opponent_first": True,
         }
@@ -341,7 +621,7 @@ def iter_pgn_puzzles(text):
             "id": (game.headers.get("Event") or "").strip(),
             "fen": fen,
             "moves": moves,
-            "rating": _to_int(game.headers.get("Rating")),
+            "rating": _stored_int(game.headers.get("Rating")),
             "themes": (game.headers.get("Themes") or "").split(),
             "opponent_first": False,
         }
@@ -426,7 +706,9 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
         "count": count,
         "source": path,
     }
-    _native().add_index_entry(_index_path(base), json.dumps(meta, ensure_ascii=False))
+    entries = load_index(base)
+    entries.append(meta)
+    save_index(entries, base)
     if progress is not None:
         progress(count)
     return meta
@@ -459,11 +741,12 @@ def delete_collection(collection_id, base_dir=None):
         save_index(keep, base)
         clear_progress(collection_id, base)
         return True
-    removed = json.loads(_native().remove_index_entry(_index_path(base), collection_id) or "null")
+    removed = _remove_index_entry(collection_id, base)
     if removed is None:
         return False
     clear_progress(collection_id, base)
-    _remove_quietly(removed.get("file"))
+    if isinstance(removed, dict):
+        _remove_quietly(removed.get("file"))
     return True
 
 

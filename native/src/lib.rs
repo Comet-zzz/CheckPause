@@ -3,8 +3,6 @@ mod pgn;
 mod pgn_import;
 mod polyglot_table;
 mod position;
-mod practice;
-mod puzzle_library;
 mod puzzle_store;
 mod review;
 
@@ -317,33 +315,6 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(pgn_import::validate_fen, module)?)?;
     module.add_function(wrap_pyfunction!(review::win_percent, module)?)?;
     module.add_function(wrap_pyfunction!(review::classify_move, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::record_attempt, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::load_attempts, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::clear_attempts, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::mistake_puzzles, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::attempt_summary, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::load_outbox, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::append_outbox, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::remove_outbox, module)?)?;
-    module.add_function(wrap_pyfunction!(practice::clear_outbox, module)?)?;
-    module.add_function(wrap_pyfunction!(
-        practice::attach_outbox_account_id,
-        module
-    )?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::load_index, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::save_index, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::add_index_entry, module)?)?;
-    module.add_function(wrap_pyfunction!(
-        puzzle_library::remove_index_entry,
-        module
-    )?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::load_progress, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::save_progress, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::solved_indices, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::mark_solved, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::clear_progress, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::solved_keys, module)?)?;
-    module.add_function(wrap_pyfunction!(puzzle_library::mark_solved_key, module)?)?;
     module.add_class::<book::OpeningBook>()?;
     module.add_class::<position::Position>()?;
     module.add_class::<puzzle_store::PuzzleReader>()?;

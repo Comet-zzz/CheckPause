@@ -445,30 +445,6 @@ class PuzzleAttemptTests(unittest.TestCase):
         self.assertTrue(loaded[0]["hinted"])
         self.assertEqual(loaded[0]["source_id"], "c1")
 
-    def test_summary_uses_unique_puzzles(self):
-        puzzle = self._puzzle("p1", rating=1500)
-        puzzles.record_attempt(puzzle, "failed", base_dir=self.base)
-        puzzles.record_attempt(puzzle, "solved", base_dir=self.base)
-        summary = puzzles.attempt_summary(base_dir=self.base)
-        self.assertEqual(summary["attempts"], 2)
-        self.assertEqual(summary["unique_attempted"], 1)
-        self.assertEqual(summary["unique_solved"], 1)
-        self.assertEqual(summary["accuracy"], 50)
-        self.assertEqual(summary["retryable"], 0)
-
-    def test_summary_tracks_streak_and_themes(self):
-        puzzles.record_attempt(self._puzzle("a", themes=["mate"]), "solved", base_dir=self.base)
-        puzzles.record_attempt(self._puzzle("b", themes=["fork"]), "solved", base_dir=self.base)
-        puzzles.record_attempt(self._puzzle("c", themes=["fork"]), "failed", base_dir=self.base)
-        summary = puzzles.attempt_summary(base_dir=self.base)
-        self.assertEqual(summary["streak"], 0)
-        self.assertEqual(summary["best_streak"], 2)
-        self.assertEqual(summary["failed_avg_rating"], 1200)
-        themes = {row["theme"]: row for row in summary["themes"]}
-        self.assertEqual(themes["fork"]["attempts"], 2)
-        self.assertEqual(themes["fork"]["accuracy"], 50)
-        self.assertEqual(themes["mate"]["accuracy"], 100)
-
     def test_bad_lines_are_skipped(self):
         path = puzzles.attempts_path(self.base)
         with open(path, "w", encoding="utf-8") as handle:
@@ -479,7 +455,7 @@ class PuzzleAttemptTests(unittest.TestCase):
     def test_clear_attempts(self):
         puzzles.record_attempt(self._puzzle("p1"), "solved", base_dir=self.base)
         puzzles.clear_attempts(self.base)
-        self.assertEqual(puzzles.attempt_summary(base_dir=self.base)["attempts"], 0)
+        self.assertEqual(puzzles.load_attempts(self.base), [])
 
     def test_attempts_record_whether_they_were_rated(self):
         entry = puzzles.record_attempt(
@@ -489,8 +465,8 @@ class PuzzleAttemptTests(unittest.TestCase):
             base_dir=self.base,
         )
         self.assertTrue(entry["rated"])
-        summary = puzzles.attempt_summary(base_dir=self.base)
-        self.assertTrue(summary["recent"][0]["rated"])
+        loaded = puzzles.load_attempts(self.base)
+        self.assertTrue(loaded[-1]["rated"])
 
     def test_mistakes_follow_the_latest_result(self):
         puzzles.record_attempt(self._puzzle("p1"), "failed", base_dir=self.base)
@@ -517,61 +493,6 @@ class PuzzleAttemptTests(unittest.TestCase):
         since = datetime(2026, 12, 8, tzinfo=UTC)
         loaded = puzzles.load_attempts(self.base, since=since)
         self.assertEqual([item["key"] for item in loaded], ["new"])
-
-    def test_summary_filters_by_days_and_rounds_like_python(self):
-        path = puzzles.attempts_path(self.base)
-        entries = [
-            {
-                "key": "a",
-                "result": "solved",
-                "rating": 1000,
-                "duration_ms": 1000,
-                "created_at": "2026-12-01T10:00:00+00:00",
-                "themes": ["mate"],
-            },
-            {
-                "key": "b",
-                "result": "failed",
-                "rating": 2000,
-                "duration_ms": 2001,
-                "created_at": "2026-12-08T23:30:00+00:00",
-                "themes": ["mate", "fork"],
-            },
-            {
-                "key": "c",
-                "result": "solved",
-                "rating": 1500,
-                "duration_ms": 3000,
-                "created_at": "2026-12-09T01:00:00+00:00",
-                "themes": ["fork"],
-            },
-        ]
-        with open(path, "w", encoding="utf-8") as handle:
-            for entry in entries:
-                handle.write(json.dumps(entry) + "\n")
-        now = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
-        summary = puzzles.attempt_summary(base_dir=self.base, days=2, now=now)
-        self.assertEqual(summary["attempts"], 2)
-        self.assertEqual(summary["solved"], 1)
-        self.assertEqual(summary["failed"], 1)
-        self.assertEqual(summary["accuracy"], 50)
-        self.assertEqual(summary["unique_attempted"], 2)
-        self.assertEqual(summary["unique_solved"], 1)
-        self.assertEqual(summary["retryable"], 1)
-        self.assertEqual(summary["streak"], 1)
-        self.assertEqual(summary["best_streak"], 1)
-        self.assertEqual(summary["solved_avg_rating"], 1500)
-        self.assertEqual(summary["failed_avg_rating"], 2000)
-        self.assertEqual(summary["avg_duration_ms"], 2500)
-        self.assertEqual(summary["active_days"], 2)
-        self.assertEqual([item["key"] for item in summary["recent"]], ["c", "b"])
-        themes = {row["theme"]: row for row in summary["themes"]}
-        self.assertEqual(
-            themes["fork"], {"theme": "fork", "attempts": 2, "solved": 1, "accuracy": 50}
-        )
-        self.assertEqual(
-            themes["mate"], {"theme": "mate", "attempts": 1, "solved": 0, "accuracy": 0}
-        )
 
     def test_puzzle_list_collection_reads_in_memory(self):
         collection = puzzles.PuzzleListCollection(

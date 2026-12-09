@@ -8,7 +8,6 @@ name = "_checkpause_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 cozy-chess = "0.3.4"
 cozy-chess-types = "0.2.2"
 csv = "1.3"
