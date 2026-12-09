@@ -1,10 +1,10 @@
 """Internal chess value types.
 
-These mirror the small slice of the python-chess API the app actually uses:
-colors, piece types, :class:`Piece`, :class:`Move`, square helpers and the few
-bitboard constants the board editor needs. They deliberately compare equal to
-the matching python-chess objects so the two can be mixed during the migration,
-and their hashes line up so sets and dicts keep working.
+These mirror the small slice of the python-chess API the app uses: colors,
+piece types, :class:`Piece`, :class:`Move`, square helpers and the few
+bitboard constants the board editor needs. Their equality and hashing match the
+corresponding python-chess values so the parity tests can compare both engines
+directly.
 """
 
 from dataclasses import dataclass
@@ -21,18 +21,13 @@ ROOK = 4
 QUEEN = 5
 KING = 6
 
-PIECE_TYPES = (PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING)
-
 # Lowercase symbols, indexed by piece type (index 0 unused).
 PIECE_SYMBOLS = ("", "p", "n", "b", "r", "q", "k")
 
 STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-STARTING_BOARD_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
 
 FILE_NAMES = "abcdefgh"
 SQUARE_NAMES = tuple(file_name + str(rank + 1) for rank in range(8) for file_name in FILE_NAMES)
-
-SQUARES = range(64)
 
 _SQUARE_INDEX = {name: index for index, name in enumerate(SQUARE_NAMES)}
 
@@ -69,8 +64,6 @@ def _bb(*squares):
 
 
 BB_EMPTY = 0
-BB_A = _bb(*range(0, 64, 8))
-BB_H = _bb(*range(7, 64, 8))
 BB_A1 = _bb(0)
 BB_H1 = _bb(7)
 BB_A8 = _bb(56)

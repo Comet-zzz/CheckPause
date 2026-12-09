@@ -8,13 +8,10 @@ python-chess.
 import re
 from dataclasses import dataclass
 
+import _checkpause_native
+
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pieces import BLACK, STARTING_FEN, WHITE, Move
-
-try:
-    import _checkpause_native
-except ImportError:  # pragma: no cover - the extension is a hard dependency
-    _checkpause_native = None
 
 DEFAULT_HEADERS = (
     ("Event", "?"),
@@ -146,8 +143,6 @@ class Game(GameNode):
 
 def scan_pgn_games(text):
     source = text or ""
-    if _checkpause_native is None:
-        return _scan_headerless(source)
     try:
         native = _checkpause_native.scan_pgn_games(source)
     except UnicodeError:
@@ -200,11 +195,8 @@ def pgn_game_text(text, game):
 
 def parse_pgn_game(text):
     """Parse one PGN game, returning ``None`` when the text is unreadable."""
-    parse_native = getattr(_checkpause_native, "parse_pgn_game", None)
-    if parse_native is None:
-        return None
     try:
-        native = parse_native(text or "")
+        native = _checkpause_native.parse_pgn_game(text or "")
     except UnicodeError:
         return None
     if native is None:

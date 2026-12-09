@@ -1,9 +1,7 @@
 import unittest
-from unittest import mock
 
 import chess
 
-import checkpause.core.review as review
 from checkpause.core.review import (
     MOVE_LABELS,
     classify,
@@ -182,69 +180,6 @@ class FormatSummaryTests(unittest.TestCase):
     def test_empty_summary_is_blank(self):
         self.assertEqual(format_summary(None), "")
         self.assertEqual(format_summary({"counts": {}}), "")
-
-
-class NativeFallbackParityTests(unittest.TestCase):
-    def setUp(self):
-        if review._native_classify_move is None:
-            self.skipTest("native review helpers are not installed")
-
-    def assert_same(self, board, move, record):
-        native = classify_move(board, move, record)
-        with mock.patch.object(review, "_native_classify_move", None):
-            fallback = classify_move(board, move, record)
-        self.assertEqual(native, fallback)
-
-    def test_labels_match_the_python_fallback(self):
-        board = chess.Board()
-        move = chess.Move.from_uci("e2e4")
-        cases = [
-            _record(),
-            _record(book=True),
-            _record(legal_count=1),
-            _record(best_move="d2d4", eval_after={"cp": -40, "mate": None}),
-            _record(best_move="d2d4", eval_after={"cp": -450, "mate": None}),
-            _record(
-                best_move="d2d4",
-                eval_before={"cp": None, "mate": 2},
-                eval_after={"cp": -50, "mate": None},
-            ),
-            _record(
-                eval_before={"cp": 200, "mate": None},
-                eval_after={"cp": 200, "mate": None},
-                alts=[
-                    {"uci": "e2e4", "cp": 200, "mate": None},
-                    {"uci": "d2d4", "cp": -30, "mate": None},
-                ],
-            ),
-            _record(
-                alts=[
-                    {"uci": "e2e4", "cp": 0, "mate": None},
-                    {"uci": "d2d4", "cp": -400, "mate": None},
-                ]
-            ),
-            _record(eval_before=None, eval_after=None, move_score=0.75),
-        ]
-        for record in cases:
-            with self.subTest(record=record):
-                self.assert_same(board, move, record)
-
-    def test_brilliant_matches_the_python_fallback(self):
-        board = chess.Board("4k3/8/7p/8/5B2/8/8/4K3 w - - 0 1")
-        move = chess.Move.from_uci("f4g5")
-        record = _record(move_uci="f4g5", best_move="f4g5")
-        self.assert_same(board, move, record)
-
-    def test_win_percent_matches_the_python_fallback(self):
-        for cp in (-800, -450, -300, -100, -40, 0, 40, 100, 300, 800):
-            self.assertAlmostEqual(
-                review.win_percent(cp),
-                review._python_win_percent(cp),
-                places=9,
-                msg=str(cp),
-            )
-        for mate in (-3, -1, 1, 3):
-            self.assertEqual(review.win_percent(None, mate), review._python_win_percent(None, mate))
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@ import unittest
 
 import chess
 
-from checkpause.core.chess_board import NATIVE, Outcome
 from checkpause.core.chess_board import Board as RulesBoard
+from checkpause.core.chess_board import Outcome
 
 FENS = [
     chess.STARTING_FEN,
@@ -21,7 +21,6 @@ def _uci(move):
     return move.uci()
 
 
-@unittest.skipUnless(NATIVE, "Rust Board wrapper is not active")
 class NativeBoardTests(unittest.TestCase):
     def test_matches_python_chess_at_the_root(self):
         for fen in FENS:

@@ -1,14 +1,10 @@
 import os
 
+from _checkpause_native import load_openings as _native_load_openings
+
 from checkpause.core.chess_board import Board as RulesBoard
-from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
 from checkpause.core.pieces import Move
 from checkpause.resources import resource_path
-
-try:
-    from _checkpause_native import load_openings as _native_load_openings
-except ImportError:  # pragma: no cover - the extension is optional
-    _native_load_openings = None
 
 OPENINGS_FILE_PARTS = ("assets", "openings.pgn")
 
@@ -180,39 +176,20 @@ def _opening_meta(name):
 def load_openings(path=None):
     """Return the bundled opening lines as ``{"name", "moves"}`` dicts.
 
-    ``moves`` is a list of legal ``chess.Move`` objects leading from the
-    starting position. Unreadable or illegal lines are skipped.
+    ``moves`` is a list of legal :class:`checkpause.core.pieces.Move` objects
+    leading from the starting position. Unreadable or illegal lines are skipped.
     """
     path = path or _openings_path()
     if not path or not os.path.isfile(path):
         return []
 
-    if _native_load_openings is not None:
-        try:
-            rows = _native_load_openings(os.fsdecode(path))
-        except (OSError, UnicodeError, ValueError):
-            rows = None
-        if rows is not None:
-            return _native_openings(rows)
-
-    openings = []
-    with open(path, encoding="utf-8", errors="replace") as handle:
-        text = handle.read()
-    for scanned in scan_pgn_games(text):
-        try:
-            game = parse_pgn_game(pgn_game_text(text, scanned))
-        except (ValueError, OSError):
-            game = None
-        if game is None:
-            continue
-        moves = _legal_moves(game.mainline_moves())
-        if not moves:
-            continue
-        name = game.headers.get("Opening") or f"Opening {len(openings) + 1}"
-        opening = {"name": name, "moves": moves}
-        opening.update(_opening_meta(name))
-        openings.append(opening)
-    return openings
+    try:
+        rows = _native_load_openings(os.fsdecode(path))
+    except (OSError, UnicodeError, ValueError):
+        return []
+    if rows is None:
+        return []
+    return _native_openings(rows)
 
 
 def _native_openings(rows):
@@ -230,17 +207,6 @@ def _native_openings(rows):
         opening.update(_opening_meta(name))
         openings.append(opening)
     return openings
-
-
-def _legal_moves(moves):
-    board = RulesBoard()
-    legal = []
-    for move in moves:
-        if move not in board.legal_moves:
-            return []
-        board.push(move)
-        legal.append(move)
-    return legal
 
 
 def opening_display_name(opening, language):

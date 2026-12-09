@@ -8,6 +8,8 @@ hard dependency; there is no python-chess fallback.
 
 from dataclasses import dataclass
 
+from _checkpause_native import Position as _Position
+
 from checkpause.core.pieces import (
     BB_A1,
     BB_A8,
@@ -28,13 +30,6 @@ from checkpause.core.pieces import (
     square_name,
     square_rank,
 )
-
-try:
-    from _checkpause_native import Position as _Position
-except ImportError:  # pragma: no cover - the extension is required at runtime
-    _Position = None
-
-NATIVE = _Position is not None
 
 _STARTING_FEN = STARTING_FEN
 
@@ -67,8 +62,6 @@ class _NativeBoard:
     """``chess.Board`` subset backed by ``_checkpause_native.Position``."""
 
     def __init__(self, fen=None, chess960=False):
-        if _Position is None:
-            raise RuntimeError("the _checkpause_native extension is required; build native/ first")
         self.chess960 = bool(chess960)
         self._position = _Position(fen or _STARTING_FEN, self.chess960)
 

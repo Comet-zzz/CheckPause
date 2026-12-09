@@ -1,18 +1,12 @@
-import array
 import csv
 import json
 import os
 import uuid
 from datetime import UTC, datetime
 
+import _checkpause_native
+
 from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
-
-try:
-    import _checkpause_native
-except ImportError:
-    _checkpause_native = None
-
-from checkpause.data.jsonio import read_json, write_json_atomic
 from checkpause.data.paths import DATA_DIR
 from checkpause.resources import resource_path
 
@@ -21,10 +15,6 @@ def _native():
     if _checkpause_native is None:
         raise RuntimeError("the _checkpause_native extension is required; build native/ first")
     return _checkpause_native
-
-
-def _native_has(name):
-    return _checkpause_native is not None and hasattr(_checkpause_native, name)
 
 
 PUZZLE_DIR = os.path.join(DATA_DIR, "puzzles")
@@ -61,17 +51,11 @@ def _index_path(base_dir):
 
 def load_index(base_dir=None):
     base = base_dir or PUZZLE_DIR
-    if not _native_has("load_index"):
-        data = read_json(_index_path(base), [])
-        return data if isinstance(data, list) else []
     return json.loads(_native().load_index(_index_path(base)))
 
 
 def save_index(entries, base_dir=None):
     base = base_dir or puzzle_dir()
-    if not _native_has("save_index"):
-        write_json_atomic(_index_path(base), entries)
-        return
     _native().save_index(_index_path(base), json.dumps(entries, ensure_ascii=False))
 
 
@@ -394,9 +378,9 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
         progress_callback = progress if progress is not None else lambda _count: None
         stop_callback = should_stop if should_stop is not None else lambda: False
         native_count = None
-        if ext == ".csv" and _checkpause_native is not None:
+        if ext == ".csv":
             try:
-                native_count = _checkpause_native.import_csv(
+                native_count = _native().import_csv(
                     os.fsdecode(path),
                     target,
                     progress_callback,
@@ -404,13 +388,9 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
                 )
             except UnicodeError:
                 native_count = None
-        elif (
-            ext in PGN_EXTENSIONS
-            and _checkpause_native is not None
-            and hasattr(_checkpause_native, "import_pgn")
-        ):
+        elif ext in PGN_EXTENSIONS:
             try:
-                native_count = _checkpause_native.import_pgn(
+                native_count = _native().import_pgn(
                     os.fsdecode(path),
                     target,
                     progress_callback,
@@ -446,12 +426,7 @@ def import_collection(path, name=None, progress=None, base_dir=None, should_stop
         "count": count,
         "source": path,
     }
-    if _native_has("add_index_entry"):
-        _native().add_index_entry(_index_path(base), json.dumps(meta, ensure_ascii=False))
-    else:
-        entries = load_index(base)
-        entries.append(meta)
-        save_index(entries, base)
+    _native().add_index_entry(_index_path(base), json.dumps(meta, ensure_ascii=False))
     if progress is not None:
         progress(count)
     return meta
@@ -501,25 +476,16 @@ class PuzzleCollection:
         self.name = self.meta.get("name", "")
         self.file = self.meta.get("file", "")
         self.builtin = bool(self.meta.get("builtin"))
-        self._offsets = None
         self._reader = None
         self._reader_failed = False
 
     def _native_reader(self):
         if self._reader is not None or self._reader_failed:
             return self._reader
-        if (
-            _checkpause_native is None
-            or not hasattr(_checkpause_native, "PuzzleReader")
-            or not self.file
-        ):
+        if not self.file:
             self._reader_failed = True
             return None
-        try:
-            self._reader = _checkpause_native.PuzzleReader(self.file)
-        except (OSError, TypeError, ValueError):
-            self._reader_failed = True
-            return None
+        self._reader = _native().PuzzleReader(self.file)
         return self._reader
 
     @property
@@ -528,85 +494,39 @@ class PuzzleCollection:
         if value is not None:
             return int(value)
         reader = self._native_reader()
-        if reader is not None:
-            return reader.count()
-        if self._offsets is None:
-            self._build_offsets()
-        return len(self._offsets)
-
-    def _build_offsets(self):
-        offsets = array.array("q")
-        if not self.file or not os.path.isfile(self.file):
-            self._offsets = offsets
-            return
-        with open(self.file, "rb") as handle:
-            while True:
-                position = handle.tell()
-                line = handle.readline()
-                if not line:
-                    break
-                if line.strip():
-                    offsets.append(position)
-        self._offsets = offsets
+        return reader.count() if reader is not None else 0
 
     def get(self, index):
         reader = self._native_reader()
-        if reader is not None:
-            line = reader.line(index)
-            if line is None:
-                return None
-            try:
-                puzzle = json.loads(line)
-            except ValueError:
-                return None
-            return puzzle if isinstance(puzzle, dict) else None
-        if self._offsets is None:
-            self._build_offsets()
-        if index < 0 or index >= len(self._offsets):
+        if reader is None:
             return None
-        with open(self.file, "rb") as handle:
-            handle.seek(self._offsets[index])
-            line = handle.readline()
-        if not line:
+        line = reader.line(index)
+        if line is None:
             return None
         try:
-            puzzle = json.loads(line.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
+            puzzle = json.loads(line)
+        except ValueError:
             return None
         return puzzle if isinstance(puzzle, dict) else None
 
     def iter_from(self, start=0):
         """Walk entries with one open file handle instead of one per puzzle."""
-        start = max(0, int(start))
         reader = self._native_reader()
-        if reader is not None:
-            index = start
-            while True:
-                batch = reader.read_range(index, 512)
-                if not batch:
-                    return
-                for index, line in batch:
-                    try:
-                        puzzle = json.loads(line)
-                    except ValueError:
-                        continue
-                    if isinstance(puzzle, dict):
-                        yield index, puzzle
-                index = batch[-1][0] + 1
-        if self._offsets is None:
-            self._build_offsets()
-        if not self.file:
+        if reader is None:
             return
-        with open(self.file, "rb") as handle:
-            for index in range(start, len(self._offsets)):
-                handle.seek(self._offsets[index])
-                line = handle.readline()
+        index = max(0, int(start))
+        while True:
+            batch = reader.read_range(index, 512)
+            if not batch:
+                return
+            for index, line in batch:
                 try:
-                    puzzle = json.loads(line.decode("utf-8"))
-                except (ValueError, UnicodeDecodeError):
+                    puzzle = json.loads(line)
+                except ValueError:
                     continue
                 if isinstance(puzzle, dict):
                     yield index, puzzle
+            index = batch[-1][0] + 1
 
 
 class PuzzleListCollection(PuzzleCollection):

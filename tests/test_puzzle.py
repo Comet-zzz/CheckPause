@@ -190,7 +190,11 @@ class PuzzleStoreTests(unittest.TestCase):
             path,
             base_dir=os.path.join(self.base, "native"),
         )
-        with mock.patch.object(puzzles, "_checkpause_native", None):
+        with mock.patch.object(
+            puzzles._checkpause_native,
+            "import_csv",
+            side_effect=UnicodeError,
+        ):
             python_meta = puzzles.import_collection(
                 path,
                 base_dir=os.path.join(self.base, "python"),
@@ -210,7 +214,11 @@ class PuzzleStoreTests(unittest.TestCase):
             path,
             base_dir=os.path.join(self.base, "native"),
         )
-        with mock.patch.object(puzzles, "_checkpause_native", None):
+        with mock.patch.object(
+            puzzles._checkpause_native,
+            "import_pgn",
+            side_effect=UnicodeError,
+        ):
             python_meta = puzzles.import_collection(
                 path,
                 base_dir=os.path.join(self.base, "python"),
@@ -223,30 +231,23 @@ class PuzzleStoreTests(unittest.TestCase):
             python_data = python_file.read()
         self.assertEqual(native_data, python_data)
 
-    def test_collection_reading_works_without_native(self):
-        meta = puzzles.import_collection(self._write_csv(), base_dir=self.base)
-        without_count = {key: value for key, value in meta.items() if key != "count"}
+    def test_collection_handles_a_missing_file(self):
+        collection = puzzles.PuzzleCollection(
+            {"id": "c1", "file": os.path.join(self.base, "missing.jsonl")}
+        )
 
-        native = puzzles.PuzzleCollection(without_count)
-        self.assertEqual(native.count, 1)
-        native_rows = list(native.iter_from())
-
-        with mock.patch.object(puzzles, "_checkpause_native", None):
-            fallback = puzzles.PuzzleCollection(without_count)
-            self.assertEqual(fallback.count, 1)
-            self.assertEqual(list(fallback.iter_from()), native_rows)
-            self.assertEqual(fallback.get(0), native.get(0))
-            self.assertIsNone(fallback.get(5))
+        self.assertEqual(collection.count, 0)
+        self.assertIsNone(collection.get(0))
+        self.assertEqual(list(collection.iter_from()), [])
 
     def test_import_falls_back_when_native_rejects_a_unicode_path(self):
         path = self._write_csv()
 
-        class RejectingNative:
-            @staticmethod
-            def import_csv(*_args):
-                raise UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed")
-
-        with mock.patch.object(puzzles, "_checkpause_native", RejectingNative):
+        with mock.patch.object(
+            puzzles._checkpause_native,
+            "import_csv",
+            side_effect=UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed"),
+        ):
             meta = puzzles.import_collection(path, base_dir=self.base)
 
         self.assertEqual(meta["count"], 1)

@@ -121,9 +121,6 @@ class ScanPgnGamesTests(unittest.TestCase):
         self.assertEqual(list(games[0].headers), ["Event", "White", "Black"])
 
     def test_scan_falls_back_to_a_single_headerless_game_on_unicode_errors(self):
-        if pgn_module._checkpause_native is None:
-            self.skipTest("Rust extension is not installed")
-
         def reject(_text):
             raise UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed")
 
@@ -133,13 +130,7 @@ class ScanPgnGamesTests(unittest.TestCase):
         self.assertEqual(len(games), 1)
         self.assertEqual(games[0].headers, {})
 
-    def test_move_parser_returns_none_without_the_native_function(self):
-        with mock.patch.object(pgn_module, "_checkpause_native", object()):
-            self.assertIsNone(parse_pgn_game(GAME_ONE))
-
     def test_native_scanner_falls_back_for_headerless_games(self):
-        if pgn_module._checkpause_native is None:
-            self.skipTest("Rust extension is not installed")
         text = "1. e4 e5 *"
 
         self.assertEqual(pgn_module._checkpause_native.scan_pgn_games(text), ([], 0))
@@ -179,10 +170,7 @@ class NativeMoveParsingTests(unittest.TestCase):
     }
 
     def native(self):
-        native = pgn_module._checkpause_native
-        if native is None:
-            self.skipTest("Rust extension is not installed")
-        return native
+        return pgn_module._checkpause_native
 
     def assert_same_game(self, text):
         expected = chess.pgn.read_game(io.StringIO(text))
