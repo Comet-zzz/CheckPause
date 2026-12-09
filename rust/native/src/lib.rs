@@ -1,5 +1,7 @@
+mod book;
 mod pgn;
 mod pgn_import;
+mod polyglot_table;
 mod position;
 mod puzzle_store;
 mod review;
@@ -313,6 +315,7 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(pgn_import::validate_fen, module)?)?;
     module.add_function(wrap_pyfunction!(review::win_percent, module)?)?;
     module.add_function(wrap_pyfunction!(review::classify_move, module)?)?;
+    module.add_class::<book::OpeningBook>()?;
     module.add_class::<position::Position>()?;
     module.add_class::<puzzle_store::PuzzleReader>()?;
     Ok(())

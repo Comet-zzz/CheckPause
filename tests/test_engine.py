@@ -1,5 +1,6 @@
 import unittest
 
+from checkpause.core.chess_board import Board
 from checkpause.core.engine import (
     StockfishAnalyzer,
     compact_analysis,
@@ -9,7 +10,8 @@ from checkpause.core.engine import (
     read_lines,
     read_score,
 )
-from checkpause.core.pieces import Move
+from checkpause.core.pieces import STARTING_FEN, Move
+from checkpause.resources import get_opening_book_path
 
 
 class CompactAnalysisTests(unittest.TestCase):
@@ -131,6 +133,52 @@ class AnalyzerInputTests(unittest.TestCase):
         self.assertIsNone(results)
         self.assertTrue(error)
         self.assertIsNone(accuracy)
+
+
+class OpeningBookTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            from _checkpause_native import OpeningBook
+        except ImportError:
+            self.skipTest("Rust extension is not installed")
+        path = get_opening_book_path()
+        if not path:
+            self.skipTest("opening book is not available")
+        self.book = OpeningBook(path)
+
+    def test_starting_moves_are_recognized(self):
+        self.assertTrue(self.book.is_book_move(STARTING_FEN, "e2e4", 1, False))
+        self.assertTrue(self.book.is_book_move(STARTING_FEN, "d2d4", 1, False))
+        self.assertFalse(self.book.is_book_move(STARTING_FEN, "a2a3", 1, False))
+
+    def test_chess960_never_uses_the_standard_book(self):
+        self.assertFalse(self.book.is_book_move(STARTING_FEN, "e2e4", 1, True))
+
+    def test_castling_is_stored_as_king_to_target(self):
+        board = Board()
+        for uci in (
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4",
+            "f8c5",
+            "c2c3",
+            "g8f6",
+            "d2d3",
+            "d7d6",
+        ):
+            board.push(Move.from_uci(uci))
+        self.assertTrue(self.book.is_book_move(board.fen(), "e1g1", 1, False))
+
+    def test_analyzer_reads_the_bundled_book(self):
+        analyzer = StockfishAnalyzer(book_path=get_opening_book_path())
+        book = analyzer._open_book()
+        self.assertIsNotNone(book)
+        board = Board()
+        self.assertTrue(analyzer._is_book_move(book, board, Move.from_uci("e2e4")))
+        self.assertFalse(analyzer._is_book_move(book, board, Move.from_uci("a2a3")))
+        analyzer.close()
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 import os
 import subprocess
 
-from checkpause.config import ENGINE_LIMIT, REVIEW_MULTIPV
+from checkpause.config import BOOK_MAX_PLIES, BOOK_MIN_WEIGHT, ENGINE_LIMIT, REVIEW_MULTIPV
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 from checkpause.core.pieces import WHITE
 from checkpause.core.uci import UciEngine
 from checkpause.i18n import t
-from checkpause.resources import get_stockfish_path
+from checkpause.resources import get_opening_book_path, get_stockfish_path
 
 
 def _popen_args():
@@ -150,10 +150,12 @@ def _relative_score(margin, mate, side_to_move):
 
 
 class StockfishAnalyzer:
-    def __init__(self, path=None, limit=ENGINE_LIMIT):
+    def __init__(self, path=None, limit=ENGINE_LIMIT, book_path=None):
         self.path = path
         self.limit = limit
+        self.book_path = book_path
         self._engine = None
+        self._book = None
 
     def _start(self, language="zh-CN"):
         if self._engine is None:
@@ -161,12 +163,38 @@ class StockfishAnalyzer:
             self._engine = open_stockfish(path)
         return self._engine
 
+    def _open_book(self):
+        if self._book is None:
+            path = self.book_path or get_opening_book_path()
+            try:
+                if path:
+                    from _checkpause_native import OpeningBook
+
+                    self._book = OpeningBook(path)
+                else:
+                    self._book = False
+            except Exception:
+                self._book = False
+        return self._book or None
+
+    def _is_book_move(self, book, board, move):
+        try:
+            return book.is_book_move(
+                board.fen(),
+                move.uci(),
+                BOOK_MIN_WEIGHT,
+                bool(board.chess960),
+            )
+        except Exception:
+            return False
+
     def close(self):
         if self._engine is not None:
             try:
                 self._engine.quit()
             finally:
                 self._engine = None
+        self._book = None
 
     def analyze(
         self,
@@ -200,17 +228,13 @@ class StockfishAnalyzer:
         if total_moves == 0:
             return None, t("pgn_no_moves", language), None
 
+        book = self._open_book()
         results = []
         total_moves_analyzed = 0
         total_score = 0.0
         cached_infos = None
 
         try:
-            try:
-                engine = self._start(language)
-            except Exception as exc:
-                return None, str(exc), None
-
             for idx, move in enumerate(moves, start=1):
                 if should_stop is not None and should_stop():
                     break
@@ -220,34 +244,57 @@ class StockfishAnalyzer:
                 turn_desc = f"Turn {board.fullmove_number} {color}"
                 legal_count = len(board.legal_moves)
 
-                if cached_infos is None:
-                    cached_infos = engine.analyse(
+                is_book = (
+                    book is not None
+                    and idx <= BOOK_MAX_PLIES
+                    and self._is_book_move(book, board, move)
+                )
+
+                if is_book:
+                    board.push(move)
+                    best = None
+                    eval_before = None
+                    eval_after = None
+                    alts = []
+                    move_score = 1.0
+                    rel_score = None
+                    # A book move skips the engine, so the cached "after" search
+                    # no longer matches the next position.
+                    cached_infos = None
+                else:
+                    try:
+                        engine = self._start(language)
+                    except Exception as exc:
+                        return None, str(exc), None
+
+                    if cached_infos is None:
+                        cached_infos = engine.analyse(
+                            board.fen(),
+                            self.limit,
+                            multipv=REVIEW_MULTIPV,
+                            chess960=board.chess960,
+                        )
+                    infos = cached_infos
+                    info_before = infos[0] if infos else {}
+                    best = info_before.get("pv")[0] if info_before.get("pv") else None
+                    before_margin, before_mate = read_score(info_before)
+                    eval_before = {"cp": before_margin, "mate": before_mate}
+                    alts = _candidate_lines(infos)
+
+                    board.push(move)
+
+                    after_infos = engine.analyse(
                         board.fen(),
                         self.limit,
                         multipv=REVIEW_MULTIPV,
                         chess960=board.chess960,
                     )
-                infos = cached_infos
-                info_before = infos[0] if infos else {}
-                best = info_before.get("pv")[0] if info_before.get("pv") else None
-                before_margin, before_mate = read_score(info_before)
-                eval_before = {"cp": before_margin, "mate": before_mate}
-                alts = _candidate_lines(infos)
-
-                board.push(move)
-
-                after_infos = engine.analyse(
-                    board.fen(),
-                    self.limit,
-                    multipv=REVIEW_MULTIPV,
-                    chess960=board.chess960,
-                )
-                cached_infos = after_infos
-                info_after = after_infos[0] if after_infos else {}
-                after_margin, after_mate = read_score(info_after)
-                eval_after = {"cp": after_margin, "mate": after_mate}
-                move_score = _move_score(before_margin, before_mate, after_margin, after_mate)
-                rel_score = _relative_score(after_margin, after_mate, board.turn)
+                    cached_infos = after_infos
+                    info_after = after_infos[0] if after_infos else {}
+                    after_margin, after_mate = read_score(info_after)
+                    eval_after = {"cp": after_margin, "mate": after_mate}
+                    move_score = _move_score(before_margin, before_mate, after_margin, after_mate)
+                    rel_score = _relative_score(after_margin, after_mate, board.turn)
 
                 total_moves_analyzed += 1
                 total_score += move_score
@@ -259,7 +306,7 @@ class StockfishAnalyzer:
                     "best_move": best.uci() if best else None,
                     "fen_after": board.fen(),
                     "move_score": move_score,
-                    "book": False,
+                    "book": is_book,
                     "move_uci": move.uci(),
                     "legal_count": legal_count,
                     "eval_before": eval_before,
