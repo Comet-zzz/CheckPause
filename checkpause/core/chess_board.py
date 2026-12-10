@@ -7,20 +7,18 @@ hard dependency; there is no python-chess fallback.
 """
 
 from dataclasses import dataclass
-from functools import lru_cache
 
 from _checkpause_native import Position as _Position
+from _checkpause_native import chess960_index_for_fen as _native_chess960_index_for_fen
+from _checkpause_native import chess960_start_fen as _native_chess960_start_fen
 
 from checkpause.core.pieces import (
     BB_A1,
     BB_A8,
     BB_H1,
     BB_H8,
-    BISHOP,
     KING,
-    KNIGHT,
     PAWN,
-    QUEEN,
     ROOK,
     STARTING_FEN,
     WHITE,
@@ -163,6 +161,13 @@ class _NativeBoard:
             return False
         return square_file(move.to_square) < square_file(move.from_square)
 
+    def castling_move(self, from_square, to_square):
+        """The Chess960 castling move for a king dragged two squares."""
+        uci = self._position.castling_move(from_square, to_square)
+        if uci is None:
+            return None
+        return Move.from_uci(uci)
+
     # -- state ----------------------------------------------------------
     def is_check(self):
         return self._position.is_check()
@@ -210,59 +215,7 @@ def chess960_start_fen(index):
     """
     if not 0 <= index <= 959:
         raise ValueError(f"chess960 position index not 0 <= {index} <= 959")
-    number, light_bishop = divmod(index, 4)
-    number, dark_bishop = divmod(number, 4)
-    number, queen = divmod(number, 6)
-    for first in range(4):
-        second = number + (3 - first) * (4 - first) // 2 - 5
-        if first < second and 1 <= second <= 4:
-            break
-
-    light_file = light_bishop * 2 + 1
-    dark_file = dark_bishop * 2
-    queen_file = queen + int(min(light_file, dark_file) <= queen)
-    queen_file += int(max(light_file, dark_file) <= queen_file)
-
-    back_rank = [None] * 8
-    back_rank[light_file] = BISHOP
-    back_rank[dark_file] = BISHOP
-    back_rank[queen_file] = QUEEN
-    used = [light_file, dark_file, queen_file]
-
-    for file_index in range(8):
-        if file_index not in used:
-            if first == 0 or second == 0:
-                back_rank[file_index] = KNIGHT
-                used.append(file_index)
-            first -= 1
-            second -= 1
-
-    for file_index in range(8):
-        if file_index not in used:
-            back_rank[file_index] = ROOK
-            used.append(file_index)
-            break
-    for file_index in range(1, 8):
-        if file_index not in used:
-            back_rank[file_index] = KING
-            used.append(file_index)
-            break
-    for file_index in range(2, 8):
-        if file_index not in used:
-            back_rank[file_index] = ROOK
-            break
-
-    letters = {ROOK: "r", BISHOP: "b", KNIGHT: "n", QUEEN: "q", KING: "k"}
-    black_rank = "".join(letters[piece] for piece in back_rank)
-    white_rank = black_rank.upper()
-    placement = "/".join((black_rank, "pppppppp", "8", "8", "8", "8", "PPPPPPPP", white_rank))
-    raw = f"{placement} w KQkq - 0 1"
-    return _NativeBoard(raw, chess960=True).fen()
-
-
-@lru_cache(maxsize=1)
-def _chess960_placements():
-    return tuple(chess960_start_fen(index).split(" ")[0] for index in range(960))
+    return _native_chess960_start_fen(index)
 
 
 def chess960_index_for_fen(fen):
@@ -274,13 +227,7 @@ def chess960_index_for_fen(fen):
     518, so callers use the game's variant flag - not this result - to tell a
     real Chess960 game from a standard one.
     """
-    fields = (fen or "").split(" ")
-    if len(fields) != 6 or "/" not in fields[0]:
-        return None
-    try:
-        return _chess960_placements().index(fields[0])
-    except ValueError:
-        return None
+    return _native_chess960_index_for_fen(fen or "")
 
 
 class EditBoard:

@@ -33,7 +33,7 @@ from checkpause.core.chess_board import chess960_start_fen
 from checkpause.core.endgames import load_endgames
 from checkpause.core.openings import load_openings, opening_display_name, opening_san
 from checkpause.core.pgn import game_from_moves
-from checkpause.core.pieces import BLACK, KING, PAWN, WHITE, Move, square, square_rank
+from checkpause.core.pieces import BLACK, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
 from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import BoardWorkspace
@@ -589,23 +589,6 @@ class PlayPage(QWidget):
         if self._variant == "chess960":
             self._prepare_game()
 
-    def _chess960_castling_move(self, from_square, to_square):
-        board = self._session.board
-        piece = board.piece_at(from_square)
-        if piece is None or piece.piece_type != KING:
-            return None
-        rank = square_rank(from_square)
-        if to_square not in (square(6, rank), square(2, rank)):
-            return None
-        for move in board.legal_moves:
-            if move.from_square != from_square or not board.is_castling(move):
-                continue
-            if board.is_kingside_castling(move) and to_square == square(6, rank):
-                return move
-            if board.is_queenside_castling(move) and to_square == square(2, rank):
-                return move
-        return None
-
     def _sync_start_mode(self):
         for mode, button in self._mode_buttons.items():
             button.setChecked(mode == self._start_mode)
@@ -806,7 +789,7 @@ class PlayPage(QWidget):
             move = Move(from_square, to_square, promotion=promotion)
 
         if move not in session.board.legal_moves and session.chess960:
-            castling = self._chess960_castling_move(from_square, to_square)
+            castling = session.board.castling_move(from_square, to_square)
             if castling is not None:
                 move = castling
         if move not in session.board.legal_moves:

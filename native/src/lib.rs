@@ -315,6 +315,8 @@ fn _checkpause_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(pgn_import::validate_fen, module)?)?;
     module.add_function(wrap_pyfunction!(review::win_percent, module)?)?;
     module.add_function(wrap_pyfunction!(review::classify_move, module)?)?;
+    module.add_function(wrap_pyfunction!(position::chess960_start_fen, module)?)?;
+    module.add_function(wrap_pyfunction!(position::chess960_index_for_fen, module)?)?;
     module.add_class::<book::OpeningBook>()?;
     module.add_class::<position::Position>()?;
     module.add_class::<puzzle_store::PuzzleReader>()?;

@@ -905,8 +905,13 @@ class BoardWidget(QWidget):
                 return False
         move = Move(from_square, to_square, promotion=promotion)
         if move not in self._board.legal_moves:
-            self.clear_selection()
-            return False
+            castling = None
+            if self._chess960 and hasattr(self._board, "castling_move"):
+                castling = self._board.castling_move(from_square, to_square)
+            if castling is None:
+                self.clear_selection()
+                return False
+            move = castling
         if self._tree_enabled and self._tree_root is not None and self._node is not None:
             return self._play_tree_move(move)
         if self._index < len(self._moves) and self._moves[self._index] == move:

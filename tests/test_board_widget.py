@@ -216,6 +216,15 @@ class BoardWidgetTests(unittest.TestCase):
         animation = board._animation
         self.assertEqual(animation["rook"], (chess.F1, chess.H1))
 
+    def test_chess960_king_drag_plays_the_castling(self):
+        board = BoardWidget()
+        board.set_chess960(True)
+        board.set_start_fen("rk5r/8/8/8/8/8/8/RK5R w KQkq - 0 1")
+        board.set_interactive(True, WHITE)
+
+        self.assertTrue(board.play_move(chess.B1, chess.G1))
+        self.assertEqual([move.uci() for move in board._moves], ["b1h1"])
+
     def test_edit_places_moves_and_removes_pieces(self):
         board = BoardWidget()
         board.start_edit()

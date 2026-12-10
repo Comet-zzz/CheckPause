@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use cozy_chess::{Board, CastleRights, Color, File, Move, Piece, Rank, Square};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -94,6 +96,141 @@ fn format_uci(mv: Move) -> String {
         text.push(promotion);
     }
     text
+}
+
+const CHESS960_COUNT: u16 = 960;
+
+fn chess960_back_rank(index: u16) -> [Piece; 8] {
+    let mut number = index;
+    let light_bishop = number % 4;
+    number /= 4;
+    let dark_bishop = number % 4;
+    number /= 4;
+    let queen = number % 6;
+    number /= 6;
+
+    let mut first = 0i32;
+    let mut second = 0i32;
+    for candidate in 0..4i32 {
+        let candidate_second = number as i32 + (3 - candidate) * (4 - candidate) / 2 - 5;
+        if candidate < candidate_second && (1..=4).contains(&candidate_second) {
+            first = candidate;
+            second = candidate_second;
+            break;
+        }
+    }
+
+    let light_file = (light_bishop * 2 + 1) as usize;
+    let dark_file = (dark_bishop * 2) as usize;
+    let mut queen_file = queen as usize;
+    if light_file.min(dark_file) <= queen_file {
+        queen_file += 1;
+    }
+    if light_file.max(dark_file) <= queen_file {
+        queen_file += 1;
+    }
+
+    let mut rank: [Option<Piece>; 8] = [None; 8];
+    let mut used = [false; 8];
+    for (file, piece) in [
+        (light_file, Piece::Bishop),
+        (dark_file, Piece::Bishop),
+        (queen_file, Piece::Queen),
+    ] {
+        rank[file] = Some(piece);
+        used[file] = true;
+    }
+
+    for file in 0..8 {
+        if !used[file] {
+            if first == 0 || second == 0 {
+                rank[file] = Some(Piece::Knight);
+                used[file] = true;
+            }
+            first -= 1;
+            second -= 1;
+        }
+    }
+
+    for file in 0..8 {
+        if !used[file] {
+            rank[file] = Some(Piece::Rook);
+            used[file] = true;
+            break;
+        }
+    }
+    for file in 1..8 {
+        if !used[file] {
+            rank[file] = Some(Piece::King);
+            used[file] = true;
+            break;
+        }
+    }
+    for file in 2..8 {
+        if !used[file] {
+            rank[file] = Some(Piece::Rook);
+            break;
+        }
+    }
+
+    std::array::from_fn(|file| rank[file].expect("chess960 slot"))
+}
+
+fn chess960_placement(index: u16) -> String {
+    let rank = chess960_back_rank(index);
+    let black: String = rank
+        .iter()
+        .map(|piece| piece_letter(*piece).to_ascii_lowercase())
+        .collect();
+    let white: String = rank.iter().map(|piece| piece_letter(*piece)).collect();
+    format!("{black}/pppppppp/8/8/8/8/PPPPPPPP/{white}")
+}
+
+#[pyfunction]
+pub fn chess960_start_fen(index: u16) -> PyResult<String> {
+    if index >= CHESS960_COUNT {
+        return Err(PyValueError::new_err(format!(
+            "chess960 position index not 0 <= {index} <= 959"
+        )));
+    }
+    let placement = chess960_placement(index);
+    let raw = format!("{placement} w KQkq - 0 1");
+    let (board, halfmove, fullmove) = parse_fen(Some(&raw)).map_err(PyValueError::new_err)?;
+    Ok(full_fen(&board, halfmove, fullmove))
+}
+
+fn chess960_placements() -> &'static [String] {
+    static PLACEMENTS: OnceLock<Vec<String>> = OnceLock::new();
+    PLACEMENTS.get_or_init(|| (0..CHESS960_COUNT).map(chess960_placement).collect())
+}
+
+#[pyfunction]
+pub fn chess960_index_for_fen(fen: &str) -> Option<u16> {
+    let parts: Vec<&str> = fen.split(' ').collect();
+    if parts.len() != 6 || !parts[0].contains('/') {
+        return None;
+    }
+    chess960_placements()
+        .iter()
+        .position(|placement| placement == parts[0])
+        .map(|index| index as u16)
+}
+
+fn castling_drag_move(board: &Board, from: Square, to: Square) -> Option<Move> {
+    for mv in all_legal_moves(board) {
+        if mv.from != from || !is_castle(board, mv) {
+            continue;
+        }
+        let file = if mv.to.file() > mv.from.file() {
+            File::G
+        } else {
+            File::C
+        };
+        if Square::new(file, mv.from.rank()) == to {
+            return Some(mv);
+        }
+    }
+    None
 }
 
 pub(crate) fn parse_uci(board: &Board, uci: &str, chess960: bool) -> Option<(Move, String)> {
@@ -520,6 +657,17 @@ impl Position {
             .collect())
     }
 
+    fn castling_move(&self, from: u8, to: u8) -> PyResult<Option<String>> {
+        if !self.chess960 {
+            return Ok(None);
+        }
+        let from = Square::try_index(from as usize)
+            .ok_or_else(|| PyValueError::new_err("square out of range"))?;
+        let to = Square::try_index(to as usize)
+            .ok_or_else(|| PyValueError::new_err("square out of range"))?;
+        Ok(castling_drag_move(&self.board, from, to).map(format_uci))
+    }
+
     fn is_legal(&self, uci: &str) -> bool {
         parse_uci(&self.board, uci, self.chess960).is_some()
     }
@@ -665,11 +813,39 @@ impl Position {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_fen, perft_board};
+    use super::{
+        castling_drag_move, chess960_index_for_fen, chess960_start_fen, format_uci, parse_fen,
+        perft_board,
+    };
 
     fn perft(fen: &str, depth: u32) -> u64 {
         let (board, _, _) = parse_fen(Some(fen)).unwrap();
         perft_board(&board, depth)
+    }
+
+    #[test]
+    fn chess960_start_positions_match_their_index() {
+        let standard = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        assert_eq!(chess960_start_fen(518).unwrap(), standard);
+        for index in [0u16, 1, 142, 517, 518, 959] {
+            let fen = chess960_start_fen(index).unwrap();
+            assert_eq!(chess960_index_for_fen(&fen), Some(index));
+        }
+    }
+
+    #[test]
+    fn chess960_king_two_square_drag_finds_the_rook_move() {
+        let (board, _, _) = parse_fen(Some("rk5r/8/8/8/8/8/8/RK5R w KQkq - 0 1")).unwrap();
+        let from = "b1".parse().unwrap();
+        assert_eq!(
+            castling_drag_move(&board, from, "g1".parse().unwrap()).map(format_uci),
+            Some("b1h1".to_owned())
+        );
+        assert_eq!(
+            castling_drag_move(&board, from, "c1".parse().unwrap()).map(format_uci),
+            Some("b1a1".to_owned())
+        );
+        assert!(castling_drag_move(&board, from, "f1".parse().unwrap()).is_none());
     }
 
     #[test]

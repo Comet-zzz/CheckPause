@@ -109,10 +109,25 @@ class NativeBoardTests(unittest.TestCase):
                         expected.is_queenside_castling(expected_move),
                     )
 
+    def test_chess960_start_fens_match_python_chess(self):
+        for index in range(960):
+            with self.subTest(index=index):
+                self.assertEqual(
+                    chess960_start_fen(index),
+                    chess.Board.from_chess960_pos(index).fen(),
+                )
+
     def test_chess960_start_positions_map_back_to_their_setup_number(self):
-        for index in (0, 142, 518, 959):
+        for index in range(960):
             with self.subTest(index=index):
                 self.assertEqual(chess960_index_for_fen(chess960_start_fen(index)), index)
+
+    def test_chess960_castling_move_maps_a_two_square_drag(self):
+        board = RulesBoard("rk5r/8/8/8/8/8/8/RK5R w KQkq - 0 1", chess960=True)
+        self.assertEqual(board.castling_move(1, 6).uci(), "b1h1")
+        self.assertEqual(board.castling_move(1, 2).uci(), "b1a1")
+        self.assertIsNone(board.castling_move(1, 5))
+        self.assertIsNone(RulesBoard().castling_move(4, 6))
 
     def test_non_start_positions_have_no_chess960_setup_number(self):
         after_e4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
