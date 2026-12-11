@@ -2,8 +2,9 @@
 
 The script boots the actual ``MainWindow`` on Qt's offscreen platform, loads a
 real game and runs a real local Stockfish analysis so every score, arrow and
-label in the pictures is genuine, then fills the puzzles hub, puzzle records,
-chat and statistics pages with representative content and saves window grabs under
+label in the pictures is genuine, then captures the play setup and fills the
+puzzles hub, puzzle records, chat and statistics pages with representative
+content and saves window grabs under
 ``docs/readme/<language>/``. Every grab uses the same fixed capture size and
 layout; nothing is resized or rescaled. One animated GIF walks the analysis
 board through the decisive phase of the game, and the chat shot replays a
@@ -50,7 +51,7 @@ from checkpause.config import DEFAULT_ANALYSIS_DEPTH
 from checkpause.core.engine import StockfishAnalyzer
 from checkpause.core.pgn import parse_single_game
 from checkpause.core.review import classify
-from checkpause.data.profile import create_profile, delete_profile, save_profile
+from checkpause.data.profile import create_profile, save_profile
 from checkpause.data.puzzles import PuzzleCollection, builtin_collection
 from checkpause.data.settings import MODE_LOCAL, set_ai_mode
 from checkpause.gui.main_window import MainWindow
@@ -125,7 +126,6 @@ def _folder(language):
 
 def _boot_window(language, with_profile):
     """Create a fresh window; ``with_profile`` skips the welcome screen."""
-    delete_profile()
     if with_profile:
         create_profile("player", language)
         # The fresh settings default to the cloud tier, which without an
@@ -147,6 +147,14 @@ def _capture_welcome(language):
     _grab(window, _folder(language) / "welcome.png")
     window.hide()
     return window
+
+
+def _capture_play(window, language):
+    window._module = "play"
+    window._show_module()
+    window.play_page.reset()
+    _pump(150)
+    _grab(window, _folder(language) / "play.png")
 
 
 def _open_game(window, pgn, language):
@@ -188,6 +196,10 @@ def _goto_ply(window, records, ply):
             lines.append({"uci": alt["uci"], "margin": alt.get("cp"), "mate": alt.get("mate")})
     window.board.apply_live_eval(lines[:3], DEFAULT_ANALYSIS_DEPTH)
     _pump(450)  # let the evaluation bar animation finish
+    # Scroll the move list once the final layout is in place, so the current
+    # move is visible instead of the top of the game.
+    window.analysis_page.set_current_ply(ply)
+    _pump(50)
 
 
 def _capture_analysis(window, language):
@@ -322,6 +334,7 @@ def _capture_language(language):
     _capture_stats(window, language)
     _capture_puzzle(window, language)
     _capture_puzzle_records(window, language)
+    _capture_play(window, language)
 
     window._module = "analysis"
     window._show_module()
@@ -344,6 +357,10 @@ def main():
         _capture_language("zh-CN"),
     ]
     print("done")
+    for window in windows:
+        window._installing_update = True  # skip the interactive close prompt
+        window.close()
+    _pump(100)
     del windows
     app.quit()
     shutil.rmtree(_TEMP_HOME, ignore_errors=True)

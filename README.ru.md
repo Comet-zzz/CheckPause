@@ -1,6 +1,6 @@
 ﻿# ♟️ CheckPause
 
-<a href="#⬇️-скачать"><img alt="Загрузки" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=%D0%97%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue?style=for-the-badge)](README.ru.md)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
@@ -21,6 +21,7 @@ CheckPause использует Stockfish для анализа, а затем �
 - Stockfish оценивает каждый полуход в фоне, с индикатором прогресса и кнопкой остановки; ходы из дебютной книги распознаются по встроенной книге Polyglot и пропускают расчёт движка.
 - Каждый ход получает оценку — Блестящий, Отличный, Лучший, Превосходный, Хороший, Теоретический, Вынужденный, Единственный ход, Неточность, Ошибка, Зевок, Грубая ошибка — а затем всей партии выставляется рейтинг точности.
 - Нажмите на любой ход, чтобы перейти к позиции, или прокручивайте партию колесом мыши.
+- Поддерживаются обычные шахматы и Chess960: можно загрузить любую из 960 начальных позиций по номеру, а при импорте партии Chess960 её номер восстанавливается автоматически.
 
 ### 💬 Спрашивайте о данных движка простым языком
 
@@ -47,6 +48,7 @@ CheckPause использует Stockfish для анализа, а затем �
 
 - Ползунок рейтинга 100–3000; значения от 1320 калибруются встроенным ограничителем Elo Stockfish, а ниже него уровень навыка и лимит узлов приближают рейтинг.
 - Типовые контроли времени (от 1+0 до 30+0, с добавлением или без ограничения), белые или чёрные, выбор дебютов и эндшпилей.
+- Обычные правила или Chess960: введите номер начальной позиции 960, а «Новая партия» вытянет новую расстановку.
 - Ходы кликом, выбор фигуры при превращении, отмена хода, сдача — и отправка партии в анализ одним нажатием после окончания. Настройки блокируются, пока партия идёт, и разблокируются по кнопке «Новая партия».
 
 ### 🎓 Основы игры
@@ -107,6 +109,7 @@ CheckPause использует Stockfish для анализа, а затем �
 
 - **Нужен ли аккаунт?** Нет. Анализ доски, игра и локальные задачи работают офлайн без аккаунта; облачный аккаунт добавляет облачный AI, онлайн-задачи и синхронизацию рейтинга/ошибок.
 - **Нужен ли API-ключ?** Только для AI-чата. Укажите свой ключ в меню шестерёнки → «Настройки API...» или войдите, чтобы использовать облачный тариф.
+- **Поддерживается ли Chess960?** Да. И анализ, и игра работают с Chess960: начальную позицию можно загрузить по номеру, а партии 960 — импортировать.
 - **Загружается ли моя партия?** Локальный анализ движка никогда не покидает ваш компьютер. Когда вы задаёте вопросы AI, партия и данные движка отправляются настроенной вами модели; облачные функции отправляют на checkpause.com только необходимое.
 - **Почему Windows SmartScreen / macOS предупреждают?** Сборки не подписаны: в Windows выберите «Подробнее → Выполнить в любом случае», в macOS щёлкните правой кнопкой по значку → «Открыть».
 
