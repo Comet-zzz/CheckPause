@@ -1,3 +1,62 @@
+# v2.3.0 – Chess960 & Native Chess Core
+
+> **A major release: Chess960 arrives for both play and analysis, and the runtime no longer depends on python-chess — all chess logic now runs on the project's own code and Rust rules core.**
+
+---
+
+## 🎯 What's New
+
+### ♟️ Chess960
+- 对弈新增 Chess960 模式：支持 960 易位，引擎对局与实时分析按 960 规则处理；960 对局可导入分析工具，「新对局」会重新抽取布局。
+- 分析右侧面板顶部新增 Chess960，可直接新建 960 局面并分析；输入或步进起始局面编号后载入，导入 960 对局会自动回显编号。
+- 960 初始局面下「开始分析」会在走子后才可用，实时评估不受影响。
+- 修复 960 下王无法易位的问题；起始局面编号与易位解析改由原生模块处理。
+
+- Added a Chess960 mode to Play, with 960 castling; engine games and live analysis follow Chess960 rules, 960 games can be imported into analysis, and New Game draws a fresh layout.
+- Added Chess960 to the analysis side panel: create and analyse a 960 position directly, type or step through a start-position index to load it, and imported 960 games show their index automatically.
+- In a 960 starting position, Start Analysis becomes available only after a move, while live evaluation is unaffected.
+- Fixed kings being unable to castle in 960; start-position indices and castling parsing now run in the native module.
+
+### 🐞 Board fixes
+- 修复拖动棋子时棋子边缘模糊的问题。
+
+- Fixed pieces looking blurred at the edges while being dragged.
+
+### 🧠 Native chess core
+- 运行时彻底移除对 python-chess 的依赖，棋类逻辑改由项目内实现与 Rust 规则内核承担，界面和主要交互保持不变。
+- 颜色、棋子、着法、格子与位板等基础类型全部由项目内逻辑驱动；棋谱系统完整支持变例、注释、NAG 与结果标记。
+- 引擎改为项目内直接实现的 UCI 通信；走子合法性、将军与将杀、重复局面、50 回合、易位与吃过路兵等规则由 Rust 计算，并支持 Chess960 的 X-FEN 易位。
+- 安装包不再包含 python-chess，运行时依赖更少、更可控。
+
+- Removed python-chess from the runtime entirely; all chess logic now runs on the project's own implementation and Rust rules core, while the interface and key interactions stay the same.
+- Core types such as colour, piece, move, square and bitboard are driven by internal logic; the PGN system fully supports variations, comments, NAGs and result markers.
+- The engine now uses an internal UCI client; move legality, check and checkmate, repetition, the 50-move rule, castling and en passant run in Rust, including X-FEN castling for Chess960.
+- The installer no longer bundles python-chess, reducing and clarifying runtime dependencies.
+
+## 🛠️ Full Changelog
+- feat(play): add Chess960 mode with its own setup entry
+- feat(gui): add Chess960 setup controls to analysis and play
+- feat(native): move Chess960 setup and castling into Rust
+- fix(board): show a ghost on the drag origin
+- refactor(core): add internal chess types and drop the python-chess fallback
+- refactor(pgn): build games on an internal PGN tree and writer
+- feat(engine): replace chess.engine with an internal UCI client
+- refactor(native): move the Rust crate to native/
+- perf(data): accelerate puzzle imports and PGN scanning
+- build: verify the native module is bundled
+
+---
+
+## ⚠️ Breaking Changes
+
+- No breaking changes.
+
+---
+
+**Full Changelog**: https://github.com/Comet-zzz/CheckPause/compare/v2.2.3...v2.3.0
+
+---
+
 # v2.2.3 – Scroll Wheel & Puzzle Labels
 
 > **A small patch: on the analysis board the mouse wheel now advances through moves in both directions, and the puzzle training result labels are shorter.**
