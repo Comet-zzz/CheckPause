@@ -1,7 +1,9 @@
 import random
 import time
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -38,13 +40,15 @@ from checkpause.core.play_session import PlaySession
 from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.opening_picker import choose_opening_dialog
-from checkpause.gui.theme import LIGHT, danger_color
+from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.move_list import MoveListWidget
 from checkpause.gui.workers import PlayEngineWorker
 from checkpause.i18n import t
+from checkpause.resources import resource_path
 
 CLOCK_TICK_MS = 100
+CONTROL_HEIGHT = 40
 
 START_MODES = ("standard", "opening", "endgame")
 VARIANTS = ("standard", "chess960")
@@ -56,6 +60,57 @@ def _shorten(text, limit=48):
     if len(text) <= limit:
         return text
     return text[: limit - 1].rstrip() + "…"
+
+
+def _piece_pixmap(piece_set, code, size):
+    renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
+    if not renderer.isValid():
+        return QPixmap()
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    renderer.render(painter)
+    painter.end()
+    return pixmap
+
+
+class _TimeCombo(QComboBox):
+    """The time-control picker.
+
+    Two quirks are handled here: the popup always drops straight down under the
+    field (Qt normally realigns it around the current selection, so the list
+    jumps around), and a fixed clock icon is painted inside the closed field so
+    the box reads as a timer while the list itself stays plain.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._prefix = QIcon()
+
+    def set_prefix_icon(self, icon):
+        self._prefix = icon
+        self.update()
+
+    def showPopup(self):
+        super().showPopup()
+        view = self.view()
+        if view is None:
+            return
+        popup = view.window()
+        anchor = self.mapToGlobal(QPoint(0, self.height()))
+        width = max(self.width(), popup.width())
+        popup.setGeometry(anchor.x(), anchor.y(), width, popup.height())
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self._prefix.isNull():
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawPixmap(8, (self.height() - 16) // 2, self._prefix.pixmap(16, 16))
+        painter.end()
 
 
 class PlayPage(QWidget):
@@ -118,7 +173,31 @@ class PlayPage(QWidget):
         self._btn_resign.setIconSize(QSize(16, 16))
         self._btn_choose_opening.setIcon(action_icon(self._theme, "list"))
         self._btn_choose_opening.setIconSize(QSize(14, 14))
+        self._refresh_setup_icons()
         self._update_pause_button()
+
+    def _refresh_setup_icons(self):
+        variant_icons = {"standard": "learn_king", "chess960": "learn_backrank"}
+        for variant, button in self._variant_buttons.items():
+            button.setIcon(action_icon(self._theme, variant_icons[variant], size=16))
+            button.setIconSize(QSize(16, 16))
+        for color, code in ((WHITE, "wK"), (BLACK, "bK")):
+            button = self._side_buttons[color]
+            button.setIcon(QIcon(_piece_pixmap(self._piece_set, code, 18)))
+            button.setIconSize(QSize(18, 18))
+        self._refresh_time_icons()
+
+    def _refresh_time_icons(self):
+        infinity = action_icon(
+            self._theme, "infinity", size=18, color=token_color(self._theme, "text")
+        )
+        for index, control in enumerate(PLAY_TIME_CONTROLS):
+            if index < self._time_combo.count():
+                self._time_combo.setItemIcon(
+                    index, infinity if control["base"] is None else QIcon()
+                )
+        muted = token_color(self._theme, "text_muted")
+        self._time_combo.set_prefix_icon(action_icon(self._theme, "clock", size=16, color=muted))
 
     def _build_panel(self):
         panel = QWidget()
@@ -229,26 +308,24 @@ class PlayPage(QWidget):
         layout.setContentsMargins(0, 2, 0, 0)
         layout.setSpacing(12)
 
-        self._side_label = QLabel()
-        self._side_label.setObjectName("fieldLabel")
-        self._time_label = QLabel()
-        self._time_label.setObjectName("fieldLabel")
         self._side_buttons = {}
         self._side_group = QButtonGroup(self)
         self._side_group.setExclusive(True)
         side_segments = self._build_side_segments()
 
-        self._time_combo = QComboBox()
+        self._time_combo = _TimeCombo()
+        self._time_combo.setObjectName("timeCombo")
         self._time_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._time_combo.setFixedHeight(CONTROL_HEIGHT)
+        self._time_combo.setIconSize(QSize(18, 18))
         self._time_combo.currentIndexChanged.connect(self._on_time_changed)
 
+        side_segments.setFixedHeight(CONTROL_HEIGHT)
         fields = QGridLayout()
         fields.setHorizontalSpacing(12)
         fields.setVerticalSpacing(6)
-        fields.addWidget(self._side_label, 0, 0)
-        fields.addWidget(self._time_label, 0, 1)
-        fields.addWidget(side_segments, 1, 0)
-        fields.addWidget(self._time_combo, 1, 1)
+        fields.addWidget(side_segments, 0, 0)
+        fields.addWidget(self._time_combo, 0, 1)
         fields.setColumnStretch(0, 1)
         fields.setColumnStretch(1, 1)
         layout.addLayout(fields)
@@ -330,13 +407,21 @@ class PlayPage(QWidget):
         self._chess960_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._chess960_spin.setKeyboardTracking(False)
         self._chess960_spin.lineEdit().returnPressed.connect(self._load_960)
-        self._chess960_meta = QLabel()
-        self._chess960_meta.setObjectName("positionMeta")
+        self._chess960_rank = QWidget()
+        rank_row = QHBoxLayout(self._chess960_rank)
+        rank_row.setContentsMargins(0, 0, 0, 0)
+        rank_row.setSpacing(1)
+        self._chess960_pieces = []
+        for _ in range(8):
+            piece_label = QLabel()
+            piece_label.setFixedSize(18, 18)
+            rank_row.addWidget(piece_label)
+            self._chess960_pieces.append(piece_label)
         self._btn_load_960 = QPushButton()
         self._btn_load_960.clicked.connect(self._load_960)
 
         row.addWidget(self._chess960_spin, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(self._chess960_meta, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._chess960_rank, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
         row.addWidget(self._btn_load_960, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(card)
@@ -541,6 +626,11 @@ class PlayPage(QWidget):
                 return control
         return PLAY_TIME_CONTROLS[0]
 
+    def _time_text(self, control):
+        if control["base"] is None:
+            return ""
+        return f"{control['base'] // 60}+{control['increment']}"
+
     def _selected_opening(self):
         if 0 <= self._opening_index < len(self._openings):
             return self._openings[self._opening_index]
@@ -573,11 +663,14 @@ class PlayPage(QWidget):
 
     def _update_chess960_card(self):
         board = RulesBoard(chess960_start_fen(self._chess960_index), chess960=True)
-        back_rank = []
         for file in range(8):
             piece = board.piece_at(square(file, 0))
-            back_rank.append(piece.symbol().upper() if piece is not None else "?")
-        self._chess960_meta.setText(t("play_960_meta", self._language, layout=" ".join(back_rank)))
+            label = self._chess960_pieces[file]
+            if piece is None:
+                label.clear()
+            else:
+                code = "w" + piece.symbol().upper()
+                label.setPixmap(_piece_pixmap(self._piece_set, code, 18))
         self._chess960_spin.blockSignals(True)
         self._chess960_spin.setValue(self._chess960_index)
         self._chess960_spin.blockSignals(False)
@@ -937,6 +1030,8 @@ class PlayPage(QWidget):
     def set_piece_set(self, name):
         self._piece_set = name
         self.board.set_piece_set(name)
+        self._refresh_setup_icons()
+        self._update_chess960_card()
 
     def set_board_theme(self, name):
         self._board_theme = name
@@ -1000,8 +1095,8 @@ class PlayPage(QWidget):
         self._language = language
         self.board.retranslate(language)
 
-        self._side_buttons[WHITE].setText(t("play_side_white", language))
-        self._side_buttons[BLACK].setText(t("play_side_black", language))
+        self._side_buttons[WHITE].setAccessibleName(t("play_side_white", language))
+        self._side_buttons[BLACK].setAccessibleName(t("play_side_black", language))
         side_index = 0 if self._session.human_color == WHITE else 1
         for index, color in enumerate(SIDE_ORDER):
             self._side_buttons[color].setChecked(index == side_index)
@@ -1013,10 +1108,12 @@ class PlayPage(QWidget):
         self._time_combo.blockSignals(True)
         self._time_combo.clear()
         for control in PLAY_TIME_CONTROLS:
-            self._time_combo.addItem(t("play_time_" + control["id"], language), control["id"])
+            self._time_combo.addItem(self._time_text(control), control["id"])
         time_index = self._time_combo.findData(self._time_id)
         self._time_combo.setCurrentIndex(max(0, time_index))
         self._time_combo.blockSignals(False)
+        self._refresh_time_icons()
+        self._time_combo.setAccessibleName(t("play_time_label", language))
 
         self._endgame_combo.blockSignals(True)
         self._endgame_combo.clear()
@@ -1044,9 +1141,7 @@ class PlayPage(QWidget):
             button.setText(label)
             button.setAccessibleName(label)
 
-        self._side_label.setText(t("play_side_label", language))
         self._level_label.setText(t("play_level_label", language))
-        self._time_label.setText(t("play_time_label", language))
         self._start_label.setText(t("play_start_position_label", language))
         self._chess960_label.setText(t("play_960_label", language))
         self._btn_choose_opening.setText(t("play_choose_opening", language))

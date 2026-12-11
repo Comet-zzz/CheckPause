@@ -149,6 +149,7 @@ class BoardWidget(QWidget):
         self._btn_undo.clicked.connect(self.undo)
         self._btn_undo.setVisible(False)
         self._btn_flip.clicked.connect(self.flip)
+        self._btn_flip.setEnabled(False)
         self._btn_edit = QPushButton()
         self._btn_edit.setCheckable(True)
         self._btn_edit.setMinimumWidth(44)
@@ -1462,6 +1463,7 @@ class BoardWidget(QWidget):
         self._btn_next.setEnabled(has_next)
         self._btn_last.setEnabled(has_next)
         self._btn_undo.setEnabled(self._interactive and has_undo)
+        self._btn_flip.setEnabled(self._editable or has_prev or has_next)
 
         self._emit_position_changed()
 

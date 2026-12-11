@@ -341,6 +341,9 @@ QLineEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled {
 QComboBox {
     padding: 5px 10px;
 }
+#timeCombo {
+    padding: 5px 10px 5px 30px;
+}
 QComboBox::drop-down {
     border: none;
     background: transparent;
