@@ -10,6 +10,7 @@ dependencies = [
  "cozy-chess-types",
  "csv",
  "pyo3",
+ "pyo3-build-config",
  "serde",
  "serde_json",
 ]
