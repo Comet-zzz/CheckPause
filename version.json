@@ -1,15 +1,15 @@
 {
-  "latest": "2.2.3",
-  "notes": "修复分析界面鼠标滚轮下滚无法前进查看棋谱的问题。",
-  "notes_en": "Fixed the analysis board ignoring mouse-wheel scrolls that tried to advance.",
+  "latest": "2.3.0",
+  "notes": "新增 Chess960 模式（对弈与分析），并彻底移除运行时对 python-chess 的依赖，棋类逻辑改由项目内实现与 Rust 规则内核承担。",
+  "notes_en": "Adds Chess960 for play and analysis, and removes the python-chess runtime dependency — all chess logic now runs on the project's own code and Rust rules core.",
   "sha256": {
-    "windows-x86_64": "c779e38c4cc58e15961f45f2226e2aa37d641d0818f7c7a4665dba494f7c9bd1"
+    "windows-x86_64": "45e34af68d804e66929ddb243ecc1fff7c32f6d6ad817aec6aaf9a05ec87d4d1"
   },
-  "sig": "E10c8g5a7RNxwF44/5Vmd3EAxPJb6hFsl+aFE81AQB3wl28d/69B6u3vrj3+TUOsZxyA32PtvREgcY38enkCBw==",
-  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip",
+  "sig": "Pi+s2s/P8H9pi5SsPKPa6j3Im26Tda2r69GaGUIufyQc/5+n9yLNc7j65bk29ayMhMLMJRYm+wQ2W1xWMcKNAg==",
+  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip",
   "urls": {
-    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg",
-    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg",
-    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip"
+    "macos-arm64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg",
+    "macos-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg",
+    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip"
   }
 }

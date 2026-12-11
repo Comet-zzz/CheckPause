@@ -1,6 +1,6 @@
-# ♟️ CheckPause
+﻿# ♟️ CheckPause
 
-<a href="#⬇️-download"><img alt="Downloads" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=Download&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="#⬇️-download"><img alt="Downloads" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=Download&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Chinese](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](README.md)
@@ -77,7 +77,7 @@ Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Pyth
 
 ### Windows users
 
-1. Get `CheckPause_Setup_2.2.3.zip` from the Download section at the end of this file, then extract it to get `CheckPause_Setup_2.2.3.exe`.
+1. Get `CheckPause_Setup_2.3.0.zip` from the Download section at the end of this file, then extract it to get `CheckPause_Setup_2.3.0.exe`.
 2. Run the installer and follow the prompts — no administrator rights needed, and a desktop shortcut is optional.
 3. Launch CheckPause from the desktop or Start Menu; the first launch lets you sign in to a cloud account, create one, or continue offline.
 4. Open the gear menu in the side rail → API settings... and fill in the API key, base URL and model name for an OpenAI-compatible endpoint (for example DeepSeek).
@@ -116,26 +116,26 @@ Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Pyth
 
 - Pieces come from Lichess open-source piece sets (cburnett, merida, chessnut, fantasy, spatial, celtic, kiwen-suwi, rhosgfx, totoy, mpchess), each owned by its author under GPLv2+ / Apache-2.0 / MIT / CC BY / CC0 licenses.
 - Engine: [Stockfish](https://stockfishchess.org/) (GPLv3); the opening book is compiled from public opening lines. Puzzle data comes from the [Lichess puzzle database](https://database.lichess.org/) (CC0).
-- Python libraries: python-chess (GPL-3.0+), openai (Apache-2.0), PySide6 (LGPL-3.0), numpy (BSD-3-Clause and bundled licenses), onnxruntime (MIT), cryptography (Apache-2.0 or BSD-3-Clause), python-dotenv (BSD-3-Clause). See [LICENSE](LICENSE) for the full third-party list.
+- Python libraries: openai (Apache-2.0), PySide6 (LGPL-3.0), numpy (BSD-3-Clause and bundled licenses), onnxruntime (MIT), cryptography (Apache-2.0 or BSD-3-Clause), python-dotenv (BSD-3-Clause). See [LICENSE](LICENSE) for the full third-party list.
 - The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) and uses its official Simplified Chinese language file (`installer/languages/ChineseSimplified.isl`, maintained by Zhenghan Yang).
-- License: CheckPause is proprietary software — Copyright (C) 2026 CometZZZ, all rights reserved. See [LICENSE](LICENSE). Bundled components keep their own terms, including Stockfish (GPLv3, separate process), python-chess (GPL-3.0+), and the piece sets listed above.
+- License: CheckPause is proprietary software — Copyright (C) 2026 CometZZZ, all rights reserved. See [LICENSE](LICENSE). Bundled components keep their own terms, including Stockfish (GPLv3, separate process) and the piece sets listed above.
 
 ---
 
 ## ⬇️ Download
 
-**Latest: CheckPause v2.2.3 (Windows x64)**
+**Latest: CheckPause v2.3.0 (Windows x64)**
 
-- 🚀 **Global CDN (recommended)**: [CheckPause_Setup_2.2.3.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip) — served from Cloudflare R2, usually much faster than the old mirror outside mainland China
-- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip) (138.9 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
-- SHA-256: `C779E38C4CC58E15961F45F2226E2AA37D641D0818F7C7A4665DBA494F7C9BD1` (the zip; both links serve the identical file)
-- **Extract the zip** to get `CheckPause_Setup_2.2.3.exe` (SHA-256 `814C9A74FA6F8D5F7E3520970995FF196CEF9213F21F4B019674052608F6F24E`), then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.
+- 🚀 **Global CDN (recommended)**: [CheckPause_Setup_2.3.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip) — served from Cloudflare R2, usually much faster than the old mirror outside mainland China
+- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip) (123.7 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
+- SHA-256: `45E34AF68D804E66929DDB243ECC1FFF7C32F6D6AD817AEC6AAF9A05EC87D4D1` (the zip; both links serve the identical file)
+- **Extract the zip** to get `CheckPause_Setup_2.3.0.exe` (SHA-256 `FEF112BAD4AD345F335519A1D5ADCE33C39050E0BDAE17801033B1829BB579B6`), then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.
 
-**Latest: CheckPause v2.2.3 (macOS)**
+**Latest: CheckPause v2.3.0 (macOS)**
 
-- 🚀 **Global CDN (recommended)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg) (177.0 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg) (100.2 MiB)
-- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.2.3) (both `.dmg` files on the release page)
-- SHA-256: arm64 `41A50080338A2EC81D41CE3AE20CC0FFD8316077A9D3C5EA026C8AD3B0CD00CE`, Intel `21B5731B84904B2DD45A5EFAB983E3AFAA5DD913DDB7EE087FEF8E3C6D057AB4`
+- 🚀 **Global CDN (recommended)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg) (149.6 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg) (73.4 MiB)
+- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.3.0) (both `.dmg` files on the release page)
+- SHA-256: arm64 `5125D592082656ACB906A5C168150EE138B85E5520986095A629553ABB0B53DD`, Intel `EB83F7C142357302132642CD797E36EBDCBF135E3B909321F92102E5180D953B`
 - Open the `.dmg`, drag CheckPause into Applications, then **right-click the icon → Open** the first time (the build is unsigned and not notarized).
 - All releases: https://github.com/Comet-zzz/CheckPause/releases
 

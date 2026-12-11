@@ -1,6 +1,6 @@
-# ♟️ CheckPause
+﻿# ♟️ CheckPause
 
-<a href="#⬇️-скачать"><img alt="Загрузки" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=%D0%97%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause-2.2.3-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="#⬇️-скачать"><img alt="Загрузки" src="https://img.shields.io/github/downloads/Comet-zzz/CheckPause/total?style=for-the-badge&label=%D0%97%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=brightgreen"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue?style=for-the-badge)](README.ru.md)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
@@ -77,7 +77,7 @@ CheckPause использует Stockfish для анализа, а затем �
 
 ### Пользователям Windows
 
-1. Скачайте `CheckPause_Setup_2.2.3.zip` из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить `CheckPause_Setup_2.2.3.exe`.
+1. Скачайте `CheckPause_Setup_2.3.0.zip` из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить `CheckPause_Setup_2.3.0.exe`.
 2. Запустите установщик и следуйте подсказкам — права администратора не нужны, ярлык на рабочем столе создаётся по желанию.
 3. Запустите CheckPause с рабочего стола или из меню «Пуск»; при первом запуске можно войти в облачный аккаунт, создать его или продолжить офлайн.
 4. Откройте меню шестерёнки на боковой панели → «Настройки API...» и укажите API-ключ, базовый URL и имя модели для OpenAI-совместимого сервиса (например, DeepSeek).
@@ -116,26 +116,26 @@ CheckPause использует Stockfish для анализа, а затем �
 
 - Фигуры взяты из открытых наборов Lichess (cburnett, merida, chessnut, fantasy, spatial, celtic, kiwen-suwi, rhosgfx, totoy, mpchess), каждый принадлежит своему автору и распространяется по лицензиям GPLv2+ / Apache-2.0 / MIT / CC BY / CC0.
 - Движок: [Stockfish](https://stockfishchess.org/) (GPLv3); дебютная книга собрана из публичных дебютных линий. Данные задач — из [базы задач Lichess](https://database.lichess.org/) (CC0).
-- Python-библиотеки: python-chess (GPL-3.0+), openai (Apache-2.0), PySide6 (LGPL-3.0), numpy (BSD-3-Clause и встроенные лицензии), onnxruntime (MIT), cryptography (Apache-2.0 или BSD-3-Clause), python-dotenv (BSD-3-Clause). Полный список третьих сторон — в [LICENSE](LICENSE).
+- Python-библиотеки: openai (Apache-2.0), PySide6 (LGPL-3.0), numpy (BSD-3-Clause и встроенные лицензии), onnxruntime (MIT), cryptography (Apache-2.0 или BSD-3-Clause), python-dotenv (BSD-3-Clause). Полный список третьих сторон — в [LICENSE](LICENSE).
 - Установщик собран с помощью [Inno Setup](https://jrsoftware.org/isinfo.php) и использует его официальный файл упрощённого китайского языка (`installer/languages/ChineseSimplified.isl`, сопровождает Zhenghan Yang).
-- Лицензия: CheckPause — проприетарное ПО, Copyright (C) 2026 CometZZZ, все права защищены. См. [LICENSE](LICENSE). Встроенные компоненты сохраняют свои условия, включая Stockfish (GPLv3, отдельный процесс), python-chess (GPL-3.0+) и перечисленные выше наборы фигур.
+- Лицензия: CheckPause — проприетарное ПО, Copyright (C) 2026 CometZZZ, все права защищены. См. [LICENSE](LICENSE). Встроенные компоненты сохраняют свои условия, включая Stockfish (GPLv3, отдельный процесс) и перечисленные выше наборы фигур.
 
 ---
 
 ## ⬇️ Скачать
 
-**Последняя версия: CheckPause v2.2.3 (Windows x64)**
+**Последняя версия: CheckPause v2.3.0 (Windows x64)**
 
-- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause_Setup_2.2.3.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip) — раздаётся через Cloudflare R2, обычно гораздо быстрее старого зеркала за пределами материкового Китая
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.2.3/CheckPause_Setup_2.2.3.zip) (138.9 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
-- SHA-256: `C779E38C4CC58E15961F45F2226E2AA37D641D0818F7C7A4665DBA494F7C9BD1` (архив; обе ссылки ведут на один и тот же файл)
-- **Распакуйте архив**, чтобы получить `CheckPause_Setup_2.2.3.exe` (SHA-256 `814C9A74FA6F8D5F7E3520970995FF196CEF9213F21F4B019674052608F6F24E`), затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».
+- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause_Setup_2.3.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip) — раздаётся через Cloudflare R2, обычно гораздо быстрее старого зеркала за пределами материкового Китая
+- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip) (123.7 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
+- SHA-256: `45E34AF68D804E66929DDB243ECC1FFF7C32F6D6AD817AEC6AAF9A05EC87D4D1` (архив; обе ссылки ведут на один и тот же файл)
+- **Распакуйте архив**, чтобы получить `CheckPause_Setup_2.3.0.exe` (SHA-256 `FEF112BAD4AD345F335519A1D5ADCE33C39050E0BDAE17801033B1829BB579B6`), затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».
 
-**Последняя версия: CheckPause v2.2.3 (macOS)**
+**Последняя версия: CheckPause v2.3.0 (macOS)**
 
-- 🚀 **Глобальный CDN (рекомендуется)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg) (177.0 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg) (100.2 MiB)
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.2.3) (оба `.dmg` на странице релиза)
-- SHA-256: arm64 `41A50080338A2EC81D41CE3AE20CC0FFD8316077A9D3C5EA026C8AD3B0CD00CE`, Intel `21B5731B84904B2DD45A5EFAB983E3AFAA5DD913DDB7EE087FEF8E3C6D057AB4`
+- 🚀 **Глобальный CDN (рекомендуется)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg) (149.6 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg) (73.4 MiB)
+- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.3.0) (оба `.dmg` на странице релиза)
+- SHA-256: arm64 `5125D592082656ACB906A5C168150EE138B85E5520986095A629553ABB0B53DD`, Intel `EB83F7C142357302132642CD797E36EBDCBF135E3B909321F92102E5180D953B`
 - Откройте `.dmg`, перетащите CheckPause в «Программы», затем при первом запуске **щёлкните правой кнопкой по значку → «Открыть»** (сборка не подписана и не нотаризована).
 - Все релизы: https://github.com/Comet-zzz/CheckPause/releases
 
