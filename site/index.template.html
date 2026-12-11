@@ -342,14 +342,14 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <span class="kicker">Latest update // v2.2.3 · 2026-12-05</span>
+        <span class="kicker">Latest update // v2.3.0 · 2026-12-11</span>
         <h1 class="hero-title">
-          <span class="only-zh">增加了<span class="hi">分支探索</span></span>
-          <span class="only-en">Added <span class="hi">branch exploration</span></span>
+          <span class="only-zh">新增 <span class="hi">Chess960</span></span>
+          <span class="only-en">Added <span class="hi">Chess960</span></span>
         </h1>
         <p class="hero-lede">
-          <span class="only-zh">修复了一些已知BUG；优化了更新功能。</span>
-          <span class="only-en">Fixed some known bugs; improved the update feature.</span>
+          <span class="only-zh">运行时移除 python-chess，棋类逻辑改由项目内实现与 Rust 规则内核承担。</span>
+          <span class="only-en">The python-chess runtime dependency is gone; all chess logic now runs on the project's own code and Rust rules core.</span>
         </p>
         <div class="actions">
           <a class="btn btn-primary" href="#download">
@@ -362,8 +362,8 @@
           </a>
         </div>
         <p class="micro">
-          <span class="only-zh">Windows / macOS · v2.2.3 · 安装无需管理员权限</span>
-          <span class="only-en">Windows / macOS · v2.2.3 · No admin rights needed</span>
+          <span class="only-zh">Windows / macOS · v2.3.0 · 安装无需管理员权限</span>
+          <span class="only-en">Windows / macOS · v2.3.0 · No admin rights needed</span>
           <br>
           <span class="only-zh">客服邮箱 · <a href="mailto:support@checkpause.com">support@checkpause.com</a></span>
           <span class="only-en">Support · <a href="mailto:support@checkpause.com">support@checkpause.com</a></span>
@@ -451,7 +451,7 @@
         <article class="feature reveal">
           <span class="num">02</span>
           <h3><span class="only-zh">对弈</span><span class="only-en">Play</span></h3>
-          <p><span class="only-zh">100–3000 难度的对局；计时、执白/执黑、开局与残局。</span><span class="only-en">Human-vs-engine from 100 to 3000; clocks, colours, openings and endgames.</span></p>
+          <p><span class="only-zh">100–3000 难度；丰富的开局与残局可选；支持标准规则与 Chess960。</span><span class="only-en">100–3000 strength; a rich choice of openings and endgames; standard rules or Chess960.</span></p>
         </article>
         <article class="feature reveal">
           <span class="num">03</span>
@@ -488,7 +488,7 @@
             <span class="only-en">Choose a platform and chip; no admin rights needed.</span>
           </p>
         </div>
-        <span class="version">v2.2.3</span>
+        <span class="version">v2.3.0</span>
       </div>
       <div class="dl-grid reveal">
         <div class="dl-card">
@@ -498,7 +498,7 @@
           </div>
           <p class="dl-note"><span class="only-zh">Windows 10 / 11 · 解压后运行安装程序</span><span class="only-en">Windows 10 / 11 · Extract, then run the installer</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.2.3.zip">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip">
               <span>Windows x64</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
@@ -511,11 +511,11 @@
           </div>
           <p class="dl-note"><span class="only-zh">选择芯片</span><span class="only-en">Choose your chip</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-M-series.dmg">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg">
               <span>Apple silicon</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.2.3-macOS-Intel.dmg">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg">
               <span>Intel</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
