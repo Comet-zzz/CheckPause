@@ -17,12 +17,13 @@ from checkpause.gui.layouts import HOME_MAX_WIDTH
 from checkpause.gui.pages.puzzle.shared import (
     _CollectionCard,
     _ModeCard,
+    _NoticeMixin,
 )
 from checkpause.gui.theme import LIGHT
 from checkpause.i18n import t
 
 
-class _HubView(QWidget):
+class _HubView(_NoticeMixin, QWidget):
     train_requested = Signal()
     library_requested = Signal()
     import_requested = Signal()
@@ -55,7 +56,10 @@ class _HubView(QWidget):
             ("advantage", "puzzle_theme_advantage"),
             ("defensiveMove", "puzzle_theme_defense"),
         )
+        self._build()
+        self.retranslate(self._language)
 
+    def _build(self):
         scroll = QScrollArea()
         scroll.setObjectName("puzzleScroll")
         scroll.setWidgetResizable(True)
@@ -70,7 +74,27 @@ class _HubView(QWidget):
         layout = QVBoxLayout(inner)
         layout.setContentsMargins(32, 28, 32, 32)
         layout.setSpacing(18)
+        layout.addWidget(self._build_notice())
+        layout.addWidget(self._build_hero())
+        layout.addWidget(self._build_settings())
+        layout.addLayout(self._build_modes())
+        layout.addWidget(self._build_library())
+        layout.addStretch(1)
+        host_layout.addWidget(inner, 0, Qt.AlignmentFlag.AlignHCenter)
+        host_layout.addStretch(1)
+        scroll.setWidget(host)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scroll)
 
+    def _build_notice(self):
+        self._notice = QLabel()
+        self._notice.setObjectName("puzzleNotice")
+        self._notice.setWordWrap(True)
+        self._notice.setVisible(False)
+        return self._notice
+
+    def _build_hero(self):
         self._btn_settings = QPushButton()
         self._btn_settings.setObjectName("puzzleIconButton")
         self._btn_settings.setCheckable(True)
@@ -78,28 +102,6 @@ class _HubView(QWidget):
         self._btn_settings.setFixedSize(30, 30)
         self._btn_settings.setIconSize(QSize(18, 18))
         self._btn_settings.toggled.connect(self._toggle_settings)
-
-        self._notice = QLabel()
-        self._notice.setObjectName("puzzleNotice")
-        self._notice.setWordWrap(True)
-        self._notice.setVisible(False)
-        layout.addWidget(self._notice)
-
-        self._btn_train = QPushButton()
-        self._btn_train.setObjectName("puzzlePrimaryButton")
-        self._btn_train.setMinimumWidth(132)
-        self._btn_train.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_train.clicked.connect(self.train_requested.emit)
-        self._btn_practice = QPushButton()
-        self._btn_practice.setObjectName("puzzleGhostButton")
-        self._btn_practice.setMinimumWidth(132)
-        self._btn_practice.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_practice.clicked.connect(self.practice_requested.emit)
-        self._btn_signin = QPushButton()
-        self._btn_signin.setObjectName("puzzleSecondaryButton")
-        self._btn_signin.setMinimumWidth(132)
-        self._btn_signin.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_signin.clicked.connect(self.sign_in_requested.emit)
 
         hero = QFrame()
         hero.setObjectName("puzzleHero")
@@ -117,32 +119,13 @@ class _HubView(QWidget):
         title_row.addWidget(self._hero_title)
         title_row.addStretch(1)
         hero_layout.addLayout(title_row, 0, 0)
-
-        self._rating_box = QWidget()
-        rating_layout = QHBoxLayout(self._rating_box)
-        rating_layout.setContentsMargins(0, 0, 0, 0)
-        rating_layout.setSpacing(8)
-        self._rating_caption = QLabel()
-        self._rating_caption.setObjectName("puzzleHeroRatingCaption")
-        self._rating_value = QLabel("—")
-        self._rating_value.setObjectName("puzzleHeroRating")
-        rating_layout.addWidget(self._rating_caption, 0, Qt.AlignmentFlag.AlignBottom)
-        rating_layout.addWidget(self._rating_value, 0, Qt.AlignmentFlag.AlignBottom)
-        rating_layout.addStretch(1)
-        hero_layout.addWidget(self._rating_box, 1, 0, Qt.AlignmentFlag.AlignLeft)
-
+        hero_layout.addWidget(self._build_rating_box(), 1, 0, Qt.AlignmentFlag.AlignLeft)
         self._hero_sub = QLabel()
         self._hero_sub.setObjectName("puzzleHeroSub")
         self._hero_sub.setWordWrap(True)
         hero_layout.addWidget(self._hero_sub, 1, 0, Qt.AlignmentFlag.AlignLeft)
-
-        hero_actions = QHBoxLayout()
-        hero_actions.setSpacing(8)
-        hero_actions.addWidget(self._btn_train)
-        hero_actions.addWidget(self._btn_practice)
-        hero_actions.addWidget(self._btn_signin)
         hero_layout.addLayout(
-            hero_actions,
+            self._build_hero_actions(),
             1,
             1,
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom,
@@ -154,8 +137,46 @@ class _HubView(QWidget):
             Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
         )
         hero_layout.setColumnStretch(0, 1)
-        layout.addWidget(hero)
+        return hero
 
+    def _build_rating_box(self):
+        self._rating_box = QWidget()
+        rating_layout = QHBoxLayout(self._rating_box)
+        rating_layout.setContentsMargins(0, 0, 0, 0)
+        rating_layout.setSpacing(8)
+        self._rating_caption = QLabel()
+        self._rating_caption.setObjectName("puzzleHeroRatingCaption")
+        self._rating_value = QLabel("—")
+        self._rating_value.setObjectName("puzzleHeroRating")
+        rating_layout.addWidget(self._rating_caption, 0, Qt.AlignmentFlag.AlignBottom)
+        rating_layout.addWidget(self._rating_value, 0, Qt.AlignmentFlag.AlignBottom)
+        rating_layout.addStretch(1)
+        return self._rating_box
+
+    def _build_hero_actions(self):
+        self._btn_train = QPushButton()
+        self._btn_train.setObjectName("puzzlePrimaryButton")
+        self._btn_train.setMinimumWidth(132)
+        self._btn_train.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_train.clicked.connect(self.train_requested.emit)
+        self._btn_practice = QPushButton()
+        self._btn_practice.setObjectName("puzzleGhostButton")
+        self._btn_practice.setMinimumWidth(132)
+        self._btn_practice.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_practice.clicked.connect(self.practice_requested.emit)
+        self._btn_signin = QPushButton()
+        self._btn_signin.setObjectName("puzzleSecondaryButton")
+        self._btn_signin.setMinimumWidth(132)
+        self._btn_signin.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_signin.clicked.connect(self.sign_in_requested.emit)
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        actions.addWidget(self._btn_train)
+        actions.addWidget(self._btn_practice)
+        actions.addWidget(self._btn_signin)
+        return actions
+
+    def _build_settings(self):
         self._settings = QFrame()
         self._settings.setObjectName("puzzleSettings")
         settings = QGridLayout(self._settings)
@@ -184,8 +205,9 @@ class _HubView(QWidget):
         settings.setColumnStretch(1, 1)
         settings.setColumnStretch(3, 1)
         self._settings.setVisible(False)
-        layout.addWidget(self._settings)
+        return self._settings
 
+    def _build_modes(self):
         modes = QHBoxLayout()
         modes.setSpacing(12)
         self._records_card = _ModeCard(
@@ -217,8 +239,9 @@ class _HubView(QWidget):
         modes.addWidget(self._records_card, 1)
         modes.addWidget(self._daily_card, 1)
         modes.addWidget(self._challenge_card, 1)
-        layout.addLayout(modes)
+        return modes
 
+    def _build_library(self):
         self._library_box = QFrame()
         self._library_box.setObjectName("puzzleLibraryBox")
         library_layout = QVBoxLayout(self._library_box)
@@ -261,16 +284,7 @@ class _HubView(QWidget):
         empty_layout.addWidget(self._import_button, 0, Qt.AlignmentFlag.AlignHCenter)
         self._empty_card.setVisible(False)
         library_layout.addWidget(self._empty_card)
-        layout.addWidget(self._library_box)
-        layout.addStretch(1)
-        host_layout.addWidget(inner, 0, Qt.AlignmentFlag.AlignHCenter)
-        host_layout.addStretch(1)
-        scroll.setWidget(host)
-
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
-        self.retranslate(self._language)
+        return self._library_box
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -302,10 +316,6 @@ class _HubView(QWidget):
         self._btn_practice.setVisible(self._online)
         for card in (self._records_card, self._daily_card, self._challenge_card):
             card.setVisible(self._online)
-
-    def set_notice(self, text=""):
-        self._notice.setText(text or "")
-        self._notice.setVisible(bool(text))
 
     def set_train_enabled(self, enabled):
         self._btn_train.setEnabled(bool(enabled))

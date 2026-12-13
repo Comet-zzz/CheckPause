@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from checkpause.config import IMAGE_RECOGNITION_ENABLED
 from checkpause.core.rating import rating_key
 from checkpause.core.review import format_summary, labels_for, summary_for
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import action_icon, apply_action_icon
 from checkpause.gui.theme import LIGHT, danger_color
 from checkpause.gui.widgets.move_list import MoveListWidget
 from checkpause.i18n import t
@@ -153,8 +153,7 @@ class AnalysisPage(QWidget):
 
     def _tool_button(self, icon_name):
         button = QPushButton()
-        button.setIcon(action_icon(self._theme, icon_name))
-        button.setIconSize(QSize(16, 16))
+        apply_action_icon(button, self._theme, icon_name)
         return button
 
     def show_moves(self, pgn_text):
@@ -199,8 +198,7 @@ class AnalysisPage(QWidget):
             (self._btn_image, "image"),
             (self._btn_clear, "trash"),
         ):
-            button.setIcon(action_icon(self._theme, name))
-            button.setIconSize(QSize(16, 16))
+            apply_action_icon(button, self._theme, name)
         self._sync_primary_action()
 
     def set_progress(self, percent):

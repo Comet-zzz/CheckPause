@@ -61,6 +61,16 @@ def move_sound_kind(board, move, forward=True):
     return "move"
 
 
+class SoundSettingsMixin:
+    """Forward sound preferences to the board widget owned by a page."""
+
+    def set_sound_enabled(self, enabled):
+        self._sound_target.set_sound_enabled(enabled)
+
+    def set_sound_set(self, name):
+        self._sound_target.set_sound_set(name)
+
+
 class SoundPlayer:
     """Plays the bundled move effects, and shrugs when it cannot."""
 

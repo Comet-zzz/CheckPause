@@ -1,6 +1,3 @@
-import os
-import subprocess
-
 from checkpause.config import BOOK_MAX_PLIES, BOOK_MIN_WEIGHT, ENGINE_LIMIT, REVIEW_MULTIPV
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
@@ -8,12 +5,6 @@ from checkpause.core.pieces import WHITE
 from checkpause.core.uci import UciEngine
 from checkpause.i18n import t
 from checkpause.resources import get_opening_book_path, get_stockfish_path
-
-
-def _popen_args():
-    if os.name == "nt":
-        return {"creationflags": subprocess.CREATE_NO_WINDOW}
-    return {}
 
 
 def open_stockfish(path):

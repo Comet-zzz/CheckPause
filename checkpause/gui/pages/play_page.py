@@ -53,9 +53,10 @@ from checkpause.core.openings import load_openings, opening_display_name, openin
 from checkpause.core.pgn import game_from_moves
 from checkpause.core.pieces import BLACK, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
-from checkpause.gui.icons import action_icon, piece_pixmap
+from checkpause.gui.icons import action_icon, apply_action_icon, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.opening_picker import choose_opening_dialog
+from checkpause.gui.sound import SoundSettingsMixin
 from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.move_list import MoveListWidget
@@ -263,7 +264,7 @@ class _ChessClock(QWidget):
         return QColor("#101114") if color == WHITE else QColor("#f4f5f6")
 
 
-class PlayPage(QWidget):
+class PlayPage(SoundSettingsMixin, QWidget):
     analysis_requested = Signal(str)
 
     def __init__(self, parent=None):
@@ -293,6 +294,7 @@ class PlayPage(QWidget):
         self._clock_timer.timeout.connect(self._on_clock_tick)
 
         self.board = BoardWidget()
+        self._sound_target = self.board
         self.board.move_requested.connect(self._on_move_requested)
         self._move_list = MoveListWidget()
         self._move_list.ply_selected.connect(self.board.goto)
@@ -316,12 +318,11 @@ class PlayPage(QWidget):
             (self._btn_import, "import", 16, False),
             (self._btn_leave, "exit", 18, False),
         ):
-            button.setIcon(action_icon(self._theme, name, on_accent=on_accent))
-            button.setIconSize(QSize(size, size))
-        self._btn_resign.setIcon(action_icon(self._theme, "flag", color=danger_color(self._theme)))
-        self._btn_resign.setIconSize(QSize(18, 18))
-        self._btn_choose_opening.setIcon(action_icon(self._theme, "list"))
-        self._btn_choose_opening.setIconSize(QSize(14, 14))
+            apply_action_icon(button, self._theme, name, size, on_accent)
+        apply_action_icon(
+            self._btn_resign, self._theme, "flag", 18, color=danger_color(self._theme)
+        )
+        apply_action_icon(self._btn_choose_opening, self._theme, "list", 14)
         self._set_board_icon(self._start_label)
         self._set_board_icon(self._chess960_label)
         self._refresh_setup_icons()
@@ -1266,12 +1267,6 @@ class PlayPage(QWidget):
     def set_board_theme(self, name):
         self._board_theme = name
         self.board.set_board_theme(name)
-
-    def set_sound_enabled(self, enabled):
-        self.board.set_sound_enabled(enabled)
-
-    def set_sound_set(self, name):
-        self.board.set_sound_set(name)
 
     def reset(self):
         self._session.human_color = WHITE

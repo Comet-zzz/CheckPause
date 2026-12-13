@@ -29,6 +29,7 @@ from checkpause.gui.pages.puzzle.profile_view import _ProfileView
 from checkpause.gui.pages.puzzle.sessions import SessionMixin
 from checkpause.gui.pages.puzzle.shared import _collection_name
 from checkpause.gui.pages.puzzle.train_view import _TrainView
+from checkpause.gui.sound import SoundSettingsMixin
 from checkpause.gui.theme import LIGHT
 from checkpause.gui.workers import PuzzleGameWorker
 from checkpause.i18n import t
@@ -44,6 +45,7 @@ class PuzzlePage(
     ChallengeMixin,
     LibraryActionsMixin,
     SessionMixin,
+    SoundSettingsMixin,
     QWidget,
 ):
     sign_in_requested = Signal()
@@ -133,6 +135,7 @@ class PuzzlePage(
         self._train = _TrainView(self)
         self._library = _LibraryView(self)
         self._profile = _ProfileView(self)
+        self._sound_target = self._train.board
         self._stack = QStackedWidget(self)
         for view in (self._hub, self._train, self._library, self._profile):
             self._stack.addWidget(view)
@@ -827,12 +830,6 @@ class PuzzlePage(
 
     def set_board_theme(self, name):
         self._train.set_board_theme(name)
-
-    def set_sound_enabled(self, enabled):
-        self._train.set_sound_enabled(enabled)
-
-    def set_sound_set(self, name):
-        self._train.set_sound_set(name)
 
     def shutdown(self):
         for timer in (

@@ -16,6 +16,7 @@ from checkpause.gui.layouts import HOME_MAX_WIDTH
 from checkpause.gui.pages.puzzle.shared import (
     _ActionCard,
     _FloatingBackButton,
+    _NoticeMixin,
     _StatCard,
     _theme_name,
     _ThemeRadar,
@@ -24,7 +25,7 @@ from checkpause.gui.theme import LIGHT
 from checkpause.i18n import t
 
 
-class _ProfileView(QWidget):
+class _ProfileView(_NoticeMixin, QWidget):
     back_requested = Signal()
     range_changed = Signal(int)
     mistakes_requested = Signal()
@@ -181,10 +182,6 @@ class _ProfileView(QWidget):
                 button.setChecked(True)
                 self._range_days = days
                 return
-
-    def set_notice(self, text=""):
-        self._notice.setText(text or "")
-        self._notice.setVisible(bool(text))
 
     def refresh(self, summary, language):
         self._language = language

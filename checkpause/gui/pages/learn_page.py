@@ -24,8 +24,9 @@ from checkpause.core.lesson import INFO, MOVE, LessonSession
 from checkpause.core.pieces import PAWN, WHITE, Move, square_rank
 from checkpause.data.learn import load_progress, save_lesson_progress
 from checkpause.data.lessons import SECTIONS, load_lessons
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import action_icon, apply_action_icon
 from checkpause.gui.layouts import HOME_MAX_WIDTH, BoardWorkspace
+from checkpause.gui.sound import SoundSettingsMixin
 from checkpause.gui.theme import DARK, LIGHT
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.i18n import t
@@ -158,7 +159,7 @@ class _LearnCard(QFrame):
         super().keyPressEvent(event)
 
 
-class LearnPage(QWidget):
+class LearnPage(SoundSettingsMixin, QWidget):
     def __init__(self, parent=None, progress_base_dir=None):
         super().__init__(parent)
         self._language = "zh-CN"
@@ -299,6 +300,7 @@ class LearnPage(QWidget):
         layout.addWidget(self._step_progress)
 
         self._board = BoardWidget()
+        self._sound_target = self._board
         self._board.set_lesson_mode(True)
         self._board.setMinimumWidth(360)
         self._board.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -342,8 +344,7 @@ class LearnPage(QWidget):
         return view
 
     def _apply_icons(self):
-        self._btn_back.setIcon(action_icon(self._theme, "nav_prev"))
-        self._btn_back.setIconSize(QSize(16, 16))
+        apply_action_icon(self._btn_back, self._theme, "nav_prev")
 
     def set_theme(self, theme):
         self._theme = theme
@@ -357,12 +358,6 @@ class LearnPage(QWidget):
 
     def set_board_theme(self, name):
         self._board.set_board_theme(name)
-
-    def set_sound_set(self, name):
-        self._board.set_sound_set(name)
-
-    def set_sound_enabled(self, enabled):
-        self._board.set_sound_enabled(enabled)
 
     def retranslate(self, language):
         self._language = language

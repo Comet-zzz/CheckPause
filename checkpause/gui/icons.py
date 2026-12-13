@@ -7,7 +7,7 @@ both the light and the dark theme.
 
 from functools import cache, lru_cache
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -130,6 +130,12 @@ def action_icon(theme, name, size=16, on_accent=False, color=None):
             pixmap.setDevicePixelRatio(scale)
             icon.addPixmap(pixmap, mode)
     return icon
+
+
+def apply_action_icon(button, theme, name, size=16, on_accent=False, color=None):
+    """Set an action icon and its display size on a button."""
+    button.setIcon(action_icon(theme, name, size=size, on_accent=on_accent, color=color))
+    button.setIconSize(QSize(size, size))
 
 
 @cache

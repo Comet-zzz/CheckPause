@@ -152,20 +152,22 @@ def _theme_name(theme, language):
     return pair[0] if language.startswith("zh") else pair[1]
 
 
-class _StatCard(QFrame):
+class _NoticeMixin:
+    """Show or hide the view's inline notice label."""
+
+    def set_notice(self, text=""):
+        self._notice.setText(text or "")
+        self._notice.setVisible(bool(text))
+
+
+class _CardBase(QFrame):
     def __init__(self, caption_key, parent=None):
         super().__init__(parent)
         self._caption_key = caption_key
-        self.setObjectName("puzzleStatCard")
         self.value = QLabel("—")
         self.value.setObjectName("puzzleStatValue")
         self.caption = QLabel()
         self.caption.setObjectName("puzzleStatCaption")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(2)
-        layout.addWidget(self.value)
-        layout.addWidget(self.caption)
 
     def set_value(self, value):
         self.value.setText("—" if value is None else str(value))
@@ -174,20 +176,26 @@ class _StatCard(QFrame):
         self.caption.setText(t(self._caption_key, language))
 
 
-class _ActionCard(QFrame):
+class _StatCard(_CardBase):
+    def __init__(self, caption_key, parent=None):
+        super().__init__(caption_key, parent)
+        self.setObjectName("puzzleStatCard")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(2)
+        layout.addWidget(self.value)
+        layout.addWidget(self.caption)
+
+
+class _ActionCard(_CardBase):
     clicked = Signal()
 
     def __init__(self, caption_key, parent=None):
-        super().__init__(parent)
-        self._caption_key = caption_key
+        super().__init__(caption_key, parent)
         self.setObjectName("puzzleActionCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.value = QLabel("—")
-        self.value.setObjectName("puzzleStatValue")
         self.value.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.caption = QLabel()
-        self.caption.setObjectName("puzzleStatCaption")
         self.caption.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         arrow = QLabel("→")
         arrow.setObjectName("puzzleActionArrow")
@@ -203,12 +211,6 @@ class _ActionCard(QFrame):
         layout.setSpacing(2)
         layout.addWidget(self.value)
         layout.addLayout(meta)
-
-    def set_value(self, value):
-        self.value.setText("—" if value is None else str(value))
-
-    def retranslate(self, language):
-        self.caption.setText(t(self._caption_key, language))
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():

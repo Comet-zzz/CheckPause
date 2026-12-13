@@ -26,247 +26,300 @@ POLL_INTERVAL_MS = 3000
 POLL_LIMIT = 200
 
 
-def cloud_account_dialog(parent, language, config=None):  # noqa: C901
-    """Sign in, register, or just look at the balance.
+class _CloudAccountDialog(QDialog):
+    """Sign in, register, or just look at the balance."""
 
-    Returns the account to store when something changed, otherwise None. Only
-    the token is ever handed back: the password is used for the one request
-    that needs it and is then dropped.
-    """
-    config = config or {}
-    server_url = (config.get("server_url") or "").strip() or DEFAULT_SERVER_URL
-    account = dict(config.get("account") or {})
-    changed = {"value": False, "action": ""}
-    busy = {"worker": None}
+    def __init__(self, parent, language, config=None):
+        super().__init__(parent)
+        config = config or {}
+        self._language = language
+        self._server_url = (config.get("server_url") or "").strip() or DEFAULT_SERVER_URL
+        self._account = dict(config.get("account") or {})
+        self._worker_parent = parent if parent is not None else self
+        self._changed = {"value": False, "action": ""}
+        self._worker = None
+        self._poll = {"timer": None, "worker": None, "order_id": "", "tries": 0}
+        self.setObjectName("accountDialog")
+        self.setWindowTitle(t("cloud_account_title", language))
+        self.setFixedWidth(380)
+        self._build()
+        self._connect()
+        self._refresh()
+        if self._signed_in():
+            self._run("me", token=self._account.get("token", ""))
 
-    dialog = QDialog(parent)
-    dialog.setObjectName("accountDialog")
-    dialog.setWindowTitle(t("cloud_account_title", language))
-    dialog.setFixedWidth(380)
-    auth_form = AccountAuthForm(
-        dialog,
-        language,
-        server_url=server_url,
-        username=account.get("username", ""),
-        show_server_settings=True,
-        status_object_names=("accountStatusLine", "accountStatusLine"),
-        show_errors_in_status=False,
-        worker_parent=parent if parent is not None else dialog,
-    )
-    status = auth_form.status_label
-    username_field = auth_form.username_field
-    password_field = auth_form.password_field
-    server_field = auth_form.server_field
-    advanced_toggle = auth_form.advanced_toggle
-    server_box = auth_form.server_box
-    sign_in_button = auth_form.sign_in_button
-    register_button = auth_form.register_button
+    def result_account(self):
+        if not self._changed["value"]:
+            return None
+        return dict(self._account, action=self._changed["action"])
 
-    def divider():
+    def _build(self):
+        self._build_auth()
+        self._build_session()
+        self._build_layout()
+
+    def _build_auth(self):
+        self._auth_form = AccountAuthForm(
+            self,
+            self._language,
+            server_url=self._server_url,
+            username=self._account.get("username", ""),
+            show_server_settings=True,
+            status_object_names=("accountStatusLine", "accountStatusLine"),
+            show_errors_in_status=False,
+            worker_parent=self._worker_parent,
+        )
+        self._status = self._auth_form.status_label
+        self._username_field = self._auth_form.username_field
+        self._password_field = self._auth_form.password_field
+        self._server_field = self._auth_form.server_field
+        self._advanced_toggle = self._auth_form.advanced_toggle
+        self._server_box = self._auth_form.server_box
+        self._sign_in_button = self._auth_form.sign_in_button
+        self._register_button = self._auth_form.register_button
+        self._sign_in_button.setObjectName("primaryButton")
+
+        form = QFormLayout()
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(8)
+        form.addRow(t("cloud_account_username", self._language), self._username_field)
+        form.addRow(t("cloud_account_password", self._language), self._password_field)
+        form.addRow("", self._auth_form.show_password)
+
+        sign_buttons = QHBoxLayout()
+        sign_buttons.setSpacing(8)
+        sign_buttons.addWidget(self._sign_in_button, 1)
+        sign_buttons.addWidget(self._register_button, 1)
+
+        self._auth_box = QWidget()
+        self._auth_box.setObjectName("accountAuth")
+        auth_layout = QVBoxLayout(self._auth_box)
+        auth_layout.setContentsMargins(0, 0, 0, 0)
+        auth_layout.setSpacing(8)
+        auth_layout.addLayout(form)
+        auth_layout.addWidget(self._advanced_toggle)
+        auth_layout.addWidget(self._server_box)
+        auth_layout.addLayout(sign_buttons)
+
+    def _build_session(self):
+        self._build_identity()
+        self._build_topup()
+        account_card = QFrame()
+        account_card.setObjectName("accountCard")
+        card_layout = QVBoxLayout(account_card)
+        card_layout.setContentsMargins(18, 16, 18, 16)
+        card_layout.setSpacing(12)
+        card_layout.addWidget(self._identity_box)
+        card_layout.addWidget(self._divider())
+        card_layout.addWidget(self._topup_box)
+
+        # One row, equal width: the three account actions are equally easy to reach.
+        account_row = QHBoxLayout()
+        account_row.setSpacing(8)
+        account_row.addWidget(self._rename_button, 1)
+        account_row.addWidget(self._sign_out_button, 1)
+        account_row.addWidget(self._delete_button, 1)
+
+        self._account_box = QWidget()
+        self._account_box.setObjectName("accountSession")
+        account_layout = QVBoxLayout(self._account_box)
+        account_layout.setContentsMargins(0, 0, 0, 0)
+        account_layout.setSpacing(12)
+        account_layout.addWidget(account_card)
+        account_layout.addLayout(account_row)
+
+    def _build_identity(self):
+        self._subtitle = QLabel(t("cloud_account_subtitle", self._language))
+        self._subtitle.setObjectName("accountSubtitle")
+        self._subtitle.setWordWrap(True)
+
+        self._rename_button = QPushButton(t("cloud_account_rename", self._language))
+        self._refresh_button = QPushButton(t("cloud_account_refresh", self._language))
+        self._refresh_button.setObjectName("accountPill")
+        self._sign_out_button = QPushButton(t("cloud_account_sign_out", self._language))
+        self._delete_button = QPushButton(t("cloud_account_delete", self._language))
+        self._delete_button.setObjectName("dangerButton")
+
+        self._avatar = QLabel()
+        self._avatar.setObjectName("accountAvatar")
+        self._avatar.setFixedSize(40, 40)
+        self._avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self._name_label = QLabel()
+        self._name_label.setObjectName("accountName")
+        signed_in_label = QLabel(t("cloud_account_status_signed_in", self._language))
+        signed_in_label.setObjectName("accountMuted")
+
+        heading = QVBoxLayout()
+        heading.setContentsMargins(0, 0, 0, 0)
+        heading.setSpacing(1)
+        heading.addWidget(self._name_label)
+        heading.addWidget(signed_in_label)
+
+        header_row = QHBoxLayout()
+        header_row.setContentsMargins(0, 0, 0, 0)
+        header_row.setSpacing(12)
+        header_row.addWidget(self._avatar)
+        header_row.addLayout(heading, 1)
+
+        self._balance_value = QLabel()
+        self._balance_value.setObjectName("accountBalanceValue")
+        balance_unit = QLabel(t("cloud_account_balance_unit", self._language))
+        balance_unit.setObjectName("accountBalanceUnit")
+
+        balance_row = QHBoxLayout()
+        balance_row.setContentsMargins(0, 0, 0, 0)
+        balance_row.setSpacing(6)
+        balance_row.addWidget(self._balance_value, 0, Qt.AlignmentFlag.AlignBottom)
+        balance_row.addWidget(balance_unit, 0, Qt.AlignmentFlag.AlignBottom)
+        balance_row.addStretch(1)
+        balance_row.addWidget(self._refresh_button)
+
+        self._identity_box = QWidget()
+        box_layout = QVBoxLayout(self._identity_box)
+        box_layout.setContentsMargins(0, 0, 0, 0)
+        box_layout.setSpacing(12)
+        box_layout.addLayout(header_row)
+        box_layout.addWidget(self._divider())
+        box_layout.addLayout(balance_row)
+
+    def _build_topup(self):
+        # Buying credits. The server owns the prices; this only picks one of the
+        # packs it offers and then hands the browser over to the payment page.
+        self._pack_combo = QComboBox()
+        self._buy_button = QPushButton(t("cloud_topup_buy", self._language))
+        self._buy_button.setObjectName("primaryButton")
+        topup_title = QLabel(t("cloud_topup_title", self._language))
+        topup_title.setObjectName("accountSectionTitle")
+        self._topup_status = QLabel()
+        self._topup_status.setWordWrap(True)
+        self._topup_status.setVisible(False)
+        topup_hint = QLabel(t("cloud_topup_hint", self._language))
+        topup_hint.setObjectName("accountHint")
+        topup_hint.setWordWrap(True)
+
+        self._topup_box = QWidget()
+        box_layout = QVBoxLayout(self._topup_box)
+        box_layout.setContentsMargins(0, 0, 0, 0)
+        box_layout.setSpacing(12)
+        box_layout.addWidget(topup_title)
+        box_layout.addWidget(self._pack_combo)
+        box_layout.addWidget(self._buy_button)
+        box_layout.addWidget(self._topup_status)
+        box_layout.addWidget(topup_hint)
+
+    def _build_layout(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(12)
+        layout.addWidget(self._subtitle)
+        layout.addWidget(self._status)
+        layout.addWidget(self._auth_box)
+        layout.addWidget(self._account_box)
+        self._everything = (self._auth_box, self._account_box)
+
+    @staticmethod
+    def _divider():
         line = QFrame()
         line.setObjectName("accountDivider")
         line.setFixedHeight(1)
         return line
 
-    # The account owns this window: the balance is the headline and topping up
-    # is one section inside the card, not the reason the window exists.
-    subtitle = QLabel(t("cloud_account_subtitle", language))
-    subtitle.setObjectName("accountSubtitle")
-    subtitle.setWordWrap(True)
+    def _connect(self):
+        self._auth_form.completed.connect(self._on_auth_done)
+        self._auth_form.failed.connect(self._on_failed)
+        self._auth_form.validation_failed.connect(self._on_auth_validation_failed)
+        self._auth_form.busy_changed.connect(self._on_auth_busy)
+        self._rename_button.clicked.connect(self._rename)
+        self._refresh_button.clicked.connect(self._refresh_account)
+        self._sign_out_button.clicked.connect(self._sign_out)
+        self._delete_button.clicked.connect(self._delete_account)
+        self._buy_button.clicked.connect(self._buy)
 
-    sign_in_button.setObjectName("primaryButton")
-    rename_button = QPushButton(t("cloud_account_rename", language))
-    refresh_button = QPushButton(t("cloud_account_refresh", language))
-    refresh_button.setObjectName("accountPill")
-    sign_out_button = QPushButton(t("cloud_account_sign_out", language))
-    delete_button = QPushButton(t("cloud_account_delete", language))
-    delete_button.setObjectName("dangerButton")
+    def _signed_in(self):
+        return bool(self._account.get("token"))
 
-    # Buying credits. The server owns the prices; this only picks one of the
-    # packs it offers and then hands the browser over to the payment page.
-    pack_combo = QComboBox()
-    buy_button = QPushButton(t("cloud_topup_buy", language))
-    buy_button.setObjectName("primaryButton")
-    topup_title = QLabel(t("cloud_topup_title", language))
-    topup_title.setObjectName("accountSectionTitle")
-    topup_status = QLabel()
-    topup_status.setWordWrap(True)
-    topup_status.setVisible(False)
-    topup_hint = QLabel(t("cloud_topup_hint", language))
-    topup_hint.setObjectName("accountHint")
-    topup_hint.setWordWrap(True)
-
-    avatar = QLabel()
-    avatar.setObjectName("accountAvatar")
-    avatar.setFixedSize(40, 40)
-    avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    name_label = QLabel()
-    name_label.setObjectName("accountName")
-    signed_in_label = QLabel(t("cloud_account_status_signed_in", language))
-    signed_in_label.setObjectName("accountMuted")
-
-    heading = QVBoxLayout()
-    heading.setContentsMargins(0, 0, 0, 0)
-    heading.setSpacing(1)
-    heading.addWidget(name_label)
-    heading.addWidget(signed_in_label)
-
-    header_row = QHBoxLayout()
-    header_row.setContentsMargins(0, 0, 0, 0)
-    header_row.setSpacing(12)
-    header_row.addWidget(avatar)
-    header_row.addLayout(heading, 1)
-
-    balance_value = QLabel()
-    balance_value.setObjectName("accountBalanceValue")
-    balance_unit = QLabel(t("cloud_account_balance_unit", language))
-    balance_unit.setObjectName("accountBalanceUnit")
-
-    balance_row = QHBoxLayout()
-    balance_row.setContentsMargins(0, 0, 0, 0)
-    balance_row.setSpacing(6)
-    balance_row.addWidget(balance_value, 0, Qt.AlignmentFlag.AlignBottom)
-    balance_row.addWidget(balance_unit, 0, Qt.AlignmentFlag.AlignBottom)
-    balance_row.addStretch(1)
-    balance_row.addWidget(refresh_button)
-
-    form = QFormLayout()
-    form.setHorizontalSpacing(12)
-    form.setVerticalSpacing(8)
-    form.addRow(t("cloud_account_username", language), username_field)
-    form.addRow(t("cloud_account_password", language), password_field)
-    form.addRow("", auth_form.show_password)
-
-    sign_buttons = QHBoxLayout()
-    sign_buttons.setSpacing(8)
-    sign_buttons.addWidget(sign_in_button, 1)
-    sign_buttons.addWidget(register_button, 1)
-
-    auth_box = QWidget()
-    auth_box.setObjectName("accountAuth")
-    auth_layout = QVBoxLayout(auth_box)
-    auth_layout.setContentsMargins(0, 0, 0, 0)
-    auth_layout.setSpacing(8)
-    auth_layout.addLayout(form)
-    auth_layout.addWidget(advanced_toggle)
-    auth_layout.addWidget(server_box)
-    auth_layout.addLayout(sign_buttons)
-
-    account_card = QFrame()
-    account_card.setObjectName("accountCard")
-    card_layout = QVBoxLayout(account_card)
-    card_layout.setContentsMargins(18, 16, 18, 16)
-    card_layout.setSpacing(12)
-    card_layout.addLayout(header_row)
-    card_layout.addWidget(divider())
-    card_layout.addLayout(balance_row)
-    card_layout.addWidget(divider())
-    card_layout.addWidget(topup_title)
-    card_layout.addWidget(pack_combo)
-    card_layout.addWidget(buy_button)
-    card_layout.addWidget(topup_status)
-    card_layout.addWidget(topup_hint)
-
-    # One row, equal width: the three account actions are equally easy to reach.
-    account_row = QHBoxLayout()
-    account_row.setSpacing(8)
-    account_row.addWidget(rename_button, 1)
-    account_row.addWidget(sign_out_button, 1)
-    account_row.addWidget(delete_button, 1)
-
-    account_box = QWidget()
-    account_box.setObjectName("accountSession")
-    account_layout = QVBoxLayout(account_box)
-    account_layout.setContentsMargins(0, 0, 0, 0)
-    account_layout.setSpacing(12)
-    account_layout.addWidget(account_card)
-    account_layout.addLayout(account_row)
-
-    layout = QVBoxLayout(dialog)
-    layout.setContentsMargins(18, 18, 18, 18)
-    layout.setSpacing(12)
-    layout.addWidget(subtitle)
-    layout.addWidget(status)
-    layout.addWidget(auth_box)
-    layout.addWidget(account_box)
-
-    everything = (auth_box, account_box)
-
-    def signed_in():
-        return bool(account.get("token"))
-
-    def show_status():
-        if not signed_in():
-            subtitle.setVisible(True)
-            account_box.setVisible(False)
+    def _show_status(self):
+        if not self._signed_in():
+            self._subtitle.setVisible(True)
+            self._account_box.setVisible(False)
             return
-        subtitle.setVisible(False)
-        account_box.setVisible(True)
-        username = account.get("username", "")
-        avatar.setText((username[:1] or "?").upper())
-        name_label.setText(username)
-        balance = account.get("balance")
-        balance_value.setText("—" if balance is None else str(balance))
-        fee = account.get("rename_fee")
-        rename_button.setToolTip(
-            t("cloud_rename_cost", language, fee=fee) if fee is not None else ""
+        self._subtitle.setVisible(False)
+        self._account_box.setVisible(True)
+        username = self._account.get("username", "")
+        self._avatar.setText((username[:1] or "?").upper())
+        self._name_label.setText(username)
+        balance = self._account.get("balance")
+        self._balance_value.setText("—" if balance is None else str(balance))
+        fee = self._account.get("rename_fee")
+        self._rename_button.setToolTip(
+            t("cloud_rename_cost", self._language, fee=fee) if fee is not None else ""
         )
 
-    def refresh():
-        logged_in = signed_in()
-        auth_box.setVisible(not logged_in)
+    def _refresh(self):
+        logged_in = self._signed_in()
+        self._auth_box.setVisible(not logged_in)
         if not logged_in:
-            username_field.setFocus()
-        show_status()
-        dialog.adjustSize()
+            self._username_field.setFocus()
+        self._show_status()
+        self.adjustSize()
 
-    def set_busy(value):
-        for widget in everything:
-            widget.setEnabled(not value)
+    def _set_busy(self, value):
+        self._set_enabled(not value)
         if value:
-            status.setText(t("cloud_account_working", language))
-            status.setVisible(True)
+            self._status.setText(t("cloud_account_working", self._language))
+            self._status.setVisible(True)
         else:
-            status.setVisible(False)
-            refresh()
+            self._status.setVisible(False)
+            self._refresh()
 
-    def finish():
-        busy["worker"] = None
-        set_busy(False)
+    def _set_enabled(self, enabled):
+        for widget in self._everything:
+            widget.setEnabled(enabled)
 
-    def on_done(action, result):
+    def _finish(self):
+        self._worker = None
+        self._set_busy(False)
+
+    def _on_done(self, action, result):
         if action == "packs":
-            pack_combo.clear()
-            for pack in result.get("packs") or []:
-                price = pack.get("price_cents", 0) / 100
-                pack_combo.addItem(
-                    t(
-                        "cloud_topup_pack",
-                        language,
-                        price=f"{price:.2f}",
-                        credits=pack.get("credits", 0),
-                    ),
-                    pack.get("product_id"),
-                )
-            finish()
-            return
+            self._on_packs(result)
+        elif action == "open_order":
+            self._on_open_order(result)
+        else:
+            self._apply_account_result(action, result)
+            self._after_action(action)
 
-        if action == "open_order":
-            order = result.get("order") or {}
-            if order.get("pay_url"):
-                topup_status.setText(t("cloud_topup_waiting", language))
-                topup_status.setVisible(True)
-                # The hosted checkout belongs in a browser, so the desktop app
-                # opens a page rather than trying to become a web application.
-                QDesktopServices.openUrl(QUrl(order["pay_url"]))
-                start_polling(order.get("order_id", ""))
-            finish()
-            return
+    def _on_packs(self, result):
+        self._pack_combo.clear()
+        for pack in result.get("packs") or []:
+            price = pack.get("price_cents", 0) / 100
+            self._pack_combo.addItem(
+                t(
+                    "cloud_topup_pack",
+                    self._language,
+                    price=f"{price:.2f}",
+                    credits=pack.get("credits", 0),
+                ),
+                pack.get("product_id"),
+            )
+        self._finish()
 
-        changed["value"] = True
-        changed["action"] = action
-        account.update(
+    def _on_open_order(self, result):
+        order = result.get("order") or {}
+        if order.get("pay_url"):
+            self._topup_status.setText(t("cloud_topup_waiting", self._language))
+            self._topup_status.setVisible(True)
+            # The hosted checkout belongs in a browser, so the desktop app
+            # opens a page rather than trying to become a web application.
+            QDesktopServices.openUrl(QUrl(order["pay_url"]))
+            self._start_polling(order.get("order_id", ""))
+        self._finish()
+
+    def _apply_account_result(self, action, result):
+        self._changed["value"] = True
+        self._changed["action"] = action
+        self._account.update(
             {
                 "id": (result.get("account") or {}).get("id"),
                 "username": (result.get("account") or {}).get("username", ""),
@@ -275,207 +328,203 @@ def cloud_account_dialog(parent, language, config=None):  # noqa: C901
                 "rename_fee": (result.get("account") or {}).get("rename_fee"),
             }
         )
-        finish()
+        self._finish()
+
+    def _after_action(self, action):
         if action in ("sign_in", "register"):
             QMessageBox.information(
-                dialog,
-                t("cloud_account_title", language),
+                self,
+                t("cloud_account_title", self._language),
                 t(
                     "cloud_account_welcome",
-                    language,
-                    username=account["username"],
+                    self._language,
+                    username=self._account["username"],
                 ),
             )
         elif action == "rename":
             QMessageBox.information(
-                dialog,
-                t("cloud_rename_title", language),
-                t("cloud_rename_done", language, username=account["username"]),
+                self,
+                t("cloud_rename_title", self._language),
+                t("cloud_rename_done", self._language, username=self._account["username"]),
             )
         elif action == "sign_out":
             # A logout ends the dialog rather than leaving the user on a
             # just-emptied form; the window then returns to the sign-in screen.
-            dialog.accept()
+            self.accept()
         elif action == "delete_account":
             QMessageBox.information(
-                dialog,
-                t("cloud_delete_title", language),
-                t("cloud_delete_done", language),
+                self,
+                t("cloud_delete_title", self._language),
+                t("cloud_delete_done", self._language),
             )
-            dialog.accept()
-        elif action == "me" and pack_combo.count() == 0 and signed_in():
+            self.accept()
+        elif action == "me" and self._pack_combo.count() == 0 and self._signed_in():
             # The prices are the server's to decide; ask once per dialog.
-            run("packs")
+            self._run("packs")
 
-    def on_failed(message):
-        finish()
-        QMessageBox.warning(dialog, t("cloud_account_title", language), message)
+    def _on_failed(self, message):
+        self._finish()
+        QMessageBox.warning(self, t("cloud_account_title", self._language), message)
 
-    def on_auth_busy(value):
-        for widget in everything:
-            widget.setEnabled(not value)
+    def _on_auth_busy(self, value):
+        self._set_enabled(not value)
 
-    def on_auth_done(result):
-        on_done(auth_form.action, result)
+    def _on_auth_done(self, result):
+        self._on_done(self._auth_form.action, result)
 
-    def on_auth_validation_failed(message):
-        QMessageBox.warning(dialog, t("cloud_account_title", language), message)
+    def _on_auth_validation_failed(self, message):
+        QMessageBox.warning(self, t("cloud_account_title", self._language), message)
 
-    def run(action, **values):
-        if busy["worker"] is not None:
+    def _run(self, action, **values):
+        if self._worker is not None:
             return
-        set_busy(True)
+        self._set_busy(True)
         # Parented to the window rather than the dialog: closing the dialog
         # must never destroy a thread that is still running.
         worker = AccountWorker(
             action,
-            server_field.text().strip(),
-            language,
-            parent=parent if parent is not None else dialog,
+            self._server_field.text().strip(),
+            self._language,
+            parent=self._worker_parent,
             **values,
         )
-        worker.done.connect(lambda result: on_done(action, result))
-        worker.failed.connect(on_failed)
+        worker.done.connect(lambda result: self._on_done(action, result))
+        worker.failed.connect(self._on_failed)
         worker.finished.connect(worker.deleteLater)
-        busy["worker"] = worker
+        self._worker = worker
         worker.start()
 
-    def sign_out():
-        run("sign_out", token=account.get("token", ""))
+    def _refresh_account(self):
+        self._run("me", token=self._account.get("token", ""))
 
-    def delete_account():
-        if not signed_in():
+    def _sign_out(self):
+        self._run("sign_out", token=self._account.get("token", ""))
+
+    def _delete_account(self):
+        if not self._signed_in():
             return
         answer = QMessageBox.question(
-            dialog,
-            t("cloud_delete_title", language),
-            t("cloud_delete_confirm", language),
+            self,
+            t("cloud_delete_title", self._language),
+            t("cloud_delete_confirm", self._language),
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        run("delete_account", token=account.get("token", ""))
+        self._run("delete_account", token=self._account.get("token", ""))
 
-    def rename():
-        if not signed_in():
+    def _rename(self):
+        if not self._signed_in():
             return
         new_name, ok = QInputDialog.getText(
-            dialog,
-            t("cloud_rename_title", language),
-            t("cloud_rename_prompt", language),
+            self,
+            t("cloud_rename_title", self._language),
+            t("cloud_rename_prompt", self._language),
         )
         if not ok:
             return
         new_name = new_name.strip()
         if not new_name:
             return
-        fee = account.get("rename_fee") or 0
-        balance = account.get("balance")
+        fee = self._account.get("rename_fee") or 0
+        balance = self._account.get("balance")
         if balance is not None and balance < fee:
             QMessageBox.warning(
-                dialog,
-                t("cloud_rename_title", language),
-                t("cloud_rename_no_credit", language, fee=fee),
+                self,
+                t("cloud_rename_title", self._language),
+                t("cloud_rename_no_credit", self._language, fee=fee),
             )
             return
         answer = QMessageBox.question(
-            dialog,
-            t("cloud_rename_title", language),
+            self,
+            t("cloud_rename_title", self._language),
             t(
                 "cloud_rename_fee",
-                language,
+                self._language,
                 fee=fee,
                 balance=balance if balance is not None else "?",
             ),
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        run("rename", token=account.get("token", ""), username=new_name)
+        self._run("rename", token=self._account.get("token", ""), username=new_name)
 
-    def buy():
-        if pack_combo.count() == 0:
+    def _buy(self):
+        if self._pack_combo.count() == 0:
             return
-        run(
+        self._run(
             "open_order",
-            token=account.get("token", ""),
-            product_id=pack_combo.currentData(),
+            token=self._account.get("token", ""),
+            product_id=self._pack_combo.currentData(),
         )
 
     # Waiting for a payment. Polling is what makes the purchase arrive at all:
     # the server hears from Creem, and nothing pushes the news to a desktop
     # client.
-    poll = {"timer": None, "worker": None, "order_id": "", "tries": 0}
+    def _forget_poll_worker(self):
+        self._poll["worker"] = None
 
-    def forget_poll_worker():
-        poll["worker"] = None
+    def _stop_polling(self):
+        if self._poll["timer"] is not None:
+            self._poll["timer"].stop()
+        self._poll["order_id"] = ""
+        self._poll["tries"] = 0
 
-    def stop_polling():
-        if poll["timer"] is not None:
-            poll["timer"].stop()
-        poll["order_id"] = ""
-        poll["tries"] = 0
-
-    def on_poll_done(result):
-        poll["worker"] = None
+    def _on_poll_done(self, result):
+        self._poll["worker"] = None
         order = result.get("order") or {}
         if order.get("status") != "paid":
             return
-        stop_polling()
-        changed["value"] = True
-        changed["action"] = "order_status"
-        account["balance"] = order.get("balance")
-        topup_status.setText(t("cloud_topup_done", language, balance=order.get("balance")))
-        topup_status.setVisible(True)
-        show_status()
+        self._stop_polling()
+        self._changed["value"] = True
+        self._changed["action"] = "order_status"
+        self._account["balance"] = order.get("balance")
+        self._topup_status.setText(
+            t("cloud_topup_done", self._language, balance=order.get("balance"))
+        )
+        self._topup_status.setVisible(True)
+        self._show_status()
 
-    def poll_once():
-        if not poll["order_id"] or poll["worker"] is not None:
+    def _poll_once(self):
+        if not self._poll["order_id"] or self._poll["worker"] is not None:
             return
-        poll["tries"] += 1
-        if poll["tries"] > POLL_LIMIT:
-            stop_polling()
-            topup_status.setText(t("cloud_topup_gave_up", language))
-            topup_status.setVisible(True)
+        self._poll["tries"] += 1
+        if self._poll["tries"] > POLL_LIMIT:
+            self._stop_polling()
+            self._topup_status.setText(t("cloud_topup_gave_up", self._language))
+            self._topup_status.setVisible(True)
             return
         worker = AccountWorker(
             "order_status",
-            server_field.text().strip(),
-            language,
-            token=account.get("token", ""),
-            order_id=poll["order_id"],
-            parent=parent if parent is not None else dialog,
+            self._server_field.text().strip(),
+            self._language,
+            token=self._account.get("token", ""),
+            order_id=self._poll["order_id"],
+            parent=self._worker_parent,
         )
-        worker.done.connect(on_poll_done)
+        worker.done.connect(self._on_poll_done)
         worker.failed.connect(lambda _message: None)
-        worker.finished.connect(forget_poll_worker)
+        worker.finished.connect(self._forget_poll_worker)
         worker.finished.connect(worker.deleteLater)
-        poll["worker"] = worker
+        self._poll["worker"] = worker
         worker.start()
 
-    def start_polling(order_id):
-        stop_polling()
-        poll["order_id"] = order_id
-        if poll["timer"] is None:
-            poll["timer"] = QTimer(dialog)
-            poll["timer"].setInterval(POLL_INTERVAL_MS)
-            poll["timer"].timeout.connect(poll_once)
-        poll["timer"].start()
+    def _start_polling(self, order_id):
+        self._stop_polling()
+        self._poll["order_id"] = order_id
+        if self._poll["timer"] is None:
+            self._poll["timer"] = QTimer(self)
+            self._poll["timer"].setInterval(POLL_INTERVAL_MS)
+            self._poll["timer"].timeout.connect(self._poll_once)
+        self._poll["timer"].start()
 
-    auth_form.completed.connect(on_auth_done)
-    auth_form.failed.connect(on_failed)
-    auth_form.validation_failed.connect(on_auth_validation_failed)
-    auth_form.busy_changed.connect(on_auth_busy)
-    rename_button.clicked.connect(rename)
-    refresh_button.clicked.connect(lambda: run("me", token=account.get("token", "")))
-    sign_out_button.clicked.connect(sign_out)
-    delete_button.clicked.connect(delete_account)
-    buy_button.clicked.connect(buy)
 
-    refresh()
-    if signed_in():
-        # The cached number is only a hint; ask while the dialog is open.
-        run("me", token=account.get("token", ""))
+def cloud_account_dialog(parent, language, config=None):
+    """Sign in, register, or just look at the balance.
 
+    Returns the account to store when something changed, otherwise None. Only
+    the token is ever handed back: the password is used for the one request
+    that needs it and is then dropped.
+    """
+    dialog = _CloudAccountDialog(parent, language, config)
     dialog.exec()
-    if not changed["value"]:
-        return None
-    return dict(account, action=changed["action"])
+    return dialog.result_account()

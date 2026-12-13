@@ -17,6 +17,7 @@ from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.puzzle.shared import (
     _BoardColumn,
     _FloatingBackButton,
+    _NoticeMixin,
 )
 from checkpause.gui.theme import LIGHT, accent_color, token_color
 from checkpause.gui.widgets.board import BoardWidget
@@ -24,7 +25,7 @@ from checkpause.gui.widgets.move_list import MoveListWidget
 from checkpause.i18n import t
 
 
-class _TrainView(QWidget):
+class _TrainView(_NoticeMixin, QWidget):
     back_requested = Signal()
     hint_requested = Signal()
     reveal_requested = Signal()
@@ -40,7 +41,16 @@ class _TrainView(QWidget):
         self._rating_delta_value = None
         self._puzzle_rating = None
         self.setObjectName("puzzleTrain")
+        self._build_header()
+        self._build_board()
+        self._build_actions()
+        self._build_vote()
+        self._build_move_list()
+        self._build_layout()
+        self.set_line("")
+        self.hide_result()
 
+    def _build_header(self):
         self._btn_back = _FloatingBackButton(self)
         self._btn_back.clicked.connect(self.back_requested.emit)
         self._counter_label = QLabel()
@@ -87,6 +97,7 @@ class _TrainView(QWidget):
         self._notice.setWordWrap(True)
         self._notice.setVisible(False)
 
+    def _build_board(self):
         self.board = BoardWidget()
         self.board.set_navigation_visible(True)
         self.board.set_edit_available(False)
@@ -97,6 +108,7 @@ class _TrainView(QWidget):
             QSizePolicy.Policy.Expanding,
         )
 
+    def _build_actions(self):
         self._status_title = QLabel()
         self._status_title.setObjectName("puzzleStatusTitle")
         self._status_title.setWordWrap(True)
@@ -133,6 +145,7 @@ class _TrainView(QWidget):
         self._btn_next.clicked.connect(self.next_requested.emit)
         self._btn_next.setVisible(False)
 
+    def _build_vote(self):
         self._vote_enabled = False
         self._vote_choice = 0
         self._btn_vote_up = QPushButton()
@@ -159,6 +172,7 @@ class _TrainView(QWidget):
         vote_layout.addWidget(self._btn_analyze)
         self._vote_row.setVisible(False)
 
+    def _build_move_list(self):
         self._move_list = MoveListWidget()
         self._move_list.setObjectName("puzzleMoveList")
         self._move_list.setVisible(False)
@@ -185,6 +199,7 @@ class _TrainView(QWidget):
         move_layout.addWidget(self._moves_empty, 1)
         move_layout.addWidget(self._move_list, 1)
 
+    def _build_layout(self):
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
         title_row.addWidget(self._status_title)
@@ -245,8 +260,6 @@ class _TrainView(QWidget):
         self._btn_back.setParent(self)
         self._btn_back.move(12, 12)
         self._btn_back.raise_()
-        self.set_line("")
-        self.hide_result()
 
     def set_rating(self, rating, delta=None):
         self._rating = rating
@@ -411,10 +424,6 @@ class _TrainView(QWidget):
     def set_counter(self, text):
         self._counter_label.setText(text or "")
 
-    def set_notice(self, text=""):
-        self._notice.setText(text or "")
-        self._notice.setVisible(bool(text))
-
     def set_solving(self, solving):
         self._btn_hint.setEnabled(solving)
         self._btn_reveal.setEnabled(solving)
@@ -546,9 +555,3 @@ class _TrainView(QWidget):
 
     def set_board_theme(self, name):
         self.board.set_board_theme(name)
-
-    def set_sound_enabled(self, enabled):
-        self.board.set_sound_enabled(enabled)
-
-    def set_sound_set(self, name):
-        self.board.set_sound_set(name)

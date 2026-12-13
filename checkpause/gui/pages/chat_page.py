@@ -1,6 +1,6 @@
 import time
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import apply_action_icon
 from checkpause.gui.theme import CHAT_COLORS, DARK, LIGHT
 from checkpause.i18n import t
 
@@ -89,10 +89,8 @@ class ChatPage(QWidget):
         return f"background-color: {bg}; color: {fg};" " border-radius: 12px; padding: 9px 13px;"
 
     def _apply_icons(self):
-        self._btn_send.setIcon(action_icon(self._theme, "send", on_accent=True))
-        self._btn_send.setIconSize(QSize(16, 16))
-        self._btn_reset.setIcon(action_icon(self._theme, "reset"))
-        self._btn_reset.setIconSize(QSize(16, 16))
+        apply_action_icon(self._btn_send, self._theme, "send", on_accent=True)
+        apply_action_icon(self._btn_reset, self._theme, "reset")
 
     def _max_bubble_width(self):
         width = self._scroll.viewport().width()
