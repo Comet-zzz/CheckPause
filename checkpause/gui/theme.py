@@ -105,6 +105,7 @@ _TOKENS = {
         "hover": "rgba(16, 20, 26, 0.06)",
         "pressed": "rgba(16, 20, 26, 0.12)",
         "input_bg": "rgba(255, 255, 255, 0.78)",
+        "piece_chip_bg": "#ffffff",
         "selection_bg": "rgba(16, 20, 26, 0.12)",
         "selection_text": "#1b1e23",
         "scroll_bg": "rgba(16, 20, 26, 0.04)",
@@ -156,6 +157,7 @@ _TOKENS = {
         "hover": "rgba(255, 255, 255, 0.08)",
         "pressed": "rgba(255, 255, 255, 0.14)",
         "input_bg": "rgba(255, 255, 255, 0.06)",
+        "piece_chip_bg": "#e3e6ea",
         "selection_bg": "rgba(255, 255, 255, 0.18)",
         "selection_text": "#f2f3f5",
         "scroll_bg": "rgba(255, 255, 255, 0.03)",
@@ -210,12 +212,10 @@ QLabel#accuracyLabel {
 QLabel[emphasis="true"] {
     font-weight: 600;
 }
-QLabel[clockActive="true"] {
-    color: $accent;
-    font-weight: 600;
-}
-QLabel[clockActive="false"] {
-    color: $text_muted;
+#clockBody {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    border-radius: 13px;
 }
 QToolTip {
     background-color: $overlay_bg;
@@ -614,6 +614,55 @@ QScrollArea > QWidget > QWidget {
     background-color: $surface;
     border: 1px solid $border;
     border-radius: 12px;
+}
+#gameHeader {
+    background: transparent;
+}
+#avatarChip {
+    background-color: $piece_chip_bg;
+    border: 1px solid $border;
+    border-radius: 10px;
+}
+#opponentName {
+    color: $text;
+    font-size: 14px;
+    font-weight: 600;
+}
+#eloBadge {
+    background-color: $accent;
+    color: $accent_text;
+    border-radius: 9px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+}
+#statusBand {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    border-radius: 10px;
+}
+#resultText {
+    color: $text;
+    font-size: 16px;
+    font-weight: 600;
+}
+QPushButton#linkButton {
+    background: transparent;
+    border: none;
+    color: $text_muted;
+    padding: 2px 6px;
+    font-size: 12px;
+}
+QPushButton#linkButton:hover {
+    color: $text;
+}
+QPushButton#linkButton:pressed {
+    color: $text;
+}
+#statusText {
+    color: $text;
+    font-weight: 600;
+    font-size: 13px;
 }
 #fieldLabel {
     color: $text_muted;

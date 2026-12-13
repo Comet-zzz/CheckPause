@@ -61,6 +61,27 @@ def _pixmap(name, pixels, color=None):
 
 
 @cache
+def _piece_renderer(piece_set, code):
+    renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
+    return renderer if renderer.isValid() else None
+
+
+def piece_pixmap(piece_set, code, size):
+    """A piece SVG drawn at one size, for buttons and avatars."""
+    renderer = _piece_renderer(piece_set, code)
+    if renderer is None:
+        return QPixmap()
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    renderer.render(painter, QRectF(0, 0, size, size))
+    painter.end()
+    return pixmap
+
+
+@cache
 def nav_icon(theme, name, size=16):
     """Icon for the board navigation buttons, including a disabled state."""
     colors = NAV_COLORS.get(theme, NAV_COLORS["light"])

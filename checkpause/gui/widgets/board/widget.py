@@ -1119,14 +1119,6 @@ class BoardWidget(QWidget):
         self.move_requested.emit(from_square, to_square)
         return True
 
-    def on_square_clicked(self, square):
-        if self._selected is not None and square in self._targets:
-            self.try_move(self._selected, square)
-            return
-        if self.select_square(square):
-            return
-        self.clear_selection()
-
     def _start_animation(self, move, forward=True, sound=True):
         board = self._board
         if forward:

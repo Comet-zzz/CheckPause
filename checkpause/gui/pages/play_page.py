@@ -1,9 +1,26 @@
 import random
 import time
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon, QPainter, QPixmap
-from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtCore import (
+    QEasingCurve,
+    QPoint,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+    Signal,
+)
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QIcon,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+)
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -28,7 +45,6 @@ from checkpause.config import (
     PLAY_RATING_STEP,
     PLAY_TIME_CONTROLS,
     clamp_play_rating,
-    play_rating_tier,
 )
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.chess_board import chess960_start_fen
@@ -37,7 +53,7 @@ from checkpause.core.openings import load_openings, opening_display_name, openin
 from checkpause.core.pgn import game_from_moves
 from checkpause.core.pieces import BLACK, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import action_icon, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.opening_picker import choose_opening_dialog
 from checkpause.gui.theme import LIGHT, danger_color, token_color
@@ -45,35 +61,35 @@ from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.move_list import MoveListWidget
 from checkpause.gui.workers import PlayEngineWorker
 from checkpause.i18n import t
-from checkpause.resources import resource_path
 
 CLOCK_TICK_MS = 100
 CONTROL_HEIGHT = 40
+CLOCK_LOW_SECONDS = 20
 
 START_MODES = ("standard", "opening", "endgame")
 VARIANTS = ("standard", "chess960")
 CHESS960_COUNT = 960
 SIDE_ORDER = (WHITE, BLACK)
 
+_RESULT_TEXT_KEYS = {
+    "draw": "play_result_draw",
+    "win": "play_result_win",
+    "timeout_win": "play_result_timeout_win",
+    "resign": "play_result_resign",
+    "timeout_lose": "play_result_timeout_lose",
+}
+_RESULT_ICONS = {
+    "draw": ("equals", "text_muted"),
+    "win": ("check", "success"),
+    "timeout_win": ("check", "success"),
+    "resign": ("flag", "danger"),
+}
+
 
 def _shorten(text, limit=48):
     if len(text) <= limit:
         return text
     return text[: limit - 1].rstrip() + "…"
-
-
-def _piece_pixmap(piece_set, code, size):
-    renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
-    if not renderer.isValid():
-        return QPixmap()
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    renderer.render(painter)
-    painter.end()
-    return pixmap
 
 
 class _TimeCombo(QComboBox):
@@ -113,6 +129,140 @@ class _TimeCombo(QComboBox):
         painter.end()
 
 
+class _ChessClock(QWidget):
+    """Two whole keys, white and black, with a subtle physical press.
+
+    A side is raised while its clock runs and pressed down once that player
+    has moved, mirroring a real chess clock. ``depth`` is positive when the
+    key stands proud and negative when it is pushed in.
+    """
+
+    RAISED = 3.0
+    PRESSED = -2.0
+    FLAT = 0.0
+    GAP = 6.0
+    PAD_X = 2.0
+    PAD_Y = 6.0
+    RADIUS = 10.0
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._times = {WHITE: "0:00", BLACK: "0:00"}
+        self._low = {WHITE: False, BLACK: False}
+        self._depth = {WHITE: self.FLAT, BLACK: self.FLAT}
+        self._target = {WHITE: self.FLAT, BLACK: self.FLAT}
+        self._anims = {}
+        for color in (WHITE, BLACK):
+            anim = QVariantAnimation(self)
+            anim.setDuration(150)
+            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            anim.valueChanged.connect(lambda value, c=color: self._set_depth(c, value))
+            self._anims[color] = anim
+
+        font = QFont("Consolas")
+        font.setStyleHint(QFont.StyleHint.Monospace)
+        font.setPointSizeF(self.font().pointSizeF() + 8)
+        font.setBold(True)
+        self.setFont(font)
+
+    def set_times(self, times, low):
+        changed = False
+        for color in (WHITE, BLACK):
+            if self._times[color] != times[color] or self._low[color] != low[color]:
+                changed = True
+            self._times[color] = times[color]
+            self._low[color] = low[color]
+        if changed:
+            self.update()
+
+    def set_running(self, color):
+        if color == WHITE:
+            target = {WHITE: self.RAISED, BLACK: self.PRESSED}
+        elif color == BLACK:
+            target = {WHITE: self.PRESSED, BLACK: self.RAISED}
+        else:
+            target = {WHITE: self.FLAT, BLACK: self.FLAT}
+        if target == self._target:
+            return
+        self._target = target
+        for side in (WHITE, BLACK):
+            anim = self._anims[side]
+            anim.stop()
+            anim.setStartValue(float(self._depth[side]))
+            anim.setEndValue(float(target[side]))
+            anim.start()
+
+    def _set_depth(self, color, value):
+        self._depth[color] = float(value)
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        area = QRectF(self.rect()).adjusted(self.PAD_X, self.PAD_Y, -self.PAD_X, -self.PAD_Y)
+        width = (area.width() - self.GAP) / 2
+        left = QRectF(area.left(), area.top(), width, area.height())
+        right = QRectF(area.left() + width + self.GAP, area.top(), width, area.height())
+        self._paint_key(painter, left, WHITE)
+        self._paint_key(painter, right, BLACK)
+        painter.end()
+
+    def _paint_key(self, painter, base, color):
+        depth = self._depth[color]
+        face = base.translated(0.0, -depth)
+        radius = self.RADIUS
+
+        if depth > 0.05:
+            strength = depth / self.RAISED
+            painter.setPen(Qt.PenStyle.NoPen)
+            for spread, alpha in ((3.0, 16), (2.0, 22), (1.0, 30)):
+                shadow = QPainterPath()
+                shadow.addRoundedRect(
+                    face.adjusted(-spread, 1.5, spread, 1.5 + spread * 0.6),
+                    radius + spread,
+                    radius + spread,
+                )
+                painter.fillPath(shadow, QColor(0, 0, 0, int(alpha * strength)))
+
+            wall = QColor("#d4d4d4") if color == WHITE else QColor("#26282b")
+            painter.setBrush(wall)
+            painter.drawRoundedRect(base, radius, radius)
+
+        gradient = QLinearGradient(face.topLeft(), face.bottomLeft())
+        if color == WHITE:
+            gradient.setColorAt(0.0, QColor("#ffffff"))
+            gradient.setColorAt(1.0, QColor("#f0f0f0"))
+            border = QColor(0, 0, 0, 34)
+        else:
+            gradient.setColorAt(0.0, QColor("#1c1d1f"))
+            gradient.setColorAt(1.0, QColor("#000000"))
+            border = QColor(255, 255, 255, 48)
+        painter.setBrush(QBrush(gradient))
+        painter.setPen(border)
+        painter.drawRoundedRect(face, radius, radius)
+
+        if depth < -0.05 and color == WHITE:
+            painter.save()
+            clip = QPainterPath()
+            clip.addRoundedRect(face, radius, radius)
+            painter.setClipPath(clip)
+            painter.setPen(Qt.PenStyle.NoPen)
+            inset = QLinearGradient(face.topLeft(), QPointF(face.left(), face.top() + 12.0))
+            inset.setColorAt(0.0, QColor(0, 0, 0, 64))
+            inset.setColorAt(1.0, QColor(0, 0, 0, 0))
+            painter.setBrush(QBrush(inset))
+            painter.drawRect(QRectF(face.left(), face.top(), face.width(), 12.0))
+            painter.restore()
+
+        painter.setPen(self._text_color(color))
+        painter.drawText(face, int(Qt.AlignmentFlag.AlignCenter), self._times[color])
+
+    def _text_color(self, color):
+        if self._low[color]:
+            return QColor("#c22f2f") if color == WHITE else QColor("#ff7b72")
+        return QColor("#101114") if color == WHITE else QColor("#f4f5f6")
+
+
 class PlayPage(QWidget):
     analysis_requested = Signal(str)
 
@@ -136,7 +286,6 @@ class PlayPage(QWidget):
         self._engine_error = None
         self._pending_token = 0
         self._game_id = 0
-        self._clock_active = "unset"
         self._started = False
 
         self._clock_timer = QTimer(self)
@@ -160,21 +309,33 @@ class PlayPage(QWidget):
         self._prepare_game()
 
     def _apply_icons(self):
-        for button, name, on_accent in (
-            (self._btn_start, "play", True),
-            (self._btn_undo, "undo", False),
-            (self._btn_rematch, "reset", False),
-            (self._btn_import, "import", False),
-            (self._btn_leave, "exit", False),
+        for button, name, size, on_accent in (
+            (self._btn_start, "play", 16, True),
+            (self._btn_undo, "undo", 18, False),
+            (self._btn_rematch, "reset", 16, False),
+            (self._btn_import, "import", 16, False),
+            (self._btn_leave, "exit", 18, False),
         ):
             button.setIcon(action_icon(self._theme, name, on_accent=on_accent))
-            button.setIconSize(QSize(16, 16))
+            button.setIconSize(QSize(size, size))
         self._btn_resign.setIcon(action_icon(self._theme, "flag", color=danger_color(self._theme)))
-        self._btn_resign.setIconSize(QSize(16, 16))
+        self._btn_resign.setIconSize(QSize(18, 18))
         self._btn_choose_opening.setIcon(action_icon(self._theme, "list"))
         self._btn_choose_opening.setIconSize(QSize(14, 14))
+        self._set_board_icon(self._start_label)
+        self._set_board_icon(self._chess960_label)
         self._refresh_setup_icons()
         self._update_pause_button()
+
+    def _set_board_icon(self, label):
+        label.setPixmap(
+            action_icon(
+                self._theme,
+                "chessboard",
+                size=18,
+                color=token_color(self._theme, "text_muted"),
+            ).pixmap(18, 18)
+        )
 
     def _refresh_setup_icons(self):
         variant_icons = {"standard": "learn_king", "chess960": "learn_backrank"}
@@ -183,9 +344,16 @@ class PlayPage(QWidget):
             button.setIconSize(QSize(16, 16))
         for color, code in ((WHITE, "wK"), (BLACK, "bK")):
             button = self._side_buttons[color]
-            button.setIcon(QIcon(_piece_pixmap(self._piece_set, code, 18)))
+            button.setIcon(QIcon(piece_pixmap(self._piece_set, code, 18)))
             button.setIconSize(QSize(18, 18))
+        self._update_identity()
         self._refresh_time_icons()
+
+    def _update_identity(self):
+        self._chip_elo.setText(f"ELO {self._level_rating}")
+        opponent = BLACK if self._session.human_color == WHITE else WHITE
+        code = "wK" if opponent == WHITE else "bK"
+        self._avatar_label.setPixmap(piece_pixmap(self._piece_set, code, 24))
 
     def _refresh_time_icons(self):
         infinity = action_icon(
@@ -202,36 +370,95 @@ class PlayPage(QWidget):
     def _build_panel(self):
         panel = QWidget()
         layout = QVBoxLayout(panel)
+        layout.setSpacing(12)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        self._clock_white = QLabel()
-        self._clock_black = QLabel()
-        for clock in (self._clock_white, self._clock_black):
-            clock_font = clock.font()
-            clock_font.setPointSize(clock_font.pointSize() + 2)
-            clock_font.setBold(True)
-            clock.setFont(clock_font)
-            clock.setProperty("clockActive", False)
-        clock_row = QHBoxLayout()
-        clock_row.addWidget(self._clock_white)
-        clock_row.addStretch(1)
-        clock_row.addWidget(self._clock_black)
+        self._clock = _ChessClock()
+        self._clock.setFixedHeight(62)
         self._clock_row = QWidget()
-        self._clock_row.setLayout(clock_row)
+        self._clock_row.setObjectName("clockBody")
+        clock_row = QVBoxLayout(self._clock_row)
+        clock_row.setContentsMargins(4, 4, 4, 4)
+        clock_row.addWidget(self._clock)
 
-        self._status_label = QLabel()
-        self._status_label.setWordWrap(True)
-
-        self._summary_label = QLabel()
-        self._summary_label.setWordWrap(True)
         self._btn_leave = QPushButton()
         self._btn_leave.clicked.connect(self._leave_game)
-        summary_row = QHBoxLayout()
-        summary_row.setContentsMargins(0, 0, 0, 0)
-        summary_row.addWidget(self._summary_label, 1)
-        self._summary_row = QWidget()
-        self._summary_row.setLayout(summary_row)
 
         self._setup_section = self._build_setup_section()
+        self._game_section = self._build_game_section()
+        self._moves_section = self._build_moves_section()
+        for section in (self._setup_section, self._game_section):
+            section.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+
+        layout.addWidget(self._game_section)
+        layout.addWidget(self._setup_section)
+        layout.addWidget(self._moves_section, 1)
+        self.panel = panel
+        return panel
+
+    def _build_game_section(self):
+        card = QWidget()
+        card.setObjectName("panelCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(12)
+        layout.addWidget(self._build_header())
+        layout.addWidget(self._build_status_band())
+        layout.addWidget(self._clock_row)
+        layout.addWidget(self._build_action_row())
+        layout.addWidget(self._build_result_area())
+        layout.addWidget(self._build_leave_row())
+        self._result_area.setVisible(False)
+        return card
+
+    def _build_header(self):
+        header = QWidget()
+        header.setObjectName("gameHeader")
+        row = QHBoxLayout(header)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(10)
+
+        self._avatar_label = QLabel()
+        self._avatar_label.setObjectName("avatarChip")
+        self._avatar_label.setFixedSize(38, 38)
+        self._avatar_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self._opponent_name = QLabel()
+        self._opponent_name.setObjectName("opponentName")
+
+        self._chip_elo = QLabel()
+        self._chip_elo.setObjectName("eloBadge")
+
+        row.addWidget(self._avatar_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._opponent_name, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+        row.addWidget(self._chip_elo, 0, Qt.AlignmentFlag.AlignVCenter)
+        return header
+
+    def _build_status_band(self):
+        band = QWidget()
+        band.setObjectName("statusBand")
+        row = QHBoxLayout(band)
+        row.setContentsMargins(10, 7, 10, 7)
+        row.setSpacing(6)
+        self._status_band = band
+
+        self._status_icon = QLabel()
+        self._status_icon.setFixedSize(16, 16)
+        self._status_text = QLabel()
+        self._status_text.setObjectName("statusText")
+
+        row.addWidget(self._status_icon)
+        row.addWidget(self._status_text)
+        row.addStretch(1)
+        return band
+
+    def _build_action_row(self):
+        row = QWidget()
+        row.setObjectName("actionRow")
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
 
         self._btn_pause = QPushButton()
         self._btn_pause.clicked.connect(self._on_pause_clicked)
@@ -240,34 +467,66 @@ class PlayPage(QWidget):
         self._btn_resign = QPushButton()
         self._btn_resign.setObjectName("dangerButton")
         self._btn_resign.clicked.connect(self._resign)
+
+        for button in (self._btn_pause, self._btn_undo, self._btn_resign):
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            layout.addWidget(button, 1)
+        self._action_row = row
+        return row
+
+    def _build_result_area(self):
+        area = QWidget()
+        area.setObjectName("resultArea")
+        layout = QVBoxLayout(area)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        self._result_icon_label = QLabel()
+        self._result_icon_label.setFixedSize(30, 30)
+        self._result_text = QLabel()
+        self._result_text.setObjectName("resultText")
+        head.addStretch(1)
+        head.addWidget(self._result_icon_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        head.addWidget(self._result_text, 0, Qt.AlignmentFlag.AlignVCenter)
+        head.addStretch(1)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
         self._btn_rematch = QPushButton()
+        self._btn_rematch.setObjectName("primaryButton")
         self._btn_rematch.clicked.connect(self._rematch)
         self._btn_import = QPushButton()
         self._btn_import.clicked.connect(self._import_to_analysis)
+        for button in (self._btn_rematch, self._btn_import):
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            buttons.addWidget(button, 1)
 
-        primary_actions = QHBoxLayout()
-        primary_actions.addWidget(self._btn_pause)
-        primary_actions.addWidget(self._btn_undo)
-        primary_actions.addWidget(self._btn_resign)
-        secondary_actions = QHBoxLayout()
-        secondary_actions.addWidget(self._btn_rematch)
-        secondary_actions.addWidget(self._btn_import)
-        secondary_actions.addWidget(self._btn_leave)
-        actions = QVBoxLayout()
-        actions.setContentsMargins(0, 0, 0, 0)
-        actions.addLayout(primary_actions)
-        actions.addLayout(secondary_actions)
-        self._action_row = QWidget()
-        self._action_row.setLayout(actions)
+        layout.addLayout(head)
+        layout.addLayout(buttons)
+        self._result_area = area
+        return area
 
-        layout.addWidget(self._clock_row)
-        layout.addWidget(self._status_label)
-        layout.addWidget(self._summary_row)
-        layout.addWidget(self._setup_section)
-        layout.addWidget(self._action_row)
+    def _build_leave_row(self):
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self._btn_leave.setObjectName("linkButton")
+        self._btn_leave.setCursor(Qt.CursorShape.PointingHandCursor)
+        layout.addStretch(1)
+        layout.addWidget(self._btn_leave)
+        return row
+
+    def _build_moves_section(self):
+        card = QWidget()
+        card.setObjectName("panelCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(0)
         layout.addWidget(self._move_list, 1)
-        self.panel = panel
-        return panel
+        return card
 
     def _build_setup_section(self):
         card = QWidget()
@@ -285,22 +544,27 @@ class PlayPage(QWidget):
         layout.addWidget(self._setup_body)
         return card
 
-    def _build_variant_segments(self):
+    def _build_segments(self, values, group, on_clicked, store):
         container = QWidget()
         container.setObjectName("segmentedControl")
         row = QHBoxLayout(container)
         row.setContentsMargins(3, 3, 3, 3)
         row.setSpacing(3)
-        for button_id, variant in enumerate(VARIANTS):
+        for index, value in enumerate(values):
             button = QPushButton()
             button.setCheckable(True)
             button.setObjectName("segmentButton")
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._variant_group.addButton(button, button_id)
-            self._variant_buttons[variant] = button
+            group.addButton(button, index)
+            store[value] = button
             row.addWidget(button)
-        self._variant_group.idClicked.connect(self._on_variant_id_clicked)
+        group.idClicked.connect(on_clicked)
         return container
+
+    def _build_variant_segments(self):
+        return self._build_segments(
+            VARIANTS, self._variant_group, self._on_variant_id_clicked, self._variant_buttons
+        )
 
     def _build_setup_body(self):
         body = QWidget()
@@ -346,6 +610,7 @@ class PlayPage(QWidget):
         self._level_slider.setSingleStep(PLAY_RATING_STEP)
         self._level_slider.setPageStep(PLAY_RATING_STEP * 2)
         self._level_slider.setValue(self._level_rating)
+        self._level_slider.setFixedHeight(22)
         self._level_slider.valueChanged.connect(self._on_level_changed)
         layout.addWidget(self._level_slider)
 
@@ -369,6 +634,7 @@ class PlayPage(QWidget):
 
         self._start_label = QLabel()
         self._start_label.setObjectName("fieldLabel")
+        self._start_label.setFixedSize(18, 18)
         layout.addWidget(self._start_label)
         self._mode_buttons = {}
         self._mode_group = QButtonGroup(self)
@@ -392,6 +658,7 @@ class PlayPage(QWidget):
 
         self._chess960_label = QLabel()
         self._chess960_label.setObjectName("fieldLabel")
+        self._chess960_label.setFixedSize(18, 18)
         layout.addWidget(self._chess960_label)
 
         card = QWidget()
@@ -428,38 +695,14 @@ class PlayPage(QWidget):
         return block
 
     def _build_side_segments(self):
-        container = QWidget()
-        container.setObjectName("segmentedControl")
-        row = QHBoxLayout(container)
-        row.setContentsMargins(3, 3, 3, 3)
-        row.setSpacing(3)
-        for button_id, color in enumerate(SIDE_ORDER):
-            button = QPushButton()
-            button.setCheckable(True)
-            button.setObjectName("segmentButton")
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._side_group.addButton(button, button_id)
-            self._side_buttons[color] = button
-            row.addWidget(button)
-        self._side_group.idClicked.connect(self._on_side_id_clicked)
-        return container
+        return self._build_segments(
+            SIDE_ORDER, self._side_group, self._on_side_id_clicked, self._side_buttons
+        )
 
     def _build_mode_segments(self):
-        container = QWidget()
-        container.setObjectName("segmentedControl")
-        row = QHBoxLayout(container)
-        row.setContentsMargins(3, 3, 3, 3)
-        row.setSpacing(3)
-        for button_id, mode in enumerate(START_MODES):
-            button = QPushButton()
-            button.setCheckable(True)
-            button.setObjectName("segmentButton")
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self._mode_group.addButton(button, button_id)
-            self._mode_buttons[mode] = button
-            row.addWidget(button)
-        self._mode_group.idClicked.connect(self._on_mode_id_clicked)
-        return container
+        return self._build_segments(
+            START_MODES, self._mode_group, self._on_mode_id_clicked, self._mode_buttons
+        )
 
     def _build_opening_card(self):
         card = QWidget()
@@ -550,56 +793,36 @@ class PlayPage(QWidget):
 
     def _update_panel_state(self):
         self._setup_section.setVisible(not self._started)
-        self._summary_row.setVisible(self._started)
-        self._action_row.setVisible(self._started)
-        self._update_summary()
+        self._game_section.setVisible(self._started)
+        self._moves_section.setVisible(self._started)
+        self._update_identity()
         self._update_clock_labels()
         self._update_buttons()
-
-    def _update_summary(self):
-        tier = t("play_level_" + play_rating_tier(self._level_rating), self._language)
-        side_key = "play_side_white" if self._session.human_color == WHITE else "play_side_black"
-        parts = [
-            t(side_key, self._language),
-            t("play_time_" + self._time_control()["id"], self._language),
-            tier,
-        ]
-        endgame = self._selected_endgame() if self._start_mode == "endgame" else None
-        opening = self._selected_opening() if self._start_mode == "opening" else None
-        if self._session.chess960:
-            parts.append(t("play_960_summary", self._language, index=self._chess960_index))
-        elif endgame is not None:
-            parts.append(t("play_endgame_" + endgame["id"], self._language))
-        elif opening is not None:
-            parts.append(opening_display_name(opening, self._language))
-        self._summary_label.setText(" · ".join(parts))
 
     def _thinking(self):
         return self._pending_token != 0
 
     def _update_status(self):
         session = self._session
-        thinking = self._thinking()
-        if session.result_kind is not None:
-            text = t("play_result_" + session.result_kind, self._language)
-        elif self._engine_error is not None:
-            text = t("play_engine_error", self._language, error=self._engine_error)
-        elif not self._started:
-            text = ""
-        elif session.paused:
-            text = t("play_status_paused", self._language)
-        elif thinking:
-            text = t("play_status_engine_thinking", self._language)
-        else:
-            text = t("play_status_your_turn", self._language)
-        self._status_label.setText(text)
-        self._status_label.setVisible(bool(text))
-        self._set_property(self._status_label, "emphasis", bool(session.result_kind))
+        error = self._engine_error
+        show = self._started and not session.game_over and error is not None
+        self._status_band.setVisible(show)
+        self._status_icon.setVisible(show)
+        self._status_text.setVisible(show)
+        if show:
+            tint = danger_color(self._theme)
+            self._status_icon.setPixmap(
+                action_icon(self._theme, "x", size=16, color=tint).pixmap(16, 16)
+            )
+            self._status_text.setText(t("play_engine_error", self._language, error=error))
 
-    def _set_property(self, widget, name, value):
-        widget.setProperty(name, value)
-        widget.style().unpolish(widget)
-        widget.style().polish(widget)
+    def _result_full_key(self, kind):
+        return _RESULT_TEXT_KEYS.get(kind, "play_result_lose")
+
+    def _result_icon(self, kind, size=16):
+        name, token = _RESULT_ICONS.get(kind, ("x", "danger"))
+        tint = token_color(self._theme, token)
+        return action_icon(self._theme, name, size=size, color=tint).pixmap(size, size)
 
     def _sync_views(self, animate=False):
         moves = self._session.moves
@@ -670,7 +893,7 @@ class PlayPage(QWidget):
                 label.clear()
             else:
                 code = "w" + piece.symbol().upper()
-                label.setPixmap(_piece_pixmap(self._piece_set, code, 18))
+                label.setPixmap(piece_pixmap(self._piece_set, code, 18))
         self._chess960_spin.blockSignals(True)
         self._chess960_spin.setValue(self._chess960_index)
         self._chess960_spin.blockSignals(False)
@@ -723,22 +946,20 @@ class PlayPage(QWidget):
         self._clock_row.setVisible(visible)
         if not visible:
             return
+        running = not session.game_over and not session.paused
         active = (
-            None if session.game_over or session.paused or not session.moves else session.board.turn
+            session.board.turn if running and (session.moves or session.clock_started) else None
         )
-        active_changed = active != self._clock_active
-        self._clock_active = active
-        for color, label in (
-            (WHITE, self._clock_white),
-            (BLACK, self._clock_black),
-        ):
-            key = "play_clock_white" if color == WHITE else "play_clock_black"
-            label.setText(
-                f"{t(key, self._language)} "
-                f"{PlaySession.format_clock(session.clock_remaining[color])}"
+        times = {}
+        low = {}
+        for color in (WHITE, BLACK):
+            remaining = session.clock_remaining[color]
+            times[color] = PlaySession.format_clock(remaining)
+            low[color] = (
+                session.clock_started and remaining is not None and remaining <= CLOCK_LOW_SECONDS
             )
-            if active_changed:
-                self._set_property(label, "clockActive", color == active)
+        self._clock.set_times(times, low)
+        self._clock.set_running(active)
 
     def _toggle_pause(self):
         self._session.toggle_pause()
@@ -770,6 +991,10 @@ class PlayPage(QWidget):
         session = self._session
         return session.clock_enabled and not session.moves and not session.clock_started
 
+    def _set_icon_button_label(self, button, label):
+        button.setText("")
+        button.setAccessibleName(label)
+
     def _update_pause_button(self):
         if self._clock_waiting_to_start():
             key = "play_start"
@@ -777,11 +1002,9 @@ class PlayPage(QWidget):
         else:
             key = "play_resume" if self._session.paused else "play_pause"
             icon = "resume" if self._session.paused else "pause"
-        label = t(key, self._language)
-        self._btn_pause.setText(label)
-        self._btn_pause.setAccessibleName(label)
+        self._set_icon_button_label(self._btn_pause, t(key, self._language))
         self._btn_pause.setIcon(action_icon(self._theme, icon))
-        self._btn_pause.setIconSize(QSize(16, 16))
+        self._btn_pause.setIconSize(QSize(18, 18))
 
     def _on_time_changed(self, _index):
         time_id = self._time_combo.currentData()
@@ -894,6 +1117,7 @@ class PlayPage(QWidget):
         self._start_game()
         self._session.push(move)
         self._sync_clock_timer()
+        self._update_clock_labels()
         self._sync_views(animate=True)
         if self._finish_if_over():
             return
@@ -937,6 +1161,7 @@ class PlayPage(QWidget):
             return
         self._session.push(move)
         self._sync_clock_timer()
+        self._update_clock_labels()
         self._sync_views(animate=True)
         if self._finish_if_over():
             return
@@ -1016,8 +1241,13 @@ class PlayPage(QWidget):
         self._btn_pause.setEnabled(
             self._started and not session.game_over and not thinking and can_control
         )
-        self._btn_rematch.setVisible(session.game_over)
-        self._btn_import.setEnabled(self._started and bool(session.moves))
+        over = session.game_over
+        self._action_row.setVisible(not over)
+        self._result_area.setVisible(over)
+        if over:
+            self._result_text.setText(t(self._result_full_key(session.result_kind), self._language))
+            self._result_icon_label.setPixmap(self._result_icon(session.result_kind, size=28))
+        self._btn_import.setEnabled(bool(session.moves))
         self._update_pause_button()
         self._update_status()
 
@@ -1086,6 +1316,7 @@ class PlayPage(QWidget):
     def showEvent(self, event):
         super().showEvent(event)
         self._sync_clock_timer()
+        self._update_status()
 
     def hideEvent(self, event):
         self._clock_timer.stop()
@@ -1142,21 +1373,25 @@ class PlayPage(QWidget):
             button.setAccessibleName(label)
 
         self._level_label.setText(t("play_level_label", language))
-        self._start_label.setText(t("play_start_position_label", language))
-        self._chess960_label.setText(t("play_960_label", language))
+        self._start_label.setAccessibleName(t("play_start_position_label", language))
+        self._chess960_label.setAccessibleName(t("play_960_label", language))
         self._btn_choose_opening.setText(t("play_choose_opening", language))
         self._btn_load_960.setText(t("variant_load_setup", language))
         self._btn_start.setText(t("play_start", language))
-        self._btn_leave.setText(t("play_leave_game", language))
+        self._set_icon_button_label(self._btn_leave, t("play_leave_game", language))
         self._btn_rematch.setText(t("play_new_game", language))
-        self._btn_undo.setText(t("play_undo", language))
-        self._btn_resign.setText(t("play_resign", language))
+        self._set_icon_button_label(self._btn_undo, t("play_undo", language))
+        self._set_icon_button_label(self._btn_resign, t("play_resign", language))
         self._btn_import.setText(t("play_import", language))
+        self._opponent_name.setText(t("play_opponent_name", language))
+        self._clock.setAccessibleName(
+            t("play_clock_white", language) + " / " + t("play_clock_black", language)
+        )
 
         self._sync_start_mode()
         self._sync_variant_ui()
         self._update_pause_button()
         self._update_level_display()
         self._update_clock_labels()
-        self._update_summary()
+        self._update_identity()
         self._update_buttons()

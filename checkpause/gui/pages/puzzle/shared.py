@@ -2,7 +2,7 @@ import math
 from xml.sax.saxutils import escape
 
 from PySide6.QtCore import QByteArray, QSize, Qt, Signal
-from PySide6.QtGui import QPainter, QPixmap
+from PySide6.QtGui import QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QFrame,
@@ -24,7 +24,6 @@ from checkpause.data.puzzles import (
 from checkpause.gui.icons import action_icon
 from checkpause.gui.theme import LIGHT, token_color
 from checkpause.i18n import t
-from checkpause.resources import resource_path
 
 
 def _collection_name(collection, language):
@@ -623,19 +622,6 @@ class _ModeCard(QFrame):
         self.text.setText(text)
         self.text.setVisible(bool(text))
         self.button.setText(t(self._action_key, language))
-
-
-def _piece_pixmap(piece_set, code, size):
-    renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
-    if not renderer.isValid():
-        return QPixmap()
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    renderer.render(painter)
-    painter.end()
-    return pixmap
 
 
 class _BoardColumn(QWidget):

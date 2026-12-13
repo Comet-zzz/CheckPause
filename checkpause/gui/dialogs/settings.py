@@ -1,6 +1,5 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPixmap
-from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -30,10 +29,9 @@ from checkpause import (
 )
 from checkpause.assets import BOARD_THEMES, PIECE_SETS, SOUND_CHOICES
 from checkpause.data.settings import get_api_key, get_base_url, get_model
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import action_icon, piece_pixmap
 from checkpause.gui.theme import DARK, LIGHT
 from checkpause.i18n import t
-from checkpause.resources import resource_path
 
 
 def _piece_label(name):
@@ -44,23 +42,9 @@ def _piece_label(name):
 PREVIEW_PIECES = ("wK", "wQ", "wR", "wN")
 
 
-def _piece_pixmap(piece_set, code, size):
-    renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
-    if not renderer.isValid():
-        return QPixmap()
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    renderer.render(painter)
-    painter.end()
-    return pixmap
-
-
 def _pieces_preview(piece_set, size=24):
     gap = 2
-    pieces = [_piece_pixmap(piece_set, code, size) for code in PREVIEW_PIECES]
+    pieces = [piece_pixmap(piece_set, code, size) for code in PREVIEW_PIECES]
     pixmap = QPixmap(len(pieces) * (size + gap) - gap, size)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)

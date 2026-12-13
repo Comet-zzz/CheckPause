@@ -12,12 +12,11 @@ from PySide6.QtWidgets import (
 
 from checkpause.assets import DEFAULT_PIECE_SET
 from checkpause.core.pieces import WHITE
-from checkpause.gui.icons import action_icon
+from checkpause.gui.icons import action_icon, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.puzzle.shared import (
     _BoardColumn,
     _FloatingBackButton,
-    _piece_pixmap,
 )
 from checkpause.gui.theme import LIGHT, accent_color, token_color
 from checkpause.gui.widgets.board import BoardWidget
@@ -303,7 +302,7 @@ class _TrainView(QWidget):
             if self._turn_color is None:
                 return QPixmap()
             code = "wK" if self._turn_color == WHITE else "bK"
-            return _piece_pixmap(self._piece_set, code, 26)
+            return piece_pixmap(self._piece_set, code, 26)
         if kind == "check":
             color = token_color(self._theme, "success")
             return action_icon(self._theme, "check", color=color).pixmap(QSize(22, 22), 1.0)
