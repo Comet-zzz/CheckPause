@@ -773,6 +773,11 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._sync_clock_timer()
         if self._session.board.turn != self._session.human_color:
             self._start_engine()
+        else:
+            # Load Stockfish while the player thinks about the first move.
+            # Starting it only after that move let a 100 MB engine launch
+            # compete with the 130 ms move animation.
+            self._warm_engine()
 
     def _leave_game(self):
         session = self._session
@@ -1129,6 +1134,16 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
     def _start_engine(self):
         self._engine_error = None
+        worker = self._ensure_engine_worker()
+        self._pending_token = worker.request(
+            self._session.board.fen(),
+            self._level_rating,
+            self._game_id,
+            self._session.chess960,
+        )
+        self._update_buttons()
+
+    def _ensure_engine_worker(self):
         worker = self._engine_worker
         if worker is None or not worker.isRunning():
             worker = PlayEngineWorker(self._language, self)
@@ -1137,13 +1152,12 @@ class PlayPage(SoundSettingsMixin, QWidget):
             worker.finished.connect(self._on_engine_finished)
             self._engine_worker = worker
             worker.start()
-        self._pending_token = worker.request(
-            self._session.board.fen(),
-            self._level_rating,
-            self._game_id,
-            self._session.chess960,
-        )
-        self._update_buttons()
+        return worker
+
+    def _warm_engine(self):
+        if self._engine_error is not None:
+            return
+        self._ensure_engine_worker().warmup()
 
     def _on_engine_move(self, token, uci):
         if token != self._pending_token:

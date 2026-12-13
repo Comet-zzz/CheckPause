@@ -120,6 +120,33 @@ class PlayEngineWorkerTests(unittest.TestCase):
         self.assertFalse(engine.plays[1]["options"]["UCI_LimitStrength"])
         self.assertNotIn("UCI_Elo", engine.plays[1]["options"])
 
+    def test_warmup_loads_the_engine_without_asking_for_a_move(self):
+        engine = _FakeEngine(["e2e4"])
+        opened = threading.Event()
+        calls = []
+
+        def fake_open(path):
+            calls.append(path)
+            opened.set()
+            return engine
+
+        worker = workers.PlayEngineWorker("zh-CN")
+        patcher = mock.patch.object(workers, "open_stockfish", side_effect=fake_open)
+        self.addCleanup(patcher.stop)
+        patcher.start()
+        worker = self._start(worker)
+
+        worker.warmup()
+        self.assertTrue(opened.wait(5))
+        self.assertEqual(engine.plays, [])
+
+        moves = _SignalLog(worker.move_ready)
+        token = worker.request(chess.STARTING_FEN, 1500, 1)
+        self.assertEqual(moves.wait(1), [(token, "e2e4")])
+        # The pre-loaded engine is the one that played the move.
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(engine.plays), 1)
+
     def test_passes_chess960_games_to_the_engine(self):
         engine = _FakeEngine(["e2e4"])
         worker = self._start(self._worker(engine))

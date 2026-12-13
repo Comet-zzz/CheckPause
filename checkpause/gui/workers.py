@@ -117,6 +117,7 @@ class PlayEngineWorker(QThread):
         self._request = None
         self._token = 0
         self._running = True
+        self._warm = False
 
     def request(self, fen, rating, game, chess960=False):
         with self._wake:
@@ -125,6 +126,17 @@ class PlayEngineWorker(QThread):
             self._request = (token, fen, int(rating), game, bool(chess960))
             self._wake.notify_all()
         return token
+
+    def warmup(self):
+        """Start the engine now instead of waiting for the first move.
+
+        Loading Stockfish takes a few hundred milliseconds. Doing it while
+        the player thinks about the first move keeps that cost away from the
+        move animation, which otherwise competes with a fresh engine process.
+        """
+        with self._wake:
+            self._warm = True
+            self._wake.notify_all()
 
     def cancel(self):
         with self._wake:
@@ -135,6 +147,7 @@ class PlayEngineWorker(QThread):
     def stop(self):
         with self._wake:
             self._running = False
+            self._warm = False
             self._token += 1
             self._request = None
             self._wake.notify_all()
@@ -143,12 +156,24 @@ class PlayEngineWorker(QThread):
         try:
             while True:
                 with self._wake:
-                    while self._running and self._request is None:
+                    while self._running and self._request is None and not self._warm:
                         self._wake.wait()
                     if not self._running:
                         break
-                    token, fen, rating, game, chess960 = self._request
-                    self._request = None
+                    if self._request is None:
+                        self._warm = False
+                        warm = True
+                    else:
+                        self._warm = False
+                        token, fen, rating, game, chess960 = self._request
+                        self._request = None
+                        warm = False
+                if warm:
+                    # A real request reports the failure with its token; a
+                    # warm-up must stay silent.
+                    with contextlib.suppress(Exception):
+                        self._ensure_engine()
+                    continue
                 try:
                     move = self._play(fen, rating, game, chess960)
                 except Exception as exc:

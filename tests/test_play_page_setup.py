@@ -24,6 +24,9 @@ class PlaySetupTests(unittest.TestCase):
         if not self.page._openings or not self.page._endgames:
             self.skipTest("bundled openings or endgames are not present")
 
+    def tearDown(self):
+        self.page.shutdown()
+
     def test_standard_mode_hides_the_extra_selectors(self):
         self.assertEqual(self.page._start_mode, "standard")
         self.assertTrue(self.page._opening_card.isHidden())
@@ -32,7 +35,8 @@ class PlaySetupTests(unittest.TestCase):
     def test_board_is_disabled_until_start_button_is_clicked(self):
         self.assertFalse(self.page.board.can_pick(chess.E2))
 
-        self.page._btn_start.click()
+        with mock.patch.object(self.page, "_warm_engine"):
+            self.page._btn_start.click()
 
         self.assertTrue(self.page.board.can_pick(chess.E2))
 
