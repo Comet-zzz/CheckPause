@@ -6,7 +6,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PySide6.QtWidgets import QApplication, QTabWidget
+    from PySide6.QtWidgets import QApplication
 
     from checkpause.gui.main_window import MainWindow
     from checkpause.gui.pages.analysis_page import AnalysisPage
@@ -38,10 +38,9 @@ class PgnImportTests(unittest.TestCase):
             profile=None,
             analysis_page=AnalysisPage(),
             board=BoardWidget(),
-            tabs=QTabWidget(),
+            _show_analysis=mock.Mock(),
             chat_page=mock.Mock(),
         )
-        window.tabs.addTab(window.analysis_page, "")
         window._clear_analysis_results = MainWindow._clear_analysis_results.__get__(window)
         window._invalidate_analysis = MainWindow._invalidate_analysis.__get__(window)
         window._show_board_tree = MainWindow._show_board_tree.__get__(window)

@@ -205,10 +205,6 @@ QLabel#errorLabel {
     color: $danger;
     font-size: 12px;
 }
-QLabel#accuracyLabel {
-    color: $accent;
-    font-weight: 600;
-}
 QLabel[emphasis="true"] {
     font-weight: 600;
 }
@@ -338,6 +334,48 @@ QLineEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled {
     background-color: $surface_alt;
     color: $text_disabled;
 }
+#composerBar {
+    background-color: $input_bg;
+    border: 1px solid $border;
+    border-radius: 12px;
+}
+#composerBar QLineEdit#chatInput {
+    background: transparent;
+    border: none;
+    padding: 6px 4px;
+    font-size: 13px;
+}
+QPushButton#sendButton {
+    background-color: $accent;
+    border: 1px solid $accent;
+    border-radius: 13px;
+    padding: 0px;
+}
+QPushButton#sendButton:hover {
+    background-color: $accent_hover;
+    border-color: $accent_hover;
+}
+QPushButton#sendButton:pressed {
+    background-color: $accent_pressed;
+    border-color: $accent_pressed;
+}
+QPushButton#sendButton:disabled {
+    background-color: $accent_off_bg;
+    border-color: transparent;
+}
+QPushButton#iconButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0px;
+}
+QPushButton#iconButton:hover {
+    background-color: $hover;
+    border-color: $border;
+}
+QPushButton#iconButton:pressed {
+    background-color: $pressed;
+}
 QComboBox {
     padding: 5px 10px;
 }
@@ -465,31 +503,6 @@ QTreeWidget::item:selected {
 }
 QTreeWidget::branch {
     background: transparent;
-}
-QTabWidget::pane {
-    background: transparent;
-    border: 1px solid $border;
-    border-radius: 8px;
-}
-QTabBar {
-    background: transparent;
-}
-QTabBar::tab {
-    background: transparent;
-    color: $text_muted;
-    padding: 6px 14px;
-    margin-right: 4px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-}
-QTabBar::tab:hover {
-    background-color: $hover;
-    color: $text;
-}
-QTabBar::tab:selected {
-    background-color: $accent_soft;
-    color: $text;
-    font-weight: 600;
 }
 QProgressBar {
     background-color: $surface_alt;
@@ -664,6 +677,9 @@ QPushButton#linkButton:pressed {
     font-weight: 600;
     font-size: 13px;
 }
+#statusText[error="true"] {
+    color: $danger;
+}
 #fieldLabel {
     color: $text_muted;
     font-size: 12px;
@@ -730,22 +746,62 @@ QPushButton#linkButton:pressed {
     color: $text_muted;
     font-size: 12px;
 }
-#statCard {
+#coverCard {
     background-color: $surface;
-    border: 1px solid $border;
+    border: 1px solid $border_strong;
     border-radius: 12px;
 }
-#statValue {
+#coverAvatar {
+    background-color: $accent_soft;
+    border: 1px solid $border;
+    border-radius: 18px;
     color: $text;
-    font-size: 22px;
+    font-size: 15px;
+    font-weight: 700;
+}
+#coverName {
+    color: $text;
+    font-size: 15px;
     font-weight: 600;
 }
-#statCaption {
-    color: $text_muted;
-    font-size: 12px;
+#ringValue {
+    color: $text;
+    font-size: 15px;
+    font-weight: 800;
 }
-#statDivider {
-    background-color: $border;
+#logCard {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    border-radius: 10px;
+}
+#logCard[selecting="true"]:hover {
+    background-color: $hover;
+}
+#logCard[selected="true"] {
+    background-color: $history_selected_bg;
+    border-color: $accent;
+}
+#logDay {
+    color: $text;
+    font-size: 20px;
+    font-weight: 800;
+}
+#logMonth {
+    color: $text_muted;
+    font-size: 9px;
+}
+#logTime {
+    color: $text_disabled;
+    font-size: 9px;
+}
+#logAccuracy {
+    color: $text;
+    font-size: 20px;
+    font-weight: 800;
+}
+#logRating {
+    color: $text_muted;
+    font-size: 10px;
 }
 #statEmptyTitle {
     color: $text;
@@ -756,37 +812,6 @@ QPushButton#linkButton:pressed {
     background: transparent;
     border: none;
 }
-#historyGroupLabel {
-    color: $text_muted;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 10px 6px 3px 6px;
-}
-#historyRow {
-    background: transparent;
-    border-radius: 8px;
-}
-#historyRow[selecting="true"]:hover {
-    background-color: $hover;
-}
-#historyRow[selected="true"] {
-    background-color: $history_selected_bg;
-}
-#historyRow[selected="true"]:hover {
-    background-color: $history_selected_bg;
-}
-#historyDate {
-    color: $text;
-    font-size: 13px;
-}
-#historyPerformance {
-    color: $text_muted;
-    font-size: 12px;
-}
-#historyRow[selected="true"] #historyDate,
-#historyRow[selected="true"] #historyPerformance {
-    color: $history_selected_text;
-}
 QCheckBox#historyCheck::indicator {
     width: 18px;
     height: 18px;
@@ -796,31 +821,10 @@ QCheckBox#historyCheck::indicator:checked {
     background-color: $history_selected_text;
     border-color: $history_selected_text;
 }
-QTabWidget#sidePanelTabs::pane {
-    background: transparent;
-    border: none;
-}
 #analysisPanel {
     background-color: $surface;
     border: 1px solid $border;
     border-radius: 14px;
-}
-QTabWidget#sidePanelTabs QTabBar::tab {
-    background: transparent;
-    color: $text_muted;
-    padding: 7px 18px;
-    margin: 0 2px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-}
-QTabWidget#sidePanelTabs QTabBar::tab:hover {
-    background-color: $hover;
-    color: $text;
-}
-QTabWidget#sidePanelTabs QTabBar::tab:selected {
-    background-color: $accent_soft;
-    color: $text;
-    font-weight: 600;
 }
 QTableWidget#moveTable {
     background: transparent;
@@ -830,32 +834,77 @@ QTableWidget#moveTable::item {
     border: none;
     padding: 0px;
 }
-#analysisTools QPushButton {
+QPushButton#toolButton, QPushButton#dangerTool {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 4px 8px;
-    min-height: 18px;
+    border-radius: 8px;
+    padding: 0px;
+    min-height: 0px;
 }
-#analysisTools QPushButton:hover {
+QPushButton#toolButton:hover, QPushButton#dangerTool:hover {
     background-color: $hover;
     border-color: $border;
 }
-#analysisTools QPushButton:pressed {
+QPushButton#dangerTool:hover {
+    background-color: $danger_soft;
+    border-color: $danger;
+}
+QPushButton#toolButton:pressed, QPushButton#dangerTool:pressed {
     background-color: $pressed;
 }
-#analysisTools QPushButton:disabled {
-    background: transparent;
-}
-#summaryCard {
-    background-color: $accent_soft;
+#resultStrip {
+    background-color: $surface_alt;
     border: 1px solid $border;
     border-radius: 10px;
 }
-#summaryCard QLabel#accuracyLabel {
+#resultAccuracy {
     color: $text;
-    font-size: 16px;
-    font-weight: 700;
+    font-size: 18px;
+    font-weight: 800;
+}
+#resultRating {
+    color: $text_muted;
+    font-size: 11px;
+    font-weight: 600;
+}
+#resultFilter {
+    background: transparent;
+    border: none;
+}
+#resultFilter QPushButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: $text_muted;
+    font-size: 10px;
+    padding: 0px 4px;
+}
+#resultFilter QPushButton:hover {
+    background-color: $hover;
+    color: $text;
+}
+#resultFilter QPushButton:checked {
+    background-color: $surface;
+    border-color: $border;
+    color: $text;
+    font-weight: 600;
+}
+#resultChat {
+    background: transparent;
+    border: 1px solid $border;
+    border-radius: 6px;
+    color: $text_muted;
+    font-size: 11px;
+    padding: 0px 8px;
+}
+#resultChat:hover {
+    background-color: $hover;
+    border-color: $border_strong;
+    color: $text;
+}
+#tallyCount {
+    color: $text_muted;
+    font-size: 10px;
 }
 #evalControls {
     background-color: $accent_soft;

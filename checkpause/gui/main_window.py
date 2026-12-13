@@ -2,7 +2,7 @@ import random
 import subprocess
 import sys
 
-from PySide6.QtCore import QLocale, QSize, Qt, QTimer
+from PySide6.QtCore import QLocale, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -12,8 +12,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QStackedWidget,
-    QTabBar,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -45,7 +43,6 @@ from checkpause.core.pgn import (
 )
 from checkpause.core.review import classify
 from checkpause.data.profile import (
-    clear_history,
     delete_history_records,
     load_profile,
     open_profile,
@@ -81,7 +78,7 @@ from checkpause.gui.dialogs import (
     settings_dialog,
     show_update_dialog,
 )
-from checkpause.gui.icons import app_icon
+from checkpause.gui.icons import app_icon, apply_action_icon
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.analysis_page import AnalysisPage
 from checkpause.gui.pages.chat_page import ChatPage
@@ -127,29 +124,6 @@ def _system_language():
     if QLocale.system().name().startswith("zh"):
         return "zh-CN"
     return "en-US"
-
-
-class _SideTabBar(QTabBar):
-    """Tab bar that stretches its tabs across the whole panel width.
-
-    A styled QTabBar ignores ``setExpanding`` (the stylesheet fixes the tab
-    width), so the bar reports the panel's width and splits it evenly. This
-    turns the three panel tabs into one full-width segmented control.
-    """
-
-    def sizeHint(self):
-        size = super().sizeHint()
-        parent = self.parentWidget()
-        if parent is not None and parent.width() > size.width():
-            return QSize(parent.width(), size.height())
-        return size
-
-    def tabSizeHint(self, index):
-        size = super().tabSizeHint(index)
-        count = self.count()
-        if count <= 0 or self.width() <= 0:
-            return size
-        return QSize(max(size.width(), self.width() // count), size.height())
 
 
 class MainWindow(QMainWindow):
@@ -350,17 +324,29 @@ class MainWindow(QMainWindow):
         self.board.index_changed.connect(self._on_board_index_changed)
         self.chat_page.send_requested.connect(self._send_chat)
         self.chat_page.reset_requested.connect(self._reset_chat)
-        self.stats_page.history_cleared.connect(self._clear_history)
         self.stats_page.history_delete_requested.connect(self._delete_history_records)
         self.stats_page.analyze_requested.connect(self._open_analysis_tab)
+        self.analysis_page.stats_requested.connect(lambda: self._open_utility(self.stats_page))
+        self.analysis_page.chat_requested.connect(lambda: self._open_utility(self.chat_page))
 
-        self.tabs = QTabWidget()
-        self.tabs.setObjectName("sidePanelTabs")
-        self.tabs.setTabBar(_SideTabBar())
-        self.tabs.tabBar().setCursor(Qt.CursorShape.PointingHandCursor)
-        self.tabs.addTab(self.analysis_page, "")
-        self.tabs.addTab(self.chat_page, "")
-        self.tabs.addTab(self.stats_page, "")
+        self._back_button = QPushButton()
+        self._back_button.setObjectName("iconButton")
+        self._back_button.setFixedSize(28, 28)
+        self._back_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._back_button.clicked.connect(self._show_analysis)
+
+        self._sheet_header = QWidget()
+        header_row = QHBoxLayout(self._sheet_header)
+        header_row.setContentsMargins(0, 0, 0, 0)
+        header_row.setSpacing(0)
+        header_row.addWidget(self._back_button)
+        header_row.addStretch(1)
+        self._sheet_header.setVisible(False)
+
+        self._panel_stack = QStackedWidget()
+        self._panel_stack.addWidget(self.analysis_page)
+        self._panel_stack.addWidget(self.chat_page)
+        self._panel_stack.addWidget(self.stats_page)
 
         self._eval_bar = EvalBar()
         self._eval_bar.set_colors(*self.board.eval_colors())
@@ -408,7 +394,8 @@ class MainWindow(QMainWindow):
         content_layout.setSpacing(8)
         content_layout.addWidget(variant_bar)
         content_layout.addWidget(self.board.eval_controls())
-        content_layout.addWidget(self.tabs, 1)
+        content_layout.addWidget(self._sheet_header)
+        content_layout.addWidget(self._panel_stack, 1)
 
         panel = QWidget()
         panel.setObjectName("analysisPanel")
@@ -533,9 +520,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(t("app_title", self._language))
         self._refresh_account_button()
 
-        self.tabs.setTabText(0, t("tab_analysis", self._language))
-        self.tabs.setTabText(1, t("tab_chat", self._language))
-        self.tabs.setTabText(2, t("tab_stats", self._language))
+        back_label = t("utility_back", self._language)
+        self._back_button.setAccessibleName(back_label)
 
         self.variant_picker.retranslate(self._language)
         self._btn_load_setup.setText(t("variant_load_setup", self._language))
@@ -566,12 +552,22 @@ class MainWindow(QMainWindow):
         if self._account.get("token") and username and self.profile.get("username") != username:
             self.profile = set_username(self.profile, username)
 
+    def _show_analysis(self):
+        self._panel_stack.setCurrentWidget(self.analysis_page)
+        self._sheet_header.setVisible(False)
+
+    def _open_utility(self, page):
+        if page is self.stats_page:
+            self._refresh_stats()
+        self._panel_stack.setCurrentWidget(page)
+        self._sheet_header.setVisible(True)
+
     def _open_analysis_tab(self):
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
 
     def _on_analyze_requested(self):
         if not self._current_pgn.strip():
-            self.analysis_page.set_status(t("empty_pgn_error", self._language))
+            self.analysis_page.set_status(t("empty_pgn_error", self._language), error=True)
             return
         self._start_analysis(self._current_pgn)
 
@@ -625,17 +621,17 @@ class MainWindow(QMainWindow):
         if self._analysis_worker and self._analysis_worker.isRunning():
             return
         if self.board.is_editing():
-            self.analysis_page.set_status(t("edit_finish_first", self._language))
+            self.analysis_page.set_status(t("edit_finish_first", self._language), error=True)
             return
         game = self._current_game
         if game is None or pgn != self._current_pgn:
             game = parse_single_game(pgn)
         if game is None:
-            self.analysis_page.set_status(t("pgn_invalid", self._language))
+            self.analysis_page.set_status(t("pgn_invalid", self._language), error=True)
             return
         ok, err = self.board.load_game(game)
         if not ok:
-            self.analysis_page.set_status(t("parse_failed", self._language, error=err))
+            self.analysis_page.set_status(t("parse_failed", self._language, error=err), error=True)
             return
 
         self._invalidate_analysis(clear_chat=True)
@@ -645,9 +641,8 @@ class MainWindow(QMainWindow):
         self.board.set_interactive(False)
         self.board.set_edit_enabled(False)
         self._show_board_tree()
-        self.analysis_page.set_status(t("status_parsing", self._language))
         self.analysis_page.set_busy(True)
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
 
         self._analysis_worker = AnalysisWorker(
             pgn,
@@ -674,7 +669,6 @@ class MainWindow(QMainWindow):
             return
         percent = int(index / total * 100)
         self.analysis_page.set_progress(percent)
-        self.analysis_page.set_status(t("status_analyzing", self._language, percent=percent))
         # The engine walks the game move by move; that is not the user
         # playing, so it must not rattle off a sound for every ply.
         self.board.goto(index, sound=False)
@@ -798,8 +792,7 @@ class MainWindow(QMainWindow):
         self.analysis_page.set_progress(100)
         self.analysis_page.set_accuracy(accuracy)
         self.analysis_page.set_review(annotated)
-        self.analysis_page.set_status(t("analysis_done", self._language))
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
 
         if self.profile:
             self.profile = update_profile(self.profile, accuracy, self._current_pgn)
@@ -822,7 +815,7 @@ class MainWindow(QMainWindow):
     def _on_analysis_failed(self, error):
         if self._current_pgn != self._analysis_pgn:
             return
-        self.analysis_page.set_status(t("analysis_failed", self._language, error=error))
+        self.analysis_page.set_status(t("analysis_failed", self._language, error=error), error=True)
 
     def _on_analysis_finished(self):
         self.analysis_page.set_busy(False)
@@ -849,7 +842,7 @@ class MainWindow(QMainWindow):
             with open(path, encoding="utf-8", errors="replace") as handle:
                 content = handle.read()
         except OSError as exc:
-            self.analysis_page.set_status(str(exc))
+            self.analysis_page.set_status(str(exc), error=True)
             return
         self._load_pgn_text(content)
 
@@ -859,7 +852,7 @@ class MainWindow(QMainWindow):
         except (ValueError, OSError):
             games = []
         if not games:
-            self.analysis_page.set_status(t("pgn_invalid", self._language))
+            self.analysis_page.set_status(t("pgn_invalid", self._language), error=True)
             return False
         index = 0
         if len(games) > 1:
@@ -869,14 +862,14 @@ class MainWindow(QMainWindow):
         game_text = pgn_game_text(text, games[index])
         game = parse_pgn_game(game_text)
         if game is None:
-            self.analysis_page.set_status(t("pgn_invalid", self._language))
+            self.analysis_page.set_status(t("pgn_invalid", self._language), error=True)
             return False
         return self._apply_loaded_game(game_text, game)
 
     def _apply_loaded_game(self, game_text, game):
         ok, err = self.board.load_game(game)
         if not ok:
-            self.analysis_page.set_status(t("parse_failed", self._language, error=err))
+            self.analysis_page.set_status(t("parse_failed", self._language, error=err), error=True)
             return False
         self._invalidate_analysis(clear_chat=True)
         self._current_pgn = game_text
@@ -893,7 +886,7 @@ class MainWindow(QMainWindow):
         self.analysis_page.set_can_analyze(True)
         self._show_board_tree()
         self.analysis_page.set_status("")
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
         return True
 
     def _paste_pgn(self):
@@ -907,7 +900,7 @@ class MainWindow(QMainWindow):
         if self._image_worker is not None and self._image_worker.isRunning():
             return
         if self.board.is_editing():
-            self.analysis_page.set_status(t("edit_finish_first", self._language))
+            self.analysis_page.set_status(t("edit_finish_first", self._language), error=True)
             return
         path, _ = QFileDialog.getOpenFileName(
             self,
@@ -928,7 +921,7 @@ class MainWindow(QMainWindow):
         self.board.set_start_fen(result["fen"])
         self._invalidate_analysis(clear_chat=True)
         self._refresh_analysis_line(show_moves=False)
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
         self.analysis_page.set_status(self._image_status(result))
         self._request_live_eval(self.board.current_fen())
 
@@ -940,7 +933,7 @@ class MainWindow(QMainWindow):
         return t("image_done_issues", self._language, issues=names)
 
     def _on_image_failed(self, code):
-        self.analysis_page.set_status(t(code, self._language))
+        self.analysis_page.set_status(t(code, self._language), error=True)
 
     def _on_image_finished(self):
         worker = self._image_worker
@@ -953,7 +946,7 @@ class MainWindow(QMainWindow):
             return
         self._module = "analysis"
         self._show_module()
-        self.tabs.setCurrentWidget(self.analysis_page)
+        self._show_analysis()
 
     def _on_puzzle_import(self, pgn):
         self._on_play_import(pgn)
@@ -1137,9 +1130,14 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_eval_bar"):
             self._eval_bar.set_colors(*self.board.eval_colors())
         self.analysis_page.set_theme(self._theme)
+        self.stats_page.set_theme(self._theme)
         self.play_page.set_theme(self._theme)
         self.puzzle_page.set_theme(self._theme)
         self.learn_page.set_theme(self._theme)
+        self._apply_utility_icons()
+
+    def _apply_utility_icons(self):
+        apply_action_icon(self._back_button, self._theme, "back", 16)
 
     def _apply_board_preferences(self):
         self.board.set_piece_set(self._piece_set)
@@ -1270,19 +1268,6 @@ class MainWindow(QMainWindow):
         if self.profile:
             self.profile = set_language(self.profile, chosen)
         self._retranslate()
-
-    def _clear_history(self):
-        if not self.profile:
-            return
-        if not confirm_dialog(
-            self,
-            self._language,
-            "stat_clear_history_title",
-            "stat_clear_history_text",
-        ):
-            return
-        self.profile = clear_history(self.profile)
-        self._refresh_stats()
 
     def _delete_history_records(self, indices):
         if not self.profile or not indices:

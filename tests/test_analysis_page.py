@@ -42,23 +42,15 @@ class ImageRecognitionGateTests(unittest.TestCase):
             page.set_busy(False)
         self.assertTrue(page._btn_image.isEnabled())
 
-    def test_primary_action_leaves_room_for_its_label(self):
+    def test_the_primary_action_lives_in_the_bottom_action_bar(self):
         page = AnalysisPage()
-        self.assertGreaterEqual(
-            page._btn_analyze.minimumWidth(),
-            page._btn_analyze.sizeHint().width() + 4,
-        )
+        self.assertIs(page._btn_analyze.parentWidget(), page._action_bar)
 
-    def test_input_tools_show_an_icon_and_label(self):
+    def test_the_move_list_is_wrapped_in_its_own_card(self):
         page = AnalysisPage()
-        for button in (page._btn_open, page._btn_paste, page._btn_image):
-            self.assertTrue(button.text())
-            self.assertFalse(button.icon().isNull())
-        self.assertEqual(page._btn_clear.text(), "")
-        self.assertFalse(page._btn_clear.icon().isNull())
-        self.assertTrue(page._btn_clear.accessibleName())
+        self.assertIs(page._move_list.parentWidget(), page._moves_card)
 
-    def test_input_tools_have_no_tooltips(self):
+    def test_input_tools_are_icon_buttons_without_tooltips(self):
         page = AnalysisPage()
         for button in (
             page._btn_open,
@@ -66,7 +58,47 @@ class ImageRecognitionGateTests(unittest.TestCase):
             page._btn_image,
             page._btn_clear,
         ):
+            self.assertEqual(button.text(), "")
+            self.assertFalse(button.icon().isNull())
+            self.assertTrue(button.accessibleName())
             self.assertEqual(button.toolTip(), "")
+
+    def test_accuracy_and_rating_live_in_the_result_strip(self):
+        from checkpause.i18n import t
+
+        page = AnalysisPage()
+        page.set_accuracy(90)
+
+        self.assertEqual(page._accuracy_label.text(), "90%")
+        self.assertEqual(page._rating_label.text(), t("rating_optimal", "zh-CN"))
+        self.assertFalse(page._result_strip.isHidden())
+
+        page.set_accuracy(None)
+
+        self.assertEqual(page._accuracy_label.text(), "—")
+        self.assertEqual(page._rating_label.text(), "")
+        self.assertTrue(page._result_strip.isHidden())
+
+    def test_chat_is_only_offered_after_results(self):
+        page = AnalysisPage()
+        self.assertTrue(page._btn_chat.isHidden())
+
+        page.set_review([{"side": "white", "label": "Best"}])
+        self.assertFalse(page._btn_chat.isHidden())
+
+        page.set_review([])
+        self.assertTrue(page._btn_chat.isHidden())
+
+    def test_error_status_uses_the_alert_style(self):
+        page = AnalysisPage()
+        page.set_status("boom", error=True)
+
+        self.assertFalse(page._status_band.isHidden())
+        self.assertTrue(page._status_label.property("error"))
+
+        page.set_status("")
+
+        self.assertTrue(page._status_band.isHidden())
 
     def test_paste_button_requests_a_paste(self):
         page = AnalysisPage()
@@ -112,11 +144,11 @@ class ImageRecognitionGateTests(unittest.TestCase):
 
         page = AnalysisPage()
         page.set_review([{"side": "white", "label": "Best"}])
-        self.assertEqual(page._btn_analyze.text(), t("btn_reanalyze", "zh-CN"))
+        self.assertEqual(page._btn_analyze.text(), t("btn_reanalyze_short", "zh-CN"))
         self.assertFalse(page._review_filter.isHidden())
 
         page.set_review([])
-        self.assertEqual(page._btn_analyze.text(), t("btn_analyze", "zh-CN"))
+        self.assertEqual(page._btn_analyze.text(), t("btn_analyze_short", "zh-CN"))
         self.assertTrue(page._review_filter.isHidden())
 
     def test_english_action_labels_fit_the_side_panel_width(self):

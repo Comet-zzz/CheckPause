@@ -178,8 +178,7 @@ def _open_game(window, pgn, language):
     window.analysis_page.set_progress(100)
     window.analysis_page.set_accuracy(accuracy)
     window.analysis_page.set_review(annotated)
-    window.analysis_page.set_status(t("analysis_done", language))
-    window.tabs.setCurrentWidget(window.analysis_page)
+    window._show_analysis()
     print(f"  game analysed: accuracy {accuracy}%")
     return annotated, accuracy
 
@@ -203,7 +202,7 @@ def _goto_ply(window, records, ply):
 
 
 def _capture_analysis(window, language):
-    window.tabs.setCurrentWidget(window.analysis_page)
+    window._show_analysis()
     _grab(window, _folder(language) / "analysis.png")
 
 
@@ -220,7 +219,7 @@ def _capture_chat(window, language):
     chat.append_user(window.profile["username"], script["question"])
     chat.begin_assistant()
     chat.append_chunk(script["reply"])
-    window.tabs.setCurrentWidget(chat)
+    window._open_utility(chat)
     _grab(window, _folder(language) / "chat.png")
 
 
@@ -232,7 +231,7 @@ def _capture_stats(window, language):
     profile["latest_accuracy"] = history[-1]["accuracy"]
     save_profile(profile)
     window._refresh_stats()
-    window.tabs.setCurrentWidget(window.stats_page)
+    window._open_utility(window.stats_page)
     _grab(window, _folder(language) / "stats.png")
 
 
@@ -285,7 +284,7 @@ def _capture_puzzle_records(window, language):
 
 
 def _save_walkthrough(window, language, records):
-    window.tabs.setCurrentWidget(window.analysis_page)
+    window._show_analysis()
     frames_dir = Path(tempfile.mkdtemp(prefix="checkpause-gif-"))
     try:
         _render_walkthrough(window, language, records, frames_dir)

@@ -134,10 +134,3 @@ def summary_for(annotated, side="all"):
         if label is not None:
             counts[label] = counts.get(label, 0) + 1
     return {"counts": counts, "total": total}
-
-
-def format_summary(summary):
-    """Render the label counts as a single report line, in report order."""
-    counts = (summary or {}).get("counts") or {}
-    parts = [f"{label} {counts[label]}" for label in MOVE_LABELS if counts.get(label)]
-    return " \u00b7 ".join(parts)

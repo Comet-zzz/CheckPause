@@ -1,5 +1,5 @@
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -10,12 +10,15 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from checkpause.data.settings import DEFAULT_SERVER_URL
 from checkpause.gui.account_form import AccountAuthForm
+from checkpause.gui.icons import apply_action_icon
+from checkpause.gui.theme import LIGHT, token_color
 from checkpause.gui.workers import AccountWorker
 from checkpause.i18n import t
 
@@ -26,6 +29,46 @@ POLL_INTERVAL_MS = 3000
 POLL_LIMIT = 200
 
 
+class _Spinner(QWidget):
+    """A small rotating arc used for local busy feedback."""
+
+    def __init__(self, size=16, parent=None):
+        super().__init__(parent)
+        self._angle = 0
+        self._color = QColor("#000000")
+        self.setFixedSize(size, size)
+        self._timer = QTimer(self)
+        self._timer.setInterval(60)
+        self._timer.timeout.connect(self._tick)
+
+    def set_color(self, color):
+        self._color = QColor(color)
+        self.update()
+
+    def start(self):
+        self._timer.start()
+
+    def stop(self):
+        self._timer.stop()
+
+    def _tick(self):
+        self._angle = (self._angle + 30) % 360
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        rect = self.rect().adjusted(2, 2, -2, -2)
+        track = QColor(self._color)
+        track.setAlpha(45)
+        painter.setPen(QPen(track, 2))
+        painter.drawEllipse(rect)
+        arc = QPen(self._color, 2)
+        arc.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(arc)
+        painter.drawArc(rect, self._angle * 16, 270 * 16)
+
+
 class _CloudAccountDialog(QDialog):
     """Sign in, register, or just look at the balance."""
 
@@ -33,17 +76,22 @@ class _CloudAccountDialog(QDialog):
         super().__init__(parent)
         config = config or {}
         self._language = language
+        self._theme = getattr(parent, "_theme", LIGHT)
         self._server_url = (config.get("server_url") or "").strip() or DEFAULT_SERVER_URL
         self._account = dict(config.get("account") or {})
         self._worker_parent = parent if parent is not None else self
         self._changed = {"value": False, "action": ""}
         self._worker = None
         self._poll = {"timer": None, "worker": None, "order_id": "", "tries": 0}
+        self._busy_action = None
+        self._topup_open = False
+        self._topup_anim = None
         self.setObjectName("accountDialog")
         self.setWindowTitle(t("cloud_account_title", language))
         self.setFixedWidth(380)
         self._build()
         self._connect()
+        self._apply_icons()
         self._refresh()
         if self._signed_in():
             self._run("me", token=self._account.get("token", ""))
@@ -107,36 +155,46 @@ class _CloudAccountDialog(QDialog):
         account_card = QFrame()
         account_card.setObjectName("accountCard")
         card_layout = QVBoxLayout(account_card)
-        card_layout.setContentsMargins(18, 16, 18, 16)
-        card_layout.setSpacing(12)
+        card_layout.setContentsMargins(16, 14, 16, 14)
+        card_layout.setSpacing(10)
         card_layout.addWidget(self._identity_box)
-        card_layout.addWidget(self._divider())
         card_layout.addWidget(self._topup_box)
 
-        # One row, equal width: the three account actions are equally easy to reach.
-        account_row = QHBoxLayout()
-        account_row.setSpacing(8)
-        account_row.addWidget(self._rename_button, 1)
-        account_row.addWidget(self._sign_out_button, 1)
-        account_row.addWidget(self._delete_button, 1)
+        account_actions = QHBoxLayout()
+        account_actions.setContentsMargins(0, 0, 0, 0)
+        account_actions.setSpacing(8)
+        account_actions.addWidget(self._sign_out_button)
+        account_actions.addStretch(1)
+        account_actions.addWidget(self._delete_button)
 
         self._account_box = QWidget()
         self._account_box.setObjectName("accountSession")
         account_layout = QVBoxLayout(self._account_box)
         account_layout.setContentsMargins(0, 0, 0, 0)
-        account_layout.setSpacing(12)
+        account_layout.setSpacing(10)
         account_layout.addWidget(account_card)
-        account_layout.addLayout(account_row)
+        account_layout.addLayout(account_actions)
 
     def _build_identity(self):
         self._subtitle = QLabel(t("cloud_account_subtitle", self._language))
         self._subtitle.setObjectName("accountSubtitle")
         self._subtitle.setWordWrap(True)
 
-        self._rename_button = QPushButton(t("cloud_account_rename", self._language))
-        self._refresh_button = QPushButton(t("cloud_account_refresh", self._language))
-        self._refresh_button.setObjectName("accountPill")
+        self._rename_button = QPushButton()
+        self._rename_button.setObjectName("iconButton")
+        self._rename_button.setFixedSize(24, 24)
+        self._rename_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._rename_button.setAccessibleName(t("cloud_account_rename", self._language))
+        self._refresh_button = QPushButton()
+        self._refresh_button.setObjectName("iconButton")
+        self._refresh_button.setFixedSize(24, 24)
+        self._refresh_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._refresh_button.setAccessibleName(t("cloud_account_refresh", self._language))
+        self._topup_toggle = QPushButton(t("cloud_topup_title", self._language))
+        self._topup_toggle.setObjectName("accountPill")
+        self._topup_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self._sign_out_button = QPushButton(t("cloud_account_sign_out", self._language))
+        self._sign_out_button.setObjectName("linkButton")
         self._delete_button = QPushButton(t("cloud_account_delete", self._language))
         self._delete_button.setObjectName("dangerButton")
 
@@ -147,38 +205,48 @@ class _CloudAccountDialog(QDialog):
 
         self._name_label = QLabel()
         self._name_label.setObjectName("accountName")
-        signed_in_label = QLabel(t("cloud_account_status_signed_in", self._language))
-        signed_in_label.setObjectName("accountMuted")
 
-        heading = QVBoxLayout()
-        heading.setContentsMargins(0, 0, 0, 0)
-        heading.setSpacing(1)
-        heading.addWidget(self._name_label)
-        heading.addWidget(signed_in_label)
+        name_row = QHBoxLayout()
+        name_row.setContentsMargins(0, 0, 0, 0)
+        name_row.setSpacing(6)
+        name_row.addWidget(self._name_label)
+        name_row.addWidget(self._rename_button)
+        name_row.addStretch(1)
 
         header_row = QHBoxLayout()
         header_row.setContentsMargins(0, 0, 0, 0)
         header_row.setSpacing(12)
         header_row.addWidget(self._avatar)
-        header_row.addLayout(heading, 1)
+        header_row.addLayout(name_row, 1)
 
         self._balance_value = QLabel()
         self._balance_value.setObjectName("accountBalanceValue")
-        balance_unit = QLabel(t("cloud_account_balance_unit", self._language))
-        balance_unit.setObjectName("accountBalanceUnit")
+        self._balance_unit = QLabel(t("cloud_account_balance_unit", self._language))
+        self._balance_unit.setObjectName("accountBalanceUnit")
+
+        self._refresh_spinner = _Spinner(16)
+        refresh_spinner_page = QWidget()
+        spinner_layout = QHBoxLayout(refresh_spinner_page)
+        spinner_layout.setContentsMargins(0, 0, 0, 0)
+        spinner_layout.addWidget(self._refresh_spinner, 0, Qt.AlignmentFlag.AlignCenter)
+        self._refresh_switch = QStackedWidget()
+        self._refresh_switch.setFixedSize(24, 24)
+        self._refresh_switch.addWidget(self._refresh_button)
+        self._refresh_switch.addWidget(refresh_spinner_page)
 
         balance_row = QHBoxLayout()
         balance_row.setContentsMargins(0, 0, 0, 0)
         balance_row.setSpacing(6)
         balance_row.addWidget(self._balance_value, 0, Qt.AlignmentFlag.AlignBottom)
-        balance_row.addWidget(balance_unit, 0, Qt.AlignmentFlag.AlignBottom)
+        balance_row.addWidget(self._balance_unit, 0, Qt.AlignmentFlag.AlignBottom)
         balance_row.addStretch(1)
-        balance_row.addWidget(self._refresh_button)
+        balance_row.addWidget(self._refresh_switch)
+        balance_row.addWidget(self._topup_toggle)
 
         self._identity_box = QWidget()
         box_layout = QVBoxLayout(self._identity_box)
         box_layout.setContentsMargins(0, 0, 0, 0)
-        box_layout.setSpacing(12)
+        box_layout.setSpacing(10)
         box_layout.addLayout(header_row)
         box_layout.addWidget(self._divider())
         box_layout.addLayout(balance_row)
@@ -189,8 +257,16 @@ class _CloudAccountDialog(QDialog):
         self._pack_combo = QComboBox()
         self._buy_button = QPushButton(t("cloud_topup_buy", self._language))
         self._buy_button.setObjectName("primaryButton")
-        topup_title = QLabel(t("cloud_topup_title", self._language))
-        topup_title.setObjectName("accountSectionTitle")
+        self._buy_button.setMinimumHeight(30)
+        self._buy_spinner = _Spinner(16)
+        buy_spinner_page = QWidget()
+        spinner_layout = QHBoxLayout(buy_spinner_page)
+        spinner_layout.setContentsMargins(0, 0, 0, 0)
+        spinner_layout.addWidget(self._buy_spinner, 0, Qt.AlignmentFlag.AlignCenter)
+        self._buy_switch = QStackedWidget()
+        self._buy_switch.setFixedHeight(34)
+        self._buy_switch.addWidget(self._buy_button)
+        self._buy_switch.addWidget(buy_spinner_page)
         self._topup_status = QLabel()
         self._topup_status.setWordWrap(True)
         self._topup_status.setVisible(False)
@@ -198,15 +274,16 @@ class _CloudAccountDialog(QDialog):
         topup_hint.setObjectName("accountHint")
         topup_hint.setWordWrap(True)
 
-        self._topup_box = QWidget()
+        self._topup_box = QFrame()
+        self._topup_box.setObjectName("accountTopupPanel")
         box_layout = QVBoxLayout(self._topup_box)
-        box_layout.setContentsMargins(0, 0, 0, 0)
-        box_layout.setSpacing(12)
-        box_layout.addWidget(topup_title)
+        box_layout.setContentsMargins(12, 10, 12, 10)
+        box_layout.setSpacing(8)
         box_layout.addWidget(self._pack_combo)
-        box_layout.addWidget(self._buy_button)
+        box_layout.addWidget(self._buy_switch)
         box_layout.addWidget(self._topup_status)
         box_layout.addWidget(topup_hint)
+        self._topup_box.setVisible(False)
 
     def _build_layout(self):
         layout = QVBoxLayout(self)
@@ -225,6 +302,13 @@ class _CloudAccountDialog(QDialog):
         line.setFixedHeight(1)
         return line
 
+    def _apply_icons(self):
+        apply_action_icon(self._rename_button, self._theme, "edit", 14)
+        apply_action_icon(self._refresh_button, self._theme, "reset", 14)
+        color = token_color(self._theme, "accent")
+        self._refresh_spinner.set_color(color)
+        self._buy_spinner.set_color(color)
+
     def _connect(self):
         self._auth_form.completed.connect(self._on_auth_done)
         self._auth_form.failed.connect(self._on_failed)
@@ -232,6 +316,7 @@ class _CloudAccountDialog(QDialog):
         self._auth_form.busy_changed.connect(self._on_auth_busy)
         self._rename_button.clicked.connect(self._rename)
         self._refresh_button.clicked.connect(self._refresh_account)
+        self._topup_toggle.clicked.connect(self._toggle_topup)
         self._sign_out_button.clicked.connect(self._sign_out)
         self._delete_button.clicked.connect(self._delete_account)
         self._buy_button.clicked.connect(self._buy)
@@ -243,18 +328,18 @@ class _CloudAccountDialog(QDialog):
         if not self._signed_in():
             self._subtitle.setVisible(True)
             self._account_box.setVisible(False)
+            self._topup_box.setVisible(False)
+            self._topup_open = False
+            self._topup_toggle.setText(t("cloud_topup_title", self._language))
             return
         self._subtitle.setVisible(False)
         self._account_box.setVisible(True)
+        self._status.setVisible(False)
         username = self._account.get("username", "")
         self._avatar.setText((username[:1] or "?").upper())
         self._name_label.setText(username)
         balance = self._account.get("balance")
         self._balance_value.setText("—" if balance is None else str(balance))
-        fee = self._account.get("rename_fee")
-        self._rename_button.setToolTip(
-            t("cloud_rename_cost", self._language, fee=fee) if fee is not None else ""
-        )
 
     def _refresh(self):
         logged_in = self._signed_in()
@@ -266,11 +351,22 @@ class _CloudAccountDialog(QDialog):
 
     def _set_busy(self, value):
         self._set_enabled(not value)
-        if value:
-            self._status.setText(t("cloud_account_working", self._language))
-            self._status.setVisible(True)
+        refresh_busy = value and self._busy_action in ("me", "packs")
+        buy_busy = value and self._busy_action == "open_order"
+        if refresh_busy:
+            self._refresh_spinner.start()
+            self._refresh_switch.setCurrentIndex(1)
         else:
-            self._status.setVisible(False)
+            self._refresh_spinner.stop()
+            self._refresh_switch.setCurrentIndex(0)
+        if buy_busy:
+            self._buy_spinner.start()
+            self._buy_switch.setCurrentIndex(1)
+        else:
+            self._buy_spinner.stop()
+            self._buy_switch.setCurrentIndex(0)
+        if not value:
+            self._busy_action = None
             self._refresh()
 
     def _set_enabled(self, enabled):
@@ -362,8 +458,10 @@ class _CloudAccountDialog(QDialog):
             # The prices are the server's to decide; ask once per dialog.
             self._run("packs")
 
-    def _on_failed(self, message):
+    def _on_failed(self, message, action=None):
         self._finish()
+        if action in ("me", "packs"):
+            return
         QMessageBox.warning(self, t("cloud_account_title", self._language), message)
 
     def _on_auth_busy(self, value):
@@ -378,6 +476,7 @@ class _CloudAccountDialog(QDialog):
     def _run(self, action, **values):
         if self._worker is not None:
             return
+        self._busy_action = action
         self._set_busy(True)
         # Parented to the window rather than the dialog: closing the dialog
         # must never destroy a thread that is still running.
@@ -389,13 +488,52 @@ class _CloudAccountDialog(QDialog):
             **values,
         )
         worker.done.connect(lambda result: self._on_done(action, result))
-        worker.failed.connect(self._on_failed)
+        worker.failed.connect(lambda message: self._on_failed(message, action))
         worker.finished.connect(worker.deleteLater)
         self._worker = worker
         worker.start()
 
     def _refresh_account(self):
         self._run("me", token=self._account.get("token", ""))
+
+    def _toggle_topup(self):
+        opening = not self._topup_open
+        self._topup_open = opening
+        self._topup_toggle.setText(
+            t(
+                "cloud_topup_hide" if opening else "cloud_topup_title",
+                self._language,
+            )
+        )
+        if self._topup_anim is not None:
+            self._topup_anim.stop()
+        if opening:
+            self._topup_box.setVisible(True)
+            self._topup_box.setMaximumHeight(16777215)
+            target = self._topup_box.sizeHint().height()
+            self._topup_box.setMaximumHeight(0)
+            start_value, end_value = 0, target
+            finished = self._finish_topup_open
+        else:
+            start_value, end_value = self._topup_box.height(), 0
+            finished = self._finish_topup_close
+        self._topup_anim = QPropertyAnimation(self._topup_box, b"maximumHeight", self)
+        self._topup_anim.setDuration(160)
+        self._topup_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._topup_anim.setStartValue(start_value)
+        self._topup_anim.setEndValue(end_value)
+        self._topup_anim.valueChanged.connect(lambda _value: self.adjustSize())
+        self._topup_anim.finished.connect(finished)
+        self._topup_anim.start()
+
+    def _finish_topup_open(self):
+        self._topup_box.setMaximumHeight(16777215)
+        self.adjustSize()
+
+    def _finish_topup_close(self):
+        self._topup_box.setVisible(False)
+        self._topup_box.setMaximumHeight(16777215)
+        self.adjustSize()
 
     def _sign_out(self):
         self._run("sign_out", token=self._account.get("token", ""))

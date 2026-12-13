@@ -6,7 +6,6 @@ from checkpause.core.review import (
     MOVE_LABELS,
     classify,
     classify_move,
-    format_summary,
     labels_for,
     summary_for,
     win_percent,
@@ -168,18 +167,6 @@ class SideFilterTests(unittest.TestCase):
         self.assertEqual(summary["counts"]["Best"], 1)
         self.assertEqual(summary["counts"]["Blunder"], 1)
         self.assertEqual(summary["counts"]["Book"], 0)
-
-
-class FormatSummaryTests(unittest.TestCase):
-    def test_counts_are_listed_in_report_order(self):
-        summary = {"counts": dict.fromkeys(MOVE_LABELS, 0), "total": 5}
-        summary["counts"]["Best"] = 3
-        summary["counts"]["Blunder"] = 1
-        self.assertEqual(format_summary(summary), "Best 3 \u00b7 Blunder 1")
-
-    def test_empty_summary_is_blank(self):
-        self.assertEqual(format_summary(None), "")
-        self.assertEqual(format_summary({"counts": {}}), "")
 
 
 if __name__ == "__main__":

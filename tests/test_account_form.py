@@ -153,6 +153,26 @@ class AccountAuthFormTests(unittest.TestCase):
         self.assertEqual(started[0]["username"], "player")
         self.assertEqual(started[0]["account"]["token"], "account-token")
 
+    def test_signed_in_refresh_uses_an_inline_spinner(self):
+        config = {"account": {"token": "token", "username": "CometZZZ", "balance": 1183}}
+        with mock.patch.object(
+            account_dialog._CloudAccountDialog,
+            "_run",
+            lambda *args, **kwargs: None,
+        ):
+            dialog = account_dialog._CloudAccountDialog(None, "zh-CN", config)
+        self.addCleanup(dialog.close)
+
+        dialog._busy_action = "me"
+        dialog._set_busy(True)
+
+        self.assertEqual(dialog._refresh_switch.currentIndex(), 1)
+        self.assertNotEqual(dialog._status.text(), t("cloud_account_working", "zh-CN"))
+
+        dialog._set_busy(False)
+
+        self.assertEqual(dialog._refresh_switch.currentIndex(), 0)
+
     def test_cloud_account_dialog_uses_shared_server_form(self):
         opened = []
 

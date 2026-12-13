@@ -2,6 +2,7 @@ import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -43,32 +44,48 @@ class ChatPage(QWidget):
         self._scroll.setWidget(self._container)
 
         self._input = QLineEdit()
+        self._input.setObjectName("chatInput")
+        self._input.setMinimumHeight(24)
         self._input.returnPressed.connect(self._on_send)
 
         self._btn_send = QPushButton()
-        self._btn_send.setObjectName("primaryButton")
+        self._btn_send.setObjectName("sendButton")
+        self._btn_send.setFixedSize(30, 30)
+        self._btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_send.clicked.connect(self._on_send)
         self._btn_reset = QPushButton()
+        self._btn_reset.setObjectName("iconButton")
+        self._btn_reset.setFixedSize(30, 30)
+        self._btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_reset.clicked.connect(self.reset_requested.emit)
 
         self._status = QLabel()
         self._status.setObjectName("mutedLabel")
         self._status.setVisible(False)
 
-        input_row = QHBoxLayout()
-        input_row.setSpacing(6)
-        input_row.addWidget(self._input, 1)
-        input_row.addWidget(self._btn_send)
+        composer = QFrame()
+        composer.setObjectName("composerBar")
+        composer_row = QHBoxLayout(composer)
+        composer_row.setContentsMargins(5, 5, 5, 5)
+        composer_row.setSpacing(4)
+        composer_row.addWidget(self._input, 1)
+        composer_row.addWidget(self._btn_send)
 
-        button_row = QHBoxLayout()
-        button_row.addWidget(self._status)
-        button_row.addStretch(1)
-        button_row.addWidget(self._btn_reset)
+        top_row = QHBoxLayout()
+        top_row.setContentsMargins(0, 0, 0, 0)
+        top_row.addStretch(1)
+        top_row.addWidget(self._btn_reset)
+
+        composer_col = QVBoxLayout()
+        composer_col.setContentsMargins(2, 0, 2, 0)
+        composer_col.setSpacing(4)
+        composer_col.addWidget(self._status)
+        composer_col.addWidget(composer)
 
         layout = QVBoxLayout(self)
+        layout.addLayout(top_row)
         layout.addWidget(self._scroll, 1)
-        layout.addLayout(input_row)
-        layout.addLayout(button_row)
+        layout.addLayout(composer_col)
 
         self._timer = QTimer(self)
         self._timer.setInterval(100)
@@ -220,6 +237,10 @@ class ChatPage(QWidget):
     def retranslate(self, language):
         self._language = language
         self._input.setPlaceholderText(t("chat_placeholder", language))
-        self._btn_send.setText(t("btn_send", language))
-        self._btn_reset.setText(t("btn_reset_chat", language))
+        send_label = t("btn_send", language)
+        self._btn_send.setText("")
+        self._btn_send.setAccessibleName(send_label)
+        reset_label = t("btn_reset_chat", language)
+        self._btn_reset.setText("")
+        self._btn_reset.setAccessibleName(reset_label)
         self._status.setText(t("chat_thinking", language, seconds=0.0))
