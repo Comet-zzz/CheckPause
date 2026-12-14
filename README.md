@@ -1,6 +1,6 @@
 ﻿# ♟️ CheckPause
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Chinese](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](README.md)
@@ -75,11 +75,11 @@ CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible model tr
 
 ## 🚀 Quick Start
 
-Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Python needed — Stockfish, the opening book and all assets are bundled.
+Requirements: Windows 10/11 (x64). No Python needed — Stockfish, the opening book and all assets are bundled.
 
 ### Windows users
 
-1. Get `CheckPause_Setup_2.3.0.zip` from the Download section at the end of this file, then extract it to get `CheckPause_Setup_2.3.0.exe`.
+1. Get `CheckPause_Setup_2.4.0.zip` from the Download section at the end of this file, then extract it to get `CheckPause_Setup_2.4.0.exe`.
 2. Run the installer and follow the prompts — no administrator rights needed, and a desktop shortcut is optional.
 3. Launch CheckPause from the desktop or Start Menu; the first launch lets you sign in to a cloud account, create one, or continue offline.
 4. Open the gear menu in the side rail → API settings... and fill in the API key, base URL and model name for an OpenAI-compatible endpoint (for example DeepSeek).
@@ -89,19 +89,12 @@ Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Pyth
 
 ![First launch: sign in to a cloud account, create one, or continue offline](docs/readme/en/welcome.png)
 
-### macOS users
-
-1. Download the `.dmg` for your chip from the [Releases](https://github.com/Comet-zzz/CheckPause/releases) page (`M-series` for Apple Silicon, `Intel` for Intel Macs).
-2. Open the `.dmg` and drag CheckPause into Applications.
-3. The build is unsigned and not notarized. On first launch, **right-click the icon → Open**, or allow it under System Settings → Privacy & Security → Open Anyway.
-4. From there the steps match Windows (set an API key, import a PGN, start analysis).
-
 ---
 
 ## ⚙️ Configuration and data
 
 - The side-rail gear menu → API settings... is the bring-your-own-key path: enter the API key, base URL and model name for any OpenAI-compatible service. Signing in to a cloud account switches the app to the hosted tier instead.
-- User data lives in `%APPDATA%\CheckPause\` on Windows and `~/Library/Application Support/CheckPause/` on macOS: `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
+- User data lives in `%APPDATA%\CheckPause\` : `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
 
 ---
 
@@ -111,7 +104,7 @@ Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Pyth
 - **Do I need an API key?** Only for AI chat. Enter your own key under the side-rail gear menu → API settings..., or sign in to use the hosted tier.
 - **Does it support Chess960?** Yes. Analysis and play both handle Chess960, including loading a start position by index and importing 960 PGNs.
 - **Is my game uploaded?** Local engine analysis never leaves your machine. When you ask the AI questions, the game and engine data are sent to the model you configured; cloud features send only what they need to checkpause.com.
-- **Why does Windows SmartScreen / macOS warn?** The builds are unsigned: choose More info → Run anyway on Windows, or right-click the icon → Open on macOS.
+- **Why does Windows SmartScreen warn?** The build is unsigned: choose More info → Run anyway.
 
 ---
 
@@ -127,19 +120,12 @@ Requirements: Windows 10/11 (x64) or macOS 11+ (Apple Silicon or Intel). No Pyth
 
 ## ⬇️ Download
 
-**Latest: CheckPause v2.3.0 (Windows x64)**
+**Latest: CheckPause v2.4.0 (Windows x64)**
 
-- 🚀 **Global CDN (recommended)**: [CheckPause_Setup_2.3.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip) — served from Cloudflare R2, usually much faster than the old mirror outside mainland China
-- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip) (123.7 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
-- SHA-256: `45E34AF68D804E66929DDB243ECC1FFF7C32F6D6AD817AEC6AAF9A05EC87D4D1` (the zip; both links serve the identical file)
-- **Extract the zip** to get `CheckPause_Setup_2.3.0.exe` (SHA-256 `FEF112BAD4AD345F335519A1D5ADCE33C39050E0BDAE17801033B1829BB579B6`), then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.
-
-**Latest: CheckPause v2.3.0 (macOS)**
-
-- 🚀 **Global CDN (recommended)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg) (149.6 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg) (73.4 MiB)
-- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.3.0) (both `.dmg` files on the release page)
-- SHA-256: arm64 `5125D592082656ACB906A5C168150EE138B85E5520986095A629553ABB0B53DD`, Intel `EB83F7C142357302132642CD797E36EBDCBF135E3B909321F92102E5180D953B`
-- Open the `.dmg`, drag CheckPause into Applications, then **right-click the icon → Open** the first time (the build is unsigned and not notarized).
+- 🚀 **Global CDN (recommended)**: [CheckPause_Setup_2.4.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip) — served from Cloudflare R2, usually much faster than the old mirror outside mainland China
+- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip) (123.7 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
+- SHA-256: `68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07` (the zip; both links serve the identical file)
+- **Extract the zip** to get `CheckPause_Setup_2.4.0.exe` (SHA-256 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`), then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.
 - All releases: https://github.com/Comet-zzz/CheckPause/releases
 
 ---

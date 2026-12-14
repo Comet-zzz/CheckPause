@@ -1,6 +1,6 @@
 ﻿# ♟️ CheckPause
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue?style=for-the-badge)](README.ru.md)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
@@ -75,11 +75,11 @@ CheckPause использует Stockfish для анализа, а затем �
 
 ## 🚀 Быстрый старт
 
-Требования: Windows 10/11 (x64) или macOS 11+ (Apple Silicon или Intel). Python не нужен — Stockfish, дебютная книга и все ресурсы уже встроены.
+Требования: Windows 10/11 (x64). Python не нужен — Stockfish, дебютная книга и все ресурсы уже встроены.
 
 ### Пользователям Windows
 
-1. Скачайте `CheckPause_Setup_2.3.0.zip` из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить `CheckPause_Setup_2.3.0.exe`.
+1. Скачайте `CheckPause_Setup_2.4.0.zip` из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить `CheckPause_Setup_2.4.0.exe`.
 2. Запустите установщик и следуйте подсказкам — права администратора не нужны, ярлык на рабочем столе создаётся по желанию.
 3. Запустите CheckPause с рабочего стола или из меню «Пуск»; при первом запуске можно войти в облачный аккаунт, создать его или продолжить офлайн.
 4. Откройте меню шестерёнки на боковой панели → «Настройки API...» и укажите API-ключ, базовый URL и имя модели для OpenAI-совместимого сервиса (например, DeepSeek).
@@ -89,19 +89,12 @@ CheckPause использует Stockfish для анализа, а затем �
 
 ![Первый запуск: вход в облачный аккаунт, создание аккаунта или продолжение офлайн](docs/readme/en/welcome.png)
 
-### Пользователям macOS
-
-1. Скачайте `.dmg` для своего чипа со страницы [Releases](https://github.com/Comet-zzz/CheckPause/releases) (`M-series` для Apple Silicon, `Intel` для Intel Mac).
-2. Откройте `.dmg` и перетащите CheckPause в «Программы».
-3. Сборка не подписана и не нотаризована. При первом запуске **щёлкните правой кнопкой по значку → «Открыть»**, либо разрешите запуск в «Системные настройки → Конфиденциальность и безопасность → Всё равно открыть».
-4. Далее шаги совпадают с Windows (задайте API-ключ, импортируйте PGN, начните анализ).
-
 ---
 
 ## ⚙️ Настройка и данные
 
 - Меню шестерёнки на боковой панели → «Настройки API...» — это путь «свой ключ»: укажите API-ключ, базовый URL и имя модели для любого OpenAI-совместимого сервиса. Вход в облачный аккаунт переключает приложение на облачный тариф.
-- Данные пользователя хранятся в `%APPDATA%\CheckPause\` в Windows и `~/Library/Application Support/CheckPause/` в macOS: `profile.json` (имя, язык, тема, оформление, история), `settings.json` (несекретные настройки) и `secrets.dat` (API-ключ и токен аккаунта); старые профили переносятся автоматически.
+- Данные пользователя хранятся в `%APPDATA%\CheckPause\`: `profile.json` (имя, язык, тема, оформление, история), `settings.json` (несекретные настройки) и `secrets.dat` (API-ключ и токен аккаунта); старые профили переносятся автоматически.
 
 ---
 
@@ -111,7 +104,7 @@ CheckPause использует Stockfish для анализа, а затем �
 - **Нужен ли API-ключ?** Только для AI-чата. Укажите свой ключ в меню шестерёнки → «Настройки API...» или войдите, чтобы использовать облачный тариф.
 - **Поддерживается ли Chess960?** Да. И анализ, и игра работают с Chess960: начальную позицию можно загрузить по номеру, а партии 960 — импортировать.
 - **Загружается ли моя партия?** Локальный анализ движка никогда не покидает ваш компьютер. Когда вы задаёте вопросы AI, партия и данные движка отправляются настроенной вами модели; облачные функции отправляют на checkpause.com только необходимое.
-- **Почему Windows SmartScreen / macOS предупреждают?** Сборки не подписаны: в Windows выберите «Подробнее → Выполнить в любом случае», в macOS щёлкните правой кнопкой по значку → «Открыть».
+- **Почему Windows SmartScreen предупреждает?** Сборка не подписана: выберите «Подробнее → Выполнить в любом случае».
 
 ---
 
@@ -127,19 +120,12 @@ CheckPause использует Stockfish для анализа, а затем �
 
 ## ⬇️ Скачать
 
-**Последняя версия: CheckPause v2.3.0 (Windows x64)**
+**Последняя версия: CheckPause v2.4.0 (Windows x64)**
 
-- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause_Setup_2.3.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip) — раздаётся через Cloudflare R2, обычно гораздо быстрее старого зеркала за пределами материкового Китая
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip) (123.7 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
-- SHA-256: `45E34AF68D804E66929DDB243ECC1FFF7C32F6D6AD817AEC6AAF9A05EC87D4D1` (архив; обе ссылки ведут на один и тот же файл)
-- **Распакуйте архив**, чтобы получить `CheckPause_Setup_2.3.0.exe` (SHA-256 `FEF112BAD4AD345F335519A1D5ADCE33C39050E0BDAE17801033B1829BB579B6`), затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».
-
-**Последняя версия: CheckPause v2.3.0 (macOS)**
-
-- 🚀 **Глобальный CDN (рекомендуется)**: [M-series](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg) (149.6 MiB) · [Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg) (73.4 MiB)
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.3.0) (оба `.dmg` на странице релиза)
-- SHA-256: arm64 `5125D592082656ACB906A5C168150EE138B85E5520986095A629553ABB0B53DD`, Intel `EB83F7C142357302132642CD797E36EBDCBF135E3B909321F92102E5180D953B`
-- Откройте `.dmg`, перетащите CheckPause в «Программы», затем при первом запуске **щёлкните правой кнопкой по значку → «Открыть»** (сборка не подписана и не нотаризована).
+- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause_Setup_2.4.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip) — раздаётся через Cloudflare R2, обычно гораздо быстрее старого зеркала за пределами материкового Китая
+- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip) (123.7 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
+- SHA-256: `68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07` (архив; обе ссылки ведут на один и тот же файл)
+- **Распакуйте архив**, чтобы получить `CheckPause_Setup_2.4.0.exe` (SHA-256 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`), затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».
 - Все релизы: https://github.com/Comet-zzz/CheckPause/releases
 
 ---

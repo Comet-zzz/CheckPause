@@ -1,7 +1,7 @@
 ﻿# ♟️ CheckPause
 
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-M-series.dmg"><img alt="macOS M-series" src="https://img.shields.io/badge/macOS-M--series-black?style=for-the-badge&logo=apple&logoColor=white"></a><a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause-2.3.0-macOS-Intel.dmg"><img alt="macOS Intel" src="https://img.shields.io/badge/macOS-Intel-black?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
@@ -76,11 +76,11 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ## 🚀 快速开始
 
-系统要求：Windows 10/11（x64）或 macOS 11+（Apple Silicon 或 Intel）。无需安装 Python——Stockfish、开局库与全部资源均已内置。
+系统要求：Windows 10/11（x64）。无需安装 Python——Stockfish、开局库与全部资源均已内置。
 
 ### Windows 用户
 
-1. 从文末「下载」获取 `CheckPause_Setup_2.3.0.zip`，解压后得到 `CheckPause_Setup_2.3.0.exe`；
+1. 从文末「下载」获取 `CheckPause_Setup_2.4.0.zip`，解压后得到 `CheckPause_Setup_2.4.0.exe`；
 2. 双击运行安装包，按提示完成安装（无需管理员权限，可勾选创建桌面快捷方式）；
 3. 从桌面或开始菜单启动 CheckPause，首次使用可选择登录/注册云端账号，或直接进入离线模式；
 4. 打开左侧栏齿轮菜单 →「API 设置...」，填写任意 OpenAI 兼容接口的 API Key、接口地址与模型名称（例如 DeepSeek）；
@@ -90,19 +90,12 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ![首次启动：登录/注册云端账号，或直接进入离线模式](docs/readme/zh/welcome.png)
 
-### macOS 用户
-
-1. 从 [Releases](https://github.com/Comet-zzz/CheckPause/releases) 页下载对应芯片的 `.dmg`（M 系列选 `M-series`，Intel 选 `Intel`）；
-2. 打开 `.dmg`，把 CheckPause 拖进「应用程序」；
-3. 程序未签名/未公证，首次打开请**右键点击图标 → 打开**，或到「系统设置 → 隐私与安全性」点「仍要打开」；
-4. 之后的使用步骤与 Windows 相同（设置 API Key、导入 PGN、开始分析）。
-
 ---
 
 ## ⚙️ 配置与数据
 
 - 左侧栏齿轮菜单 →「API 设置...」是自带 Key 的本地路径：填写任意 OpenAI 兼容服务的 API Key、接口地址与模型名称；登录云端账号则切换到托管线路。
-- 用户数据：Windows 在 `%APPDATA%\CheckPause\`，macOS 在 `~/Library/Application Support/CheckPause/`，内含 `profile.json`（用户名、语言、主题、外观、历史记录）、`settings.json`（非敏感设置）与 `secrets.dat`（API Key 和账号令牌），旧版一并迁移。
+- 用户数据位于 `%APPDATA%\CheckPause\`，内含 `profile.json`（用户名、语言、主题、外观、历史记录）、`settings.json`（非敏感设置）与 `secrets.dat`（API Key 和账号令牌），旧版一并迁移。
 
 ---
 
@@ -112,7 +105,7 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 - **需要 API Key 吗？** 只有 AI 对话需要。在左侧栏齿轮菜单 →「API 设置...」里填自己的 Key，或登录使用托管线路。
 - **支持 Chess960 吗？** 支持。复盘和对弈都能处理 Chess960，可按编号载入起始局面，也能导入 960 棋谱。
 - **棋谱会上传吗？** 本地引擎分析完全在本机进行；向 AI 提问时，棋谱与引擎数据会发送给你所配置的模型；云功能只会把对应所需的数据发送到 checkpause.com。
-- **为什么 Windows / macOS 会弹安全警告？** 安装包未签名：Windows 选「更多信息 → 仍要运行」，macOS 右键点图标选「打开」即可。
+- **为什么 Windows 会弹安全警告？** 安装包未签名：选「更多信息 → 仍要运行」即可。
 
 ---
 
@@ -128,19 +121,12 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ## ⬇️ 下载
 
-**最新版：CheckPause v2.3.0（Windows x64）**
+**最新版：CheckPause v2.4.0（Windows x64）**
 
-- 🚀 **全球 CDN（推荐）**：[CheckPause_Setup_2.3.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.3.0.zip) — 托管在 Cloudflare R2，海外和代理网络通常比旧镜像快很多
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.3.0/CheckPause_Setup_2.3.0.zip)（123.7 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
-- SHA-256：`45E34AF68D804E66929DDB243ECC1FFF7C32F6D6AD817AEC6AAF9A05EC87D4D1`（压缩包；两个链接是同一个文件，哈希一致）
-- **解压压缩包**，得到 `CheckPause_Setup_2.3.0.exe`（其 SHA-256 为 `FEF112BAD4AD345F335519A1D5ADCE33C39050E0BDAE17801033B1829BB579B6`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
-
-**macOS 最新版：CheckPause v2.3.0**
-
-- 🚀 **全球 CDN（推荐）**：[M 系列](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-M-series.dmg)（149.6 MiB）｜[Intel](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.3.0-macOS-Intel.dmg)（73.4 MiB）
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/tag/v2.3.0)（发布页上有两个 `.dmg`）
-- SHA-256：Apple Silicon `5125D592082656ACB906A5C168150EE138B85E5520986095A629553ABB0B53DD`，Intel `EB83F7C142357302132642CD797E36EBDCBF135E3B909321F92102E5180D953B`
-- 打开 `.dmg`，把 CheckPause 拖进「应用程序」，首次打开请**右键点击图标 → 打开**（程序未签名、未公证）。
+- 🚀 **全球 CDN（推荐）**：[CheckPause_Setup_2.4.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip) — 托管在 Cloudflare R2，海外和代理网络通常比旧镜像快很多
+- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip)（123.7 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
+- SHA-256：`68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07`（压缩包；两个链接是同一个文件，哈希一致）
+- **解压压缩包**，得到 `CheckPause_Setup_2.4.0.exe`（其 SHA-256 为 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
 - 全部版本：https://github.com/Comet-zzz/CheckPause/releases
 
 ---
