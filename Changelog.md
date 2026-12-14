@@ -1,3 +1,36 @@
+# v2.4.0 – UI Refresh
+
+> **A UI-focused update: refreshed interface design and more consistent layouts across modules.**
+
+---
+
+## 🎯 What's New
+
+### 🎨 Interface and layout
+- 优化了 UI 设计和整体布局。
+
+- Refreshed the interface design and unified the layout across modules.
+
+## 🛠️ Full Changelog
+- feat(gui): iconify play setup panel; disable flip until moves
+- feat(gui): redesign play panel with 3D chess clock
+- feat(gui): restructure analysis workspace and account dialog
+- fix(play): preload Stockfish when a game starts
+- feat(gui): polish avatars and unify module layouts
+- refactor(gui): deduplicate helpers and split long builders
+
+---
+
+## ⚠️ Breaking Changes
+
+- No breaking changes.
+
+---
+
+**Full Changelog**: https://github.com/Comet-zzz/CheckPause/compare/v2.3.0...v2.4.0
+
+---
+
 # v2.3.0 – Chess960 & Native Chess Core
 
 > **A major release: Chess960 arrives for both play and analysis, and the runtime no longer depends on python-chess — all chess logic now runs on the project's own code and Rust rules core.**
