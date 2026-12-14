@@ -556,16 +556,13 @@ class _ModeCard(QFrame):
     def __init__(
         self,
         title_key,
-        text_key=None,
         action_key="puzzle_mode_start",
         icon_name="",
         parent=None,
     ):
         super().__init__(parent)
         self._title_key = title_key
-        self._text_key = text_key
         self._action_key = action_key
-        self._description = ""
         self._icon_name = icon_name
         self._theme = LIGHT
         self.setObjectName("puzzleModeCard")
@@ -580,9 +577,6 @@ class _ModeCard(QFrame):
         title_row.addWidget(self.title)
         title_row.addStretch(1)
 
-        self.text = QLabel()
-        self.text.setObjectName("puzzleModeText")
-        self.text.setWordWrap(True)
         self.button = QPushButton()
         self.button.setObjectName("puzzleSecondaryButton")
         self.button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -597,7 +591,6 @@ class _ModeCard(QFrame):
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(5)
         layout.addLayout(title_row)
-        layout.addWidget(self.text)
         layout.addWidget(self._extra)
         layout.addStretch(1)
         layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
@@ -605,11 +598,6 @@ class _ModeCard(QFrame):
 
     def add_control(self, widget):
         self._extra_layout.addWidget(widget)
-
-    def set_description(self, text):
-        self._description = text or ""
-        self.text.setText(self._description)
-        self.text.setVisible(bool(self._description))
 
     def apply_icons(self, theme):
         self._theme = theme
@@ -620,9 +608,6 @@ class _ModeCard(QFrame):
 
     def retranslate(self, language):
         self.title.setText(t(self._title_key, language))
-        text = self._description or (t(self._text_key, language) if self._text_key else "")
-        self.text.setText(text)
-        self.text.setVisible(bool(text))
         self.button.setText(t(self._action_key, language))
 
 

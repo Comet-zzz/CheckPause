@@ -144,6 +144,17 @@ class PlaySessionTests(unittest.TestCase):
         session.new_game(time_control={"base": 5.0, "increment": 0}, now=0.0)
         self.assertFalse(session.clock_should_run())
 
+    def test_draw_ends_the_game_as_draw(self):
+        session = PlaySession()
+        session.new_game()
+        session.draw()
+        self.assertTrue(session.game_over)
+        self.assertEqual(session.result_kind, "draw")
+
+        session.new_game()
+        self.assertFalse(session.game_over)
+        self.assertIsNone(session.result_kind)
+
     def test_format_clock(self):
         self.assertEqual(PlaySession.format_clock(5.25), "5.2")
         self.assertEqual(PlaySession.format_clock(65), "1:05")

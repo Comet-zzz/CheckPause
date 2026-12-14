@@ -46,14 +46,13 @@ class StatsPageTests(unittest.TestCase):
         self.assertEqual(len(page._markers), len(page._history_rows))
         self.assertEqual(len(page._markers), 3)
 
-    def test_history_rows_show_an_accuracy_bar_and_bare_percentage(self):
+    def test_history_rows_show_a_compact_date_and_bare_percentage(self):
         page = StatsPage()
         page.refresh(self._profile())
 
         newest = page._history_rows[0]
         self.assertEqual(newest._accuracy_label.text(), "90%")
-        self.assertFalse(newest._bar.isHidden())
-        self.assertEqual(newest._bar._value, 90)
+        self.assertIn("12:00", newest._date_label.text())
 
     def test_the_cover_carries_the_average_accuracy(self):
         page = StatsPage()
@@ -66,7 +65,7 @@ class StatsPageTests(unittest.TestCase):
         page = StatsPage()
         page.refresh(self._profile())
 
-        self.assertEqual(page._avatar_label.text(), "T")
+        self.assertFalse(page._avatar_label.pixmap().isNull())
         self.assertEqual(page._username_label.text(), "Tester")
 
     def test_english_layout_fits_a_long_username_in_the_side_panel(self):

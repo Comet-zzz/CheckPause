@@ -212,21 +212,18 @@ class _HubView(_NoticeMixin, QWidget):
         modes.setSpacing(12)
         self._records_card = _ModeCard(
             "puzzle_home_records",
-            "puzzle_records_text",
             "puzzle_mode_view",
             "list",
         )
         self._records_card.clicked.connect(self.profile_requested.emit)
         self._daily_card = _ModeCard(
             "puzzle_home_daily",
-            "puzzle_daily_text",
             "puzzle_mode_start",
             "play",
         )
         self._daily_card.clicked.connect(self.daily_requested.emit)
         self._challenge_card = _ModeCard(
             "puzzle_home_challenge",
-            "puzzle_challenge_text",
             "puzzle_mode_start",
             "learn_swords",
         )
@@ -273,14 +270,10 @@ class _HubView(_NoticeMixin, QWidget):
         empty_layout = QVBoxLayout(self._empty_card)
         empty_layout.setContentsMargins(16, 18, 16, 18)
         empty_layout.setSpacing(10)
-        self._empty_label = QLabel()
-        self._empty_label.setObjectName("puzzleLibraryEmptyText")
-        self._empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._import_button = QPushButton()
         self._import_button.setObjectName("puzzleSecondaryButton")
         self._import_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._import_button.clicked.connect(self.import_requested.emit)
-        empty_layout.addWidget(self._empty_label, 0, Qt.AlignmentFlag.AlignHCenter)
         empty_layout.addWidget(self._import_button, 0, Qt.AlignmentFlag.AlignHCenter)
         self._empty_card.setVisible(False)
         library_layout.addWidget(self._empty_card)
@@ -395,7 +388,6 @@ class _HubView(_NoticeMixin, QWidget):
         self._daily_card.retranslate(language)
         self._challenge_card.retranslate(language)
         self._collections_label.setText(t("puzzle_home_collections", language))
-        self._empty_label.setText(t("puzzle_home_no_collections", language))
         self._import_button.setText(t("puzzle_import", language))
         self.set_online(self._online, self._rating)
         for card in self._cards:

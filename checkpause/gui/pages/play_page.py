@@ -53,7 +53,7 @@ from checkpause.core.openings import load_openings, opening_display_name, openin
 from checkpause.core.pgn import game_from_moves
 from checkpause.core.pieces import BLACK, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
-from checkpause.gui.icons import action_icon, apply_action_icon, piece_pixmap
+from checkpause.gui.icons import action_icon, apply_action_icon, avatar_fish, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.opening_picker import choose_opening_dialog
 from checkpause.gui.sound import SoundSettingsMixin
@@ -353,8 +353,11 @@ class PlayPage(SoundSettingsMixin, QWidget):
     def _update_identity(self):
         self._chip_elo.setText(f"ELO {self._level_rating}")
         opponent = BLACK if self._session.human_color == WHITE else WHITE
-        code = "wK" if opponent == WHITE else "bK"
-        self._avatar_label.setPixmap(piece_pixmap(self._piece_set, code, 24))
+        black_side = opponent == BLACK
+        self._avatar_label.setProperty("side", "black" if black_side else "white")
+        self._avatar_label.style().unpolish(self._avatar_label)
+        self._avatar_label.style().polish(self._avatar_label)
+        self._avatar_label.setPixmap(avatar_fish(48))
 
     def _refresh_time_icons(self):
         infinity = action_icon(
@@ -421,7 +424,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
         self._avatar_label = QLabel()
         self._avatar_label.setObjectName("avatarChip")
-        self._avatar_label.setFixedSize(38, 38)
+        self._avatar_label.setFixedSize(52, 52)
         self._avatar_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._opponent_name = QLabel()
@@ -465,11 +468,14 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._btn_pause.clicked.connect(self._on_pause_clicked)
         self._btn_undo = QPushButton()
         self._btn_undo.clicked.connect(self._undo)
+        self._btn_draw = QPushButton()
+        self._btn_draw.setObjectName("drawButton")
+        self._btn_draw.clicked.connect(self._draw)
         self._btn_resign = QPushButton()
         self._btn_resign.setObjectName("dangerButton")
         self._btn_resign.clicked.connect(self._resign)
 
-        for button in (self._btn_pause, self._btn_undo, self._btn_resign):
+        for button in (self._btn_pause, self._btn_undo, self._btn_draw, self._btn_resign):
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             layout.addWidget(button, 1)
         self._action_row = row
@@ -1237,6 +1243,16 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self.board.clear_selection()
         self._update_buttons()
 
+    def _draw(self):
+        if self._session.game_over:
+            return
+        self._cancel_engine()
+        self._session.draw()
+        self._clock_timer.stop()
+        self._update_clock_labels()
+        self.board.clear_selection()
+        self._update_buttons()
+
     def _import_to_analysis(self):
         if self._session.moves:
             self.analysis_requested.emit(self._pgn())
@@ -1251,7 +1267,9 @@ class PlayPage(SoundSettingsMixin, QWidget):
             and not session.game_over
             and not session.paused
         )
-        self._btn_resign.setEnabled(self._started and bool(session.moves) and not session.game_over)
+        can_end = self._started and bool(session.moves) and not session.game_over
+        self._btn_draw.setEnabled(can_end)
+        self._btn_resign.setEnabled(can_end)
         can_control = bool(session.moves) or session.clock_enabled or session.paused
         self._btn_pause.setEnabled(
             self._started and not session.game_over and not thinking and can_control
@@ -1390,6 +1408,8 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._set_icon_button_label(self._btn_leave, t("play_leave_game", language))
         self._btn_rematch.setText(t("play_new_game", language))
         self._set_icon_button_label(self._btn_undo, t("play_undo", language))
+        self._btn_draw.setText("½")
+        self._btn_draw.setAccessibleName(t("play_draw", language))
         self._set_icon_button_label(self._btn_resign, t("play_resign", language))
         self._btn_import.setText(t("play_import", language))
         self._opponent_name.setText(t("play_opponent_name", language))

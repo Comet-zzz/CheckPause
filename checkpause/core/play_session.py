@@ -88,6 +88,10 @@ class PlaySession:
         self.game_over = True
         self.result_kind = "resign"
 
+    def draw(self):
+        self.game_over = True
+        self.result_kind = "draw"
+
     def finish_if_over(self):
         if not self.board.is_game_over():
             return False

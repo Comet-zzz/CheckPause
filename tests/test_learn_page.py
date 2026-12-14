@@ -12,7 +12,6 @@ try:
     from checkpause.data.learn import load_progress
     from checkpause.data.lessons import load_lessons
     from checkpause.gui.pages.learn_page import LearnPage
-    from checkpause.i18n import t
 
     _APP = QApplication.instance() or QApplication([])
 except Exception:
@@ -31,23 +30,6 @@ class LearnPageTests(unittest.TestCase):
     def test_grid_lists_every_lesson(self):
         self.assertEqual(len(self.page._cards), len(load_lessons()))
         self.assertIs(self.page._stack.currentWidget(), self.page._grid_view)
-
-    def test_header_ignores_progress_for_removed_lessons(self):
-        # Old installs still carry progress for lessons that were replaced.
-        self.page._progress = {
-            "basics_check": {"step": 1, "completed": True},
-            "piece_rook": {"step": 1, "completed": True},
-        }
-        self.page._refresh_header_progress()
-        self.assertEqual(
-            self.page._header_progress.text(),
-            t(
-                "learn_progress",
-                self.page._language,
-                done=1,
-                total=len(load_lessons()),
-            ),
-        )
 
     def test_first_lesson_completes_and_saves(self):
         self.page.show_lesson("piece_rook")

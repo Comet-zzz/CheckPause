@@ -81,6 +81,38 @@ def piece_pixmap(piece_set, code, size):
     return pixmap
 
 
+_AVATAR_DIR = ("assets", "avatars")
+
+
+@cache
+def avatar_pawn(size=36):
+    """The default avatar: a grayscale pixel pawn."""
+    return _avatar_pixmap("pawn", size)
+
+
+@cache
+def avatar_fish(size=36):
+    """The Stockfish avatar: a grayscale pixel fish."""
+    return _avatar_pixmap("fish", size)
+
+
+@cache
+def _avatar_asset(name):
+    return QPixmap(resource_path(*_AVATAR_DIR, name + ".png"))
+
+
+def _avatar_pixmap(name, size):
+    pixmap = _avatar_asset(name)
+    if pixmap.isNull() or pixmap.width() == size:
+        return pixmap
+    return pixmap.scaled(
+        size,
+        size,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.FastTransformation,
+    )
+
+
 @cache
 def nav_icon(theme, name, size=16):
     """Icon for the board navigation buttons, including a disabled state."""

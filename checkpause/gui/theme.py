@@ -305,6 +305,10 @@ QPushButton#dangerButton {
     color: $danger;
     border-color: $border_strong;
 }
+QPushButton#drawButton {
+    font-size: 18px;
+    padding: 4px 14px;
+}
 QPushButton#dangerButton:hover {
     background-color: $danger_soft;
     border-color: $danger;
@@ -632,9 +636,15 @@ QScrollArea > QWidget > QWidget {
     background: transparent;
 }
 #avatarChip {
-    background-color: $piece_chip_bg;
-    border: 1px solid $border;
-    border-radius: 10px;
+    background-color: $accent_soft;
+    border: 2px solid $border;
+    border-radius: 14px;
+}
+#avatarChip[side="black"] {
+    border-color: #101114;
+}
+#avatarChip[side="white"] {
+    border-color: #ffffff;
 }
 #opponentName {
     color: $text;
@@ -754,10 +764,7 @@ QPushButton#linkButton:pressed {
 #coverAvatar {
     background-color: $accent_soft;
     border: 1px solid $border;
-    border-radius: 18px;
-    color: $text;
-    font-size: 15px;
-    font-weight: 700;
+    border-radius: 14px;
 }
 #coverName {
     color: $text;
@@ -766,42 +773,28 @@ QPushButton#linkButton:pressed {
 }
 #ringValue {
     color: $text;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 800;
 }
 #logCard {
-    background-color: $surface_alt;
-    border: 1px solid $border;
-    border-radius: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 #logCard[selecting="true"]:hover {
     background-color: $hover;
 }
 #logCard[selected="true"] {
     background-color: $history_selected_bg;
-    border-color: $accent;
 }
-#logDay {
-    color: $text;
-    font-size: 20px;
-    font-weight: 800;
-}
-#logMonth {
+#logDate {
     color: $text_muted;
-    font-size: 9px;
-}
-#logTime {
-    color: $text_disabled;
-    font-size: 9px;
+    font-size: 11px;
 }
 #logAccuracy {
     color: $text;
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 800;
-}
-#logRating {
-    color: $text_muted;
-    font-size: 10px;
 }
 #statEmptyTitle {
     color: $text;
@@ -1045,11 +1038,8 @@ QMenu#variantMenu::item {
 }
 #accountAvatar {
     background-color: $accent_soft;
-    color: $text;
     border: 1px solid $border;
-    border-radius: 20px;
-    font-size: 17px;
-    font-weight: 700;
+    border-radius: 14px;
 }
 #accountName {
     color: $text;
@@ -1222,22 +1212,6 @@ QMenu#variantMenu::item {
 #learnPage {
     background: transparent;
 }
-#learnHeaderTitle {
-    font-size: 24px;
-    font-weight: 700;
-}
-#learnHeaderSubtitle {
-    color: $text_muted;
-    font-size: 13px;
-}
-#learnHeaderProgress {
-    color: $text_muted;
-    font-size: 12px;
-    background-color: $surface_alt;
-    border: 1px solid $border;
-    border-radius: 10px;
-    padding: 5px 12px;
-}
 #learnSectionLabel {
     color: $text_muted;
     font-size: 13px;
@@ -1282,15 +1256,12 @@ QMenu#variantMenu::item {
 }
 #learnBackButton {
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 5px 8px;
-    color: $text_muted;
+    border: none;
+    border-radius: 16px;
+    padding: 0;
 }
 #learnBackButton:hover {
     background-color: $hover;
-    border-color: $border;
-    color: $text;
 }
 #learnLessonTitle {
     font-size: 19px;
@@ -1299,6 +1270,10 @@ QMenu#variantMenu::item {
 #learnLessonSubtitle {
     color: $text_muted;
     font-size: 12px;
+}
+#learnStepLabel {
+    color: $text_muted;
+    font-size: 11px;
 }
 #learnProgress {
     background-color: $accent_soft;
@@ -1555,10 +1530,6 @@ QMenu#variantMenu::item {
     border: 1px solid $border;
     border-radius: 12px;
 }
-#puzzleLibraryEmptyText {
-    color: $text_muted;
-    font-size: 13px;
-}
 #puzzleNotice {
     color: $text_muted;
     font-size: 12px;
@@ -1709,11 +1680,6 @@ QWidget#puzzleMoveList QTableWidget {
 }
 #puzzleModeTitle {
     font-size: 15px;
-    font-weight: 600;
-}
-#puzzleModeText {
-    color: $text_muted;
-    font-size: 12px;
 }
 #puzzleModeCard QPushButton#puzzleSecondaryButton {
     padding: 6px 14px;

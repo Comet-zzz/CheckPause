@@ -384,7 +384,7 @@ class MainWindow(QMainWindow):
 
         bar_host = QWidget()
         bar_layout = QVBoxLayout(bar_host)
-        bar_layout.setContentsMargins(6, 6, 0, 0)
+        bar_layout.setContentsMargins(6, 6, 0, 6)
         bar_layout.setSpacing(0)
         bar_layout.addWidget(self._eval_bar, 1)
 

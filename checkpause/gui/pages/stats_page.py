@@ -14,15 +14,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from checkpause.core.rating import rating_key
 from checkpause.data.profile import get_avg_accuracy
-from checkpause.gui.icons import action_icon, apply_action_icon
+from checkpause.gui.icons import action_icon, apply_action_icon, avatar_pawn
 from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.i18n import t
 
 _NO_VALUE = "—"
-_RING_SIZE = 88
-_BAR_HEIGHT = 4
+_RING_SIZE = 52
+_RING_STROKE = 4
 
 
 def _parse_date(date_text):
@@ -65,14 +64,15 @@ class _AccuracyRing(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        rect = QRectF(5, 5, _RING_SIZE - 10, _RING_SIZE - 10)
-        track = QPen(self._track, 6)
+        inset = _RING_STROKE / 2 + 1
+        rect = QRectF(inset, inset, _RING_SIZE - 2 * inset, _RING_SIZE - 2 * inset)
+        track = QPen(self._track, _RING_STROKE)
         track.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(track)
         painter.drawArc(rect, 0, 360 * 16)
         if self._value is None:
             return
-        fill = QPen(self._fill, 6)
+        fill = QPen(self._fill, _RING_STROKE)
         fill.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(fill)
         span = int(360 * 16 * max(0.0, min(100.0, self._value)) / 100.0)
@@ -99,7 +99,7 @@ class _TimelineMarker(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         x = self.width() / 2
-        node_y = 18
+        node_y = 15
         painter.setPen(QPen(self._line, 1))
         if not self._first:
             painter.drawLine(QPointF(x, 0), QPointF(x, node_y))
@@ -110,37 +110,6 @@ class _TimelineMarker(QWidget):
         painter.drawEllipse(QPointF(x, node_y), 3, 3)
 
 
-class _AccuracyBar(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self._value = 0.0
-        self._fill = QColor()
-        self._track = QColor()
-        self.setFixedHeight(_BAR_HEIGHT)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-
-    def set_values(self, value, fill, track):
-        self._value = max(0.0, min(100.0, float(value or 0)))
-        self._fill = QColor(fill)
-        self._track = QColor(track)
-        self.update()
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.setPen(Qt.PenStyle.NoPen)
-        rect = QRectF(self.rect())
-        radius = rect.height() / 2
-        painter.setBrush(self._track)
-        painter.drawRoundedRect(rect, radius, radius)
-        if self._value <= 0:
-            return
-        width = rect.width() * self._value / 100.0
-        filled = QRectF(rect.left(), rect.top(), max(rect.height(), width), rect.height())
-        painter.setBrush(self._fill)
-        painter.drawRoundedRect(filled, radius, radius)
-
-
 class _LogCard(QFrame):
     toggled = Signal()
 
@@ -149,6 +118,9 @@ class _LogCard(QFrame):
         self.index = index
         self._language = language
         self._theme = theme
+        self._fill = QColor(token_color(theme, "text_muted"))
+        self._track = QColor(token_color(theme, "text_disabled"))
+        self._track.setAlpha(60)
         self._accuracy = record.get("accuracy")
         self._selecting = False
         self.setObjectName("logCard")
@@ -158,84 +130,57 @@ class _LogCard(QFrame):
 
         parsed = _parse_date(record.get("date", ""))
         if parsed is None:
-            day = "—"
-            month = str(record.get("date", ""))[:10]
-            clock = ""
+            date_text = str(record.get("date", ""))[:16] or _NO_VALUE
         else:
-            day = str(parsed.day)
-            month = parsed.strftime("%m/%Y")
-            clock = parsed.strftime("%H:%M")
+            date_text = f"{parsed:%m/%d %H:%M}"
 
-        self._day_label = QLabel(day)
-        self._day_label.setObjectName("logDay")
-        self._month_label = QLabel(month)
-        self._month_label.setObjectName("logMonth")
-        self._time_label = QLabel(clock)
-        self._time_label.setObjectName("logTime")
-        self._day_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self._month_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self._time_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-
-        date_column = QVBoxLayout()
-        date_column.setContentsMargins(0, 0, 0, 0)
-        date_column.setSpacing(0)
-        date_column.addWidget(self._day_label)
-        date_column.addWidget(self._month_label)
-        date_column.addWidget(self._time_label)
-        date_column.addStretch(1)
+        self._date_label = QLabel(date_text)
+        self._date_label.setObjectName("logDate")
+        self._date_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
         self._accuracy_label = QLabel()
         self._accuracy_label.setObjectName("logAccuracy")
+        self._accuracy_label.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         self._accuracy_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self._rating_label = QLabel()
-        self._rating_label.setObjectName("logRating")
-        self._rating_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._check = QCheckBox()
         self._check.setObjectName("historyCheck")
         self._check.setAccessibleName(str(record.get("date", "")))
         self._check.setVisible(False)
-        self._bar = _AccuracyBar()
-
-        head = QHBoxLayout()
-        head.setContentsMargins(0, 0, 0, 0)
-        head.setSpacing(6)
-        head.addWidget(self._accuracy_label, 1)
-        head.addWidget(self._check)
-        right = QVBoxLayout()
-        right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(1)
-        right.addLayout(head)
-        right.addWidget(self._rating_label)
-        right.addWidget(self._bar)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 8, 12, 8)
-        layout.setSpacing(10)
-        layout.addLayout(date_column)
-        layout.addLayout(right, 1)
+        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setSpacing(8)
+        layout.addWidget(self._date_label, 1)
+        layout.addWidget(self._accuracy_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self._check, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self._check.toggled.connect(self._on_toggled)
         self._apply_performance()
 
     def _apply_performance(self):
-        key = rating_key(self._accuracy)
-        if key is None:
-            self._bar.setVisible(False)
-            self._accuracy_label.setText("")
-            self._rating_label.setText("")
-            return
-        name = t("rating_" + key, self._language)
-        track = QColor(token_color(self._theme, "text_disabled"))
-        track.setAlpha(45)
-        fill = QColor(token_color(self._theme, "text_muted"))
-        self._bar.set_values(self._accuracy, fill, track)
-        self._accuracy_label.setText(f"{self._accuracy}%")
-        self._rating_label.setText(name)
-        self._bar.setVisible(True)
+        self._accuracy_label.setText("" if self._accuracy is None else f"{self._accuracy}%")
+        self.update()
 
     def set_theme(self, theme):
         self._theme = theme
-        self._apply_performance()
+        self._fill = QColor(token_color(theme, "text_muted"))
+        self._track = QColor(token_color(theme, "text_disabled"))
+        self._track.setAlpha(60)
+        self.update()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        rect = self.rect()
+        thickness = 2
+        y = rect.bottom() - thickness + 1
+        painter.fillRect(rect.left(), y, rect.width(), thickness, self._track)
+        if self._accuracy:
+            width = round(rect.width() * max(0, min(100, self._accuracy)) / 100)
+            if width:
+                painter.fillRect(rect.left(), y, width, thickness, self._fill)
 
     def is_checked(self):
         return self._check.isChecked()
@@ -288,7 +233,7 @@ class StatsPage(QWidget):
 
         self._avatar_label = QLabel()
         self._avatar_label.setObjectName("coverAvatar")
-        self._avatar_label.setFixedSize(36, 36)
+        self._avatar_label.setFixedSize(52, 52)
         self._avatar_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._username_label = QLabel()
@@ -308,38 +253,41 @@ class StatsPage(QWidget):
         self._ring = _AccuracyRing()
         self._avg_value = self._ring._label
 
-        identity = QHBoxLayout()
-        identity.setSpacing(8)
-        identity.addWidget(self._avatar_label)
-        identity.addWidget(self._username_label)
-        identity.addStretch(1)
-        name_block = QVBoxLayout()
-        name_block.setContentsMargins(0, 0, 0, 0)
-        name_block.addStretch(1)
-        name_block.addLayout(identity)
-        name_block.addStretch(1)
+        identity = QWidget()
+        identity.setFixedHeight(52)
+        identity_row = QHBoxLayout(identity)
+        identity_row.setContentsMargins(0, 0, 0, 0)
+        identity_row.setSpacing(8)
+        identity_row.addWidget(self._avatar_label)
+        identity_row.addWidget(self._username_label)
+        identity_row.addStretch(1)
 
-        actions = QVBoxLayout()
-        actions.setContentsMargins(0, 0, 0, 0)
-        actions.setSpacing(4)
-        actions.addWidget(self._select_button)
-        actions.addWidget(self._select_all_button)
-        actions.addWidget(self._delete_selected_button)
-        actions.addStretch(1)
+        actions = QWidget()
+        actions.setFixedSize(18, 54)
+        actions_col = QVBoxLayout(actions)
+        actions_col.setContentsMargins(0, 0, 0, 0)
+        actions_col.setSpacing(0)
+        for button in (
+            self._select_button,
+            self._select_all_button,
+            self._delete_selected_button,
+        ):
+            actions_col.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
+        actions_col.addStretch(1)
 
         self._cover_card = QFrame()
         self._cover_card.setObjectName("coverCard")
         cover_layout = QHBoxLayout(self._cover_card)
-        cover_layout.setContentsMargins(14, 10, 14, 10)
-        cover_layout.setSpacing(10)
-        cover_layout.addWidget(self._ring, 0, Qt.AlignmentFlag.AlignVCenter)
-        cover_layout.addLayout(name_block, 1)
-        cover_layout.addLayout(actions)
+        cover_layout.setContentsMargins(10, 8, 10, 8)
+        cover_layout.setSpacing(8)
+        cover_layout.addWidget(identity, 1, Qt.AlignmentFlag.AlignTop)
+        cover_layout.addWidget(self._ring, 0, Qt.AlignmentFlag.AlignTop)
+        cover_layout.addWidget(actions, 0, Qt.AlignmentFlag.AlignTop)
 
         self._flow_container = QWidget()
         self._flow_layout = QVBoxLayout(self._flow_container)
         self._flow_layout.setContentsMargins(0, 0, 0, 0)
-        self._flow_layout.setSpacing(2)
+        self._flow_layout.setSpacing(0)
 
         self._scroll = QScrollArea()
         self._scroll.setObjectName("historyScroll")
@@ -381,7 +329,7 @@ class StatsPage(QWidget):
     def _cover_action(self):
         button = QPushButton()
         button.setObjectName("iconButton")
-        button.setFixedSize(28, 28)
+        button.setFixedSize(18, 18)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         return button
 
@@ -424,7 +372,7 @@ class StatsPage(QWidget):
             username, Qt.TextElideMode.ElideRight, self._username_label.maximumWidth() - 2
         )
         self._username_label.setText(elided)
-        self._avatar_label.setText(username[:1].upper() if username else "?")
+        self._avatar_label.setPixmap(avatar_pawn(48))
 
     def refresh(self, profile):
         self._selecting = False

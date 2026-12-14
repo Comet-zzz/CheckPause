@@ -1,8 +1,8 @@
 """Beginner learning module: a card grid that opens interactive lessons.
 
 The grid borrows the course-card idea but uses the app's own visual language.
-A lesson opens as a centred board with the explanation underneath, never the
-board-left / panel-right layout used by the other modules.
+A lesson opens in the same board-left / side-panel workspace as the other
+modules, with the explanation and controls in the side panel.
 """
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
@@ -24,7 +24,7 @@ from checkpause.core.lesson import INFO, MOVE, LessonSession
 from checkpause.core.pieces import PAWN, WHITE, Move, square_rank
 from checkpause.data.learn import load_progress, save_lesson_progress
 from checkpause.data.lessons import SECTIONS, load_lessons
-from checkpause.gui.icons import action_icon, apply_action_icon
+from checkpause.gui.icons import action_icon
 from checkpause.gui.layouts import HOME_MAX_WIDTH, BoardWorkspace
 from checkpause.gui.sound import SoundSettingsMixin
 from checkpause.gui.theme import DARK, LIGHT
@@ -199,29 +199,6 @@ class LearnPage(SoundSettingsMixin, QWidget):
         layout.setContentsMargins(32, 28, 32, 32)
         layout.setSpacing(18)
 
-        self._header_title = QLabel()
-        self._header_title.setObjectName("learnHeaderTitle")
-        self._header_subtitle = QLabel()
-        self._header_subtitle.setObjectName("learnHeaderSubtitle")
-        self._header_progress = QLabel()
-        self._header_progress.setObjectName("learnHeaderProgress")
-
-        title_box = QVBoxLayout()
-        title_box.setContentsMargins(0, 0, 0, 0)
-        title_box.setSpacing(4)
-        title_box.addWidget(self._header_title)
-        title_box.addWidget(self._header_subtitle)
-
-        header = QHBoxLayout()
-        header.setContentsMargins(0, 0, 0, 6)
-        header.addLayout(title_box, 1)
-        header.addWidget(
-            self._header_progress,
-            0,
-            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-        )
-        layout.addLayout(header)
-
         for section in SECTIONS:
             section_label = QLabel()
             section_label.setObjectName("learnSectionLabel")
@@ -261,13 +238,19 @@ class LearnPage(SoundSettingsMixin, QWidget):
         view = QWidget()
         view.setObjectName("learnDetail")
         layout = QVBoxLayout(view)
-        layout.setContentsMargins(28, 18, 28, 22)
-        layout.setSpacing(12)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
         self._btn_back = QPushButton()
         self._btn_back.setObjectName("learnBackButton")
         self._btn_back.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_back.setFixedSize(32, 32)
+        self._btn_back.setIconSize(QSize(20, 20))
         self._btn_back.clicked.connect(self._back_to_grid)
+
+        self._lesson_icon = QLabel()
+        self._lesson_icon.setFixedSize(54, 54)
+        self._lesson_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._lesson_title = QLabel()
         self._lesson_title.setObjectName("learnLessonTitle")
@@ -280,24 +263,37 @@ class LearnPage(SoundSettingsMixin, QWidget):
         title_box.addWidget(self._lesson_title)
         title_box.addWidget(self._lesson_subtitle)
 
+        header_row = QHBoxLayout()
+        header_row.setContentsMargins(0, 0, 0, 0)
+        header_row.setSpacing(12)
+        header_row.addWidget(self._lesson_icon)
+        header_row.addLayout(title_box, 1)
+
+        self._step_label = QLabel()
+        self._step_label.setObjectName("learnStepLabel")
         self._step_progress = QProgressBar()
         self._step_progress.setObjectName("learnProgress")
         self._step_progress.setTextVisible(False)
         self._step_progress.setRange(0, 1)
         self._step_progress.setValue(0)
+        progress_row = QHBoxLayout()
+        progress_row.setContentsMargins(0, 0, 0, 0)
+        progress_row.setSpacing(8)
+        progress_row.addWidget(self._step_label)
+        progress_row.addWidget(self._step_progress, 1, Qt.AlignmentFlag.AlignVCenter)
+
+        header_card = QFrame()
+        header_card.setObjectName("learnPanel")
+        header_layout = QVBoxLayout(header_card)
+        header_layout.setContentsMargins(16, 14, 16, 14)
+        header_layout.setSpacing(10)
+        header_layout.addLayout(header_row)
+        header_layout.addLayout(progress_row)
 
         self._advance_timer = QTimer(self)
         self._advance_timer.setSingleShot(True)
         self._advance_timer.setInterval(900)
         self._advance_timer.timeout.connect(self._advance_after_solve)
-
-        header = QHBoxLayout()
-        header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(10)
-        header.addWidget(self._btn_back)
-        header.addLayout(title_box, 1)
-        layout.addLayout(header)
-        layout.addWidget(self._step_progress)
 
         self._board = BoardWidget()
         self._sound_target = self._board
@@ -309,7 +305,7 @@ class LearnPage(SoundSettingsMixin, QWidget):
         panel = QFrame()
         panel.setObjectName("learnPanel")
         panel_layout = QVBoxLayout(panel)
-        panel_layout.setContentsMargins(18, 14, 18, 14)
+        panel_layout.setContentsMargins(16, 14, 16, 14)
         panel_layout.setSpacing(8)
 
         self._instruction = QLabel()
@@ -339,12 +335,34 @@ class LearnPage(SoundSettingsMixin, QWidget):
         panel_layout.addWidget(self._note)
         panel_layout.addWidget(self._instruction)
         panel_layout.addWidget(self._feedback)
+        panel_layout.addStretch(1)
         panel_layout.addLayout(buttons)
-        layout.addWidget(BoardWorkspace(self._board, panel, panel_position="bottom"), 1)
+
+        side = QWidget()
+        side_layout = QVBoxLayout(side)
+        side_layout.setContentsMargins(12, 12, 12, 12)
+        side_layout.setSpacing(12)
+        side_layout.addWidget(header_card)
+        side_layout.addWidget(panel)
+        side_layout.addStretch(1)
+
+        layout.addWidget(BoardWorkspace(self._board, side), 1)
+        self._btn_back.setParent(view)
+        self._btn_back.move(12, 12)
+        self._btn_back.raise_()
         return view
 
+    def _apply_lesson_header(self, lesson):
+        tone = LEARN_TONES.get(self._theme, LEARN_TONES[LIGHT]).get(lesson.section, "#4a657f")
+        self._lesson_icon.setStyleSheet(f"background-color: {tone}; border-radius: 14px;")
+        icon = action_icon(self._theme, lesson.icon, size=26, color="#ffffff")
+        self._lesson_icon.setPixmap(icon.pixmap(QSize(26, 26)))
+        self._lesson_title.setText(t(lesson.title_key, self._language))
+        self._lesson_subtitle.setText(t(lesson.subtitle_key, self._language))
+
     def _apply_icons(self):
-        apply_action_icon(self._btn_back, self._theme, "nav_prev")
+        self._btn_back.setIcon(action_icon(self._theme, "back"))
+        self._btn_back.setIconSize(QSize(20, 20))
 
     def set_theme(self, theme):
         self._theme = theme
@@ -352,6 +370,8 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._board.set_theme(theme)
         for card in self._cards.values():
             card.apply_theme(theme)
+        if self._active_lesson is not None:
+            self._apply_lesson_header(self._active_lesson)
 
     def set_piece_set(self, name):
         self._board.set_piece_set(name)
@@ -361,13 +381,10 @@ class LearnPage(SoundSettingsMixin, QWidget):
 
     def retranslate(self, language):
         self._language = language
-        self._header_title.setText(t("learn_title", language))
-        self._header_subtitle.setText(t("learn_subtitle", language))
         for card in self._cards.values():
             card.retranslate(language)
-        self._refresh_header_progress()
 
-        self._btn_back.setText(t("learn_back", language))
+        self._btn_back.setAccessibleName(t("learn_back", language))
         self._btn_primary.setText(t("learn_continue", language))
 
         scroll = self._grid_view
@@ -411,7 +428,6 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._replaying = False
         self._stack.setCurrentWidget(self._grid_view)
         self._refresh_cards()
-        self._refresh_header_progress()
 
     def _step_text(self, step):
         return t(step.text_key, self._language, **step.text_params)
@@ -428,11 +444,18 @@ class LearnPage(SoundSettingsMixin, QWidget):
         step = session.current
         lesson = session.lesson
 
-        self._lesson_title.setText(t(lesson.title_key, self._language))
-        self._lesson_subtitle.setText(t(lesson.subtitle_key, self._language))
+        self._apply_lesson_header(lesson)
         self._step_progress.setVisible(True)
         self._step_progress.setRange(0, session.total_steps)
         self._step_progress.setValue(session.completed_steps)
+        self._step_label.setText(
+            t(
+                "learn_status_progress",
+                self._language,
+                done=session.completed_steps,
+                total=session.total_steps,
+            )
+        )
 
         interactive = step.kind == MOVE and not session.solved
         self._board.set_interactive(interactive, WHITE)
@@ -464,11 +487,18 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._advance_timer.stop()
         session.completed = True
         lesson = session.lesson
-        self._lesson_title.setText(t(lesson.title_key, self._language))
-        self._lesson_subtitle.setText(t(lesson.subtitle_key, self._language))
+        self._apply_lesson_header(lesson)
         self._step_progress.setVisible(True)
         self._step_progress.setRange(0, session.total_steps)
         self._step_progress.setValue(session.total_steps)
+        self._step_label.setText(
+            t(
+                "learn_status_progress",
+                self._language,
+                done=session.total_steps,
+                total=session.total_steps,
+            )
+        )
         note = self._step_note(session.current)
         self._note.setText(note or "\u00a0")
         self._note.setVisible(True)
@@ -580,23 +610,7 @@ class LearnPage(SoundSettingsMixin, QWidget):
         )
         self._progress = load_progress(self._progress_base_dir)
         self._refresh_cards()
-        self._refresh_header_progress()
 
     def _refresh_cards(self):
         for lesson_id, card in self._cards.items():
             card.set_status(self._progress.get(lesson_id))
-
-    def _refresh_header_progress(self):
-        if not hasattr(self, "_header_progress"):
-            return
-        done = sum(
-            1 for lesson in self._lessons if self._progress.get(lesson.id, {}).get("completed")
-        )
-        self._header_progress.setText(
-            t(
-                "learn_progress",
-                self._language,
-                done=done,
-                total=len(self._lessons),
-            )
-        )

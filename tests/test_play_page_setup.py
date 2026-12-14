@@ -32,6 +32,14 @@ class PlaySetupTests(unittest.TestCase):
         self.assertTrue(self.page._opening_card.isHidden())
         self.assertTrue(self.page._endgame_combo.isHidden())
 
+    def test_stockfish_avatar_takes_the_opponent_side(self):
+        self.assertEqual(self.page._avatar_label.property("side"), "black")
+        self.assertFalse(self.page._avatar_label.pixmap().isNull())
+
+        self.page._side_buttons[chess.BLACK].click()
+        self.assertEqual(self.page._avatar_label.property("side"), "white")
+        self.assertFalse(self.page._avatar_label.pixmap().isNull())
+
     def test_board_is_disabled_until_start_button_is_clicked(self):
         self.assertFalse(self.page.board.can_pick(chess.E2))
 
@@ -122,6 +130,26 @@ class PlaySetupTests(unittest.TestCase):
         self.assertEqual(self.page._variant, "standard")
         self.assertTrue(self.page._variant_buttons["standard"].isChecked())
         self.assertFalse(self.page._setup_body.isHidden())
+
+    def test_draw_button_sits_between_undo_and_resign_and_ends_as_draw(self):
+        layout = self.page._action_row.layout()
+        self.assertEqual(
+            layout.indexOf(self.page._btn_draw),
+            layout.indexOf(self.page._btn_undo) + 1,
+        )
+        self.assertEqual(
+            layout.indexOf(self.page._btn_resign),
+            layout.indexOf(self.page._btn_draw) + 1,
+        )
+        self.assertEqual(self.page._btn_draw.text(), "½")
+
+        self.page._started = True
+        self.page._session.moves.append(chess.Move.from_uci("e2e4"))
+        self.page._update_buttons()
+        self.assertTrue(self.page._btn_draw.isEnabled())
+        self.page._btn_draw.click()
+        self.assertTrue(self.page._session.game_over)
+        self.assertEqual(self.page._session.result_kind, "draw")
 
 
 if __name__ == "__main__":

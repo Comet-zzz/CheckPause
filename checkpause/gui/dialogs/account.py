@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from checkpause.data.settings import DEFAULT_SERVER_URL
 from checkpause.gui.account_form import AccountAuthForm
-from checkpause.gui.icons import apply_action_icon
+from checkpause.gui.icons import apply_action_icon, avatar_pawn
 from checkpause.gui.theme import LIGHT, token_color
 from checkpause.gui.workers import AccountWorker
 from checkpause.i18n import t
@@ -200,7 +200,7 @@ class _CloudAccountDialog(QDialog):
 
         self._avatar = QLabel()
         self._avatar.setObjectName("accountAvatar")
-        self._avatar.setFixedSize(40, 40)
+        self._avatar.setFixedSize(52, 52)
         self._avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._name_label = QLabel()
@@ -336,7 +336,7 @@ class _CloudAccountDialog(QDialog):
         self._account_box.setVisible(True)
         self._status.setVisible(False)
         username = self._account.get("username", "")
-        self._avatar.setText((username[:1] or "?").upper())
+        self._avatar.setPixmap(avatar_pawn(48))
         self._name_label.setText(username)
         balance = self._account.get("balance")
         self._balance_value.setText("—" if balance is None else str(balance))
