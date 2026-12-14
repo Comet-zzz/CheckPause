@@ -125,11 +125,11 @@ jobs:
 
           Extract this archive, then run:
 
-              ./CheckPause-${version}/CheckPause
+              ./${name}/CheckPause
 
           If the executable bit was lost while extracting, run:
 
-              chmod +x CheckPause-${version}/CheckPause
+              chmod +x ${name}/CheckPause
 
           Requirements: a 64-bit Linux desktop with glibc 2.35+ (Ubuntu 22.04 or newer)
           and a working X11 or Wayland session. Stockfish, the opening book and all

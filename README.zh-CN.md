@@ -94,7 +94,7 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 ### Linux 用户
 
 1. 从文末「下载」获取 `CheckPause-2.4.0-linux-x64.tar.gz`，解压后进入目录；
-2. 运行 `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`；如果可执行权限丢失，先执行 `chmod +x CheckPause/CheckPause`；
+2. 运行 `./CheckPause-2.4.0-linux-x64/CheckPause`；如果可执行权限丢失，先执行 `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`；
 3. 需要 64 位 Linux 桌面环境（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 或 Wayland；Stockfish 与全部资源已内置。
 
 ---
@@ -138,9 +138,9 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 **最新版：CheckPause v2.4.0（Linux x64）**
 
 - 🚀 **全球 CDN（推荐）**：[CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — 托管在 Cloudflare R2
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz)（185.9 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
-- SHA-256：`F05F22211233984C57341F0FD9A84EA7E42602126E759F2EE6E59DF0942FABF1`（tar.gz；两个链接是同一个文件，哈希一致）
-- 解压后运行 `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`（如无执行权限先 `chmod +x CheckPause/CheckPause`）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。
+- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz)（188.2 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
+- SHA-256：`1C2828CC6934B54473E70E0D59C1C6800A8724268FF23B105A6E7C4BA4F56CD4`（tar.gz；两个链接是同一个文件，哈希一致）
+- 解压后运行 `./CheckPause-2.4.0-linux-x64/CheckPause`（如无执行权限先 `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。
 - 全部版本：https://github.com/Comet-zzz/CheckPause/releases
 
 ---

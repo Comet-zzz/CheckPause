@@ -93,7 +93,7 @@ CheckPause использует Stockfish для анализа, а затем �
 ### Пользователям Linux
 
 1. Скачайте `CheckPause-2.4.0-linux-x64.tar.gz` из раздела «Скачать» в конце этого файла и распакуйте архив.
-2. Запустите `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`; если потерялся бит исполнения, сначала выполните `chmod +x CheckPause/CheckPause`.
+2. Запустите `./CheckPause-2.4.0-linux-x64/CheckPause`; если потерялся бит исполнения, сначала выполните `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`.
 3. Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland. Stockfish и все ресурсы уже встроены.
 
 ---
@@ -137,9 +137,9 @@ CheckPause использует Stockfish для анализа, а затем �
 **Последняя версия: CheckPause v2.4.0 (Linux x64)**
 
 - 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — раздаётся через Cloudflare R2
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (185.9 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
-- SHA-256: `F05F22211233984C57341F0FD9A84EA7E42602126E759F2EE6E59DF0942FABF1` (архив tar.gz; обе ссылки ведут на один и тот же файл)
-- Распакуйте архив и запустите `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause` (если нужно, сначала `chmod +x CheckPause/CheckPause`). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.
+- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (188.2 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
+- SHA-256: `1C2828CC6934B54473E70E0D59C1C6800A8724268FF23B105A6E7C4BA4F56CD4` (архив tar.gz; обе ссылки ведут на один и тот же файл)
+- Распакуйте архив и запустите `./CheckPause-2.4.0-linux-x64/CheckPause` (если нужно, сначала `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.
 - Все релизы: https://github.com/Comet-zzz/CheckPause/releases
 
 ---

@@ -93,7 +93,7 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 ### Linux users
 
 1. Get `CheckPause-2.4.0-linux-x64.tar.gz` from the Download section at the end of this file and extract it.
-2. Run `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`; if the executable bit was lost, run `chmod +x CheckPause/CheckPause` first.
+2. Run `./CheckPause-2.4.0-linux-x64/CheckPause`; if the executable bit was lost, run `chmod +x CheckPause-2.4.0-linux-x64/CheckPause` first.
 3. Requires a 64-bit Linux desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland. Stockfish and all assets are bundled.
 
 ---
@@ -137,9 +137,9 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 **Latest: CheckPause v2.4.0 (Linux x64)**
 
 - 🚀 **Global CDN (recommended)**: [CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — served from Cloudflare R2
-- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (185.9 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
-- SHA-256: `F05F22211233984C57341F0FD9A84EA7E42602126E759F2EE6E59DF0942FABF1` (the tar.gz; both links serve the identical file)
-- Extract the archive, then run `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause` (run `chmod +x CheckPause/CheckPause` first if needed). Requires a 64-bit desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland.
+- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (188.2 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
+- SHA-256: `1C2828CC6934B54473E70E0D59C1C6800A8724268FF23B105A6E7C4BA4F56CD4` (the tar.gz; both links serve the identical file)
+- Extract the archive, then run `./CheckPause-2.4.0-linux-x64/CheckPause` (run `chmod +x CheckPause-2.4.0-linux-x64/CheckPause` first if needed). Requires a 64-bit desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland.
 - All releases: https://github.com/Comet-zzz/CheckPause/releases
 
 ---
