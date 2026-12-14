@@ -115,21 +115,21 @@ jobs:
           stage="$(mktemp -d)"
           root="$stage/$name"
           mkdir -p "$root"
-          cp -R dist/CheckPause "$root/CheckPause"
+          cp -R dist/CheckPause/. "$root/"
           cp installer/agreement.zh.txt "$root/CheckPause-Agreement-zh.txt"
           cp installer/agreement.en.txt "$root/CheckPause-Agreement-en.txt"
           cp LICENSE "$root/LICENSE"
-          cat > "$root/README.txt" <<'EOF'
+          cat > "$root/README.txt" <<EOF
           CheckPause for Linux
           ====================
 
           Extract this archive, then run:
 
-              ./CheckPause/CheckPause
+              ./CheckPause-${version}/CheckPause
 
           If the executable bit was lost while extracting, run:
 
-              chmod +x CheckPause/CheckPause
+              chmod +x CheckPause-${version}/CheckPause
 
           Requirements: a 64-bit Linux desktop with glibc 2.35+ (Ubuntu 22.04 or newer)
           and a working X11 or Wayland session. Stockfish, the opening book and all
