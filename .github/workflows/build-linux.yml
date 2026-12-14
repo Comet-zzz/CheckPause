@@ -113,11 +113,13 @@ jobs:
           version="${{ steps.version.outputs.value }}"
           name="CheckPause-${version}-linux-x64"
           stage="$(mktemp -d)"
-          cp -R dist/CheckPause "$stage/CheckPause"
-          cp installer/agreement.zh.txt "$stage/CheckPause-Agreement-zh.txt"
-          cp installer/agreement.en.txt "$stage/CheckPause-Agreement-en.txt"
-          cp LICENSE "$stage/LICENSE"
-          cat > "$stage/README.txt" <<'EOF'
+          root="$stage/$name"
+          mkdir -p "$root"
+          cp -R dist/CheckPause "$root/CheckPause"
+          cp installer/agreement.zh.txt "$root/CheckPause-Agreement-zh.txt"
+          cp installer/agreement.en.txt "$root/CheckPause-Agreement-en.txt"
+          cp LICENSE "$root/LICENSE"
+          cat > "$root/README.txt" <<'EOF'
           CheckPause for Linux
           ====================
 
@@ -135,7 +137,7 @@ jobs:
 
           User data is stored in ~/.checkpause/.
           EOF
-          tar -C "$stage" -czf "dist/${name}.tar.gz" .
+          tar -C "$stage" -czf "dist/${name}.tar.gz" "$name"
           echo "path=dist/${name}.tar.gz" >> "$GITHUB_OUTPUT"
 
       - name: Upload workflow artifact
