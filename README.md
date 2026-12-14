@@ -15,21 +15,22 @@ CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible model tr
 
 ## ✨ Features
 
-### ♟️ Completely free analysis
+### ♟️ Free analysis and move ratings
 
-![Stepping through the decisive phase of a game, with engine arrows and move labels](docs/readme/en/walkthrough.gif)
+![Review workspace: engine arrows on the board, move labels, and the result strip](docs/readme/en/analysis.png)
 
-- Stockfish scores every ply in the background, with a progress bar and a stop button; book moves are recognised from the bundled Polyglot opening book and skip the engine entirely.
-- Judge every move — Brilliant, Great, Best, Excellent, Good, Book, Forced, Only move, Inaccuracy, Mistake, Miss, Blunder — then give the game an accuracy rating.
-- Click any move to jump to that position, or use the mouse wheel to browse the game.
+- Stockfish scores every ply in the background, with a live progress bar and a stop button; the bundled Polyglot opening book recognises book moves and skips the engine.
+- Grade every move — Brilliant, Great, Best, Excellent, Good, Book, Forced, Only move, Inaccuracy, Mistake, Miss, Blunder — and rate the whole game's accuracy.
+- The board, move list and result strip share one review workspace; the strip shows accuracy and per-grade counts, lets you filter White/Black, and you can browse moves by click or mouse wheel.
 - Standard chess and Chess960 are both supported: load any of the 960 start positions by index, or import a Chess960 PGN and its setup index is restored automatically.
+- Re-analyse at a chosen depth; statistics and AI notes open in side sheets without leaving the review.
 
 ### 💬 Ask the engine data in plain language
 
 ![Asking the coach why a knight sacrifice still favours White](docs/readme/en/chat.png)
 
-- Engine data is passed to the LLM as context.
-- Ask about any move: "Wasn't 10.Nxb5 just losing a knight?" — answers stay grounded in the data.
+- Engine data is passed to the model as context, so answers stay grounded in the position and engine evaluation.
+- Ask about any move: "Wasn't 10.Nxb5 just losing a knight?"
 - Works with OpenAI, OpenRouter, and local models — anything that speaks the OpenAI API.
 
 ### 🧩 Train with puzzles
@@ -45,28 +46,28 @@ CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible model tr
 
 ### 🎮 Play
 
-![Game setup: choose side, clock, level, and starting position](docs/readme/en/play.png)
+![Play panel: 3D chess clock and the streamlined setup panel](docs/readme/en/play.png)
 
-- A 100–3000 rating slider; 1320 and above is calibrated by Stockfish's own Elo limiter, and below that Skill Level and a node budget approximate it.
-- Common time controls (1+0 through 30+0, with increments or unlimited), White or Black, and selectable openings and endgames.
-- Standard or Chess960 rules: enter a 960 setup index to load it, and New game draws a fresh position.
-- Click-to-move, promotion picking, undo, resign — and a one-click send to analysis when the game ends. The setup pickers lock once a game is under way and unlock on New game.
+- A 100–3000 ELO slider; 1320 and above is calibrated by Stockfish's own Elo limiter, and below that Skill Level and a node budget approximate it.
+- Common time controls (1+0 through 30+0, with increments or unlimited), White or Black, and selectable openings and endgames; standard rules or Chess960.
+- The game area splits into opponent info, status and action buttons, with 3D clock keys for both sides; in-game actions are icon-only and include draw, undo and resign.
+- After the game, rematch or send it to analysis in one click; Stockfish is preloaded when the game starts, and board flipping is disabled until White moves.
 
 ### 🎓 Learn the basics
 
-- Short interactive lessons on the board, grouped by topic; each step explains the idea, then asks the user to play the correct move.
+- Board-plus-side-panel interactive lessons grouped by topic; each step explains the idea, then asks you to play the correct move.
 - Lesson progress is saved locally, so you can continue next time.
 
 ### 📈 Records
 
-![Accuracy history on the Statistics tab](docs/readme/en/stats.png)
+![Statistics page: accuracy ring and timeline records](docs/readme/en/stats.png)
 
-- Total games, average accuracy, and the latest game's accuracy at a glance.
-- A per-game history table with the date, the rating tier, and the percentage.
+- A compact accuracy ring beside the avatar sits above timeline cards of per-game results.
+- Select multiple records and delete them in bulk, keeping the history easy to scan.
 
 ### ☁️ Optional cloud account
 
-- Sign in to sync puzzle rating and mistakes and to use the hosted AI tier.
+- Sign in to sync puzzle rating and mistakes and use the hosted AI tier; account info and a collapsible top-up section live in one account dialog.
 
 ### 🔒 Private by design
 
@@ -84,7 +85,7 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 2. Run the installer and follow the prompts — no administrator rights needed, and a desktop shortcut is optional.
 3. Launch CheckPause from the desktop or Start Menu; the first launch lets you sign in to a cloud account, create one, or continue offline.
 4. Open the gear menu in the side rail → API settings... and fill in the API key, base URL and model name for an OpenAI-compatible endpoint (for example DeepSeek).
-5. Open or paste a PGN in the Panel module, click Analyze, then ask questions on the Analysis tab.
+5. Open or paste a PGN in the Panel module, click Analyze, then review the move notes, accuracy and stats in the review workspace or open the chat sheet to ask the AI.
 
 > Analysis and board features work without an API key; only AI chat needs one.
 
@@ -101,7 +102,7 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 ## ⚙️ Configuration and data
 
 - The side-rail gear menu → API settings... is the bring-your-own-key path: enter the API key, base URL and model name for any OpenAI-compatible service. Signing in to a cloud account switches the app to the hosted tier instead.
-- User data lives in `%APPDATA%\CheckPause\` on Windows and `~/.checkpause/` on Linux : `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
+- User data lives in `%APPDATA%\CheckPause\` on Windows and `~/.checkpause/` on Linux: `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
 
 ---
 
@@ -120,7 +121,7 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 - Pieces come from Lichess open-source piece sets (cburnett, merida, chessnut, fantasy, spatial, celtic, kiwen-suwi, rhosgfx, totoy, mpchess), each owned by its author under GPLv2+ / Apache-2.0 / MIT / CC BY / CC0 licenses.
 - Engine: [Stockfish](https://stockfishchess.org/) (GPLv3); the opening book is compiled from public opening lines. Puzzle data comes from the [Lichess puzzle database](https://database.lichess.org/) (CC0).
 - Python libraries: openai (Apache-2.0), PySide6 (LGPL-3.0), numpy (BSD-3-Clause and bundled licenses), onnxruntime (MIT), cryptography (Apache-2.0 or BSD-3-Clause), python-dotenv (BSD-3-Clause). See [LICENSE](LICENSE) for the full third-party list.
-- The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) and uses its official Simplified Chinese language file (`installer/languages/ChineseSimplified.isl`, maintained by Zhenghan Yang).
+- The Windows installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) and uses its official Simplified Chinese language file (`installer/languages/ChineseSimplified.isl`, maintained by Zhenghan Yang); the Linux build is packaged as `tar.gz` with PyInstaller.
 - License: CheckPause is proprietary software — Copyright (C) 2026 CometZZZ, all rights reserved. See [LICENSE](LICENSE). Bundled components keep their own terms, including Stockfish (GPLv3, separate process) and the piece sets listed above.
 
 ---
