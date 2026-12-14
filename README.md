@@ -1,6 +1,7 @@
 ﻿# ♟️ CheckPause
 
 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![Chinese](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](README.md)
@@ -75,7 +76,7 @@ CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible model tr
 
 ## 🚀 Quick Start
 
-Requirements: Windows 10/11 (x64). No Python needed — Stockfish, the opening book and all assets are bundled.
+Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or newer). No Python needed — Stockfish, the opening book and all assets are bundled.
 
 ### Windows users
 
@@ -89,12 +90,18 @@ Requirements: Windows 10/11 (x64). No Python needed — Stockfish, the opening b
 
 ![First launch: sign in to a cloud account, create one, or continue offline](docs/readme/en/welcome.png)
 
+### Linux users
+
+1. Get `CheckPause-2.4.0-linux-x64.tar.gz` from the Download section at the end of this file and extract it.
+2. Run `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`; if the executable bit was lost, run `chmod +x CheckPause/CheckPause` first.
+3. Requires a 64-bit Linux desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland. Stockfish and all assets are bundled.
+
 ---
 
 ## ⚙️ Configuration and data
 
 - The side-rail gear menu → API settings... is the bring-your-own-key path: enter the API key, base URL and model name for any OpenAI-compatible service. Signing in to a cloud account switches the app to the hosted tier instead.
-- User data lives in `%APPDATA%\CheckPause\` : `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
+- User data lives in `%APPDATA%\CheckPause\` on Windows and `~/.checkpause/` on Linux : `profile.json` (username, language, theme, appearance, history), `settings.json` (non-secret settings), and `secrets.dat` (API key and account token); legacy profiles migrate automatically.
 
 ---
 
@@ -126,6 +133,13 @@ Requirements: Windows 10/11 (x64). No Python needed — Stockfish, the opening b
 - 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip) (123.7 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
 - SHA-256: `68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07` (the zip; both links serve the identical file)
 - **Extract the zip** to get `CheckPause_Setup_2.4.0.exe` (SHA-256 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`), then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.
+
+**Latest: CheckPause v2.4.0 (Linux x64)**
+
+- 🚀 **Global CDN (recommended)**: [CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — served from Cloudflare R2
+- 📦 [Download from GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (185.9 MiB — ships with Stockfish, the opening book, piece assets, move sounds, and a curated Lichess puzzle set)
+- SHA-256: `F05F22211233984C57341F0FD9A84EA7E42602126E759F2EE6E59DF0942FABF1` (the tar.gz; both links serve the identical file)
+- Extract the archive, then run `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause` (run `chmod +x CheckPause/CheckPause` first if needed). Requires a 64-bit desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland.
 - All releases: https://github.com/Comet-zzz/CheckPause/releases
 
 ---

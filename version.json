@@ -3,11 +3,13 @@
   "notes": "优化了 UI 设计和整体布局。",
   "notes_en": "Refreshed the interface design and unified the layout across modules.",
   "sha256": {
+    "linux-x86_64": "f05f22211233984c57341f0fd9a84ea7e42602126e759f2ee6e59df0942fabf1",
     "windows-x86_64": "68e8204b0cf5102c5d8bdf9f412a5688a8db11bde2ef5413e20ad97efcf69d07"
   },
-  "sig": "n6rt6KlMArD2Rk0OklDp94OtImkp1iffZ2t/6D0YuCXcVo3l6iX3TjuHLPJ6XhgSdt0FgeGp92sG9uXchwc1BA==",
+  "sig": "7xdw7mxy9fPDSS5gNSEzStpwSxtSQkupa6TWNXI5kFVcxVlAZJTKD8Gp7Fi/0BkI4fZpFiicjM4hFXFe/sK5AQ==",
   "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip",
   "urls": {
+    "linux-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz",
     "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip"
   }
 }

@@ -2,6 +2,7 @@
 
 
 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
+<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
 [![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README.zh-CN.md)
 [![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
@@ -76,7 +77,7 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ## 🚀 快速开始
 
-系统要求：Windows 10/11（x64）。无需安装 Python——Stockfish、开局库与全部资源均已内置。
+系统要求：Windows 10/11（x64）或 Linux（x64，glibc 2.35+ / Ubuntu 22.04 及以上）。无需安装 Python——Stockfish、开局库与全部资源均已内置。
 
 ### Windows 用户
 
@@ -90,12 +91,18 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 
 ![首次启动：登录/注册云端账号，或直接进入离线模式](docs/readme/zh/welcome.png)
 
+### Linux 用户
+
+1. 从文末「下载」获取 `CheckPause-2.4.0-linux-x64.tar.gz`，解压后进入目录；
+2. 运行 `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`；如果可执行权限丢失，先执行 `chmod +x CheckPause/CheckPause`；
+3. 需要 64 位 Linux 桌面环境（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 或 Wayland；Stockfish 与全部资源已内置。
+
 ---
 
 ## ⚙️ 配置与数据
 
 - 左侧栏齿轮菜单 →「API 设置...」是自带 Key 的本地路径：填写任意 OpenAI 兼容服务的 API Key、接口地址与模型名称；登录云端账号则切换到托管线路。
-- 用户数据位于 `%APPDATA%\CheckPause\`，内含 `profile.json`（用户名、语言、主题、外观、历史记录）、`settings.json`（非敏感设置）与 `secrets.dat`（API Key 和账号令牌），旧版一并迁移。
+- 用户数据在 Windows 位于 `%APPDATA%\CheckPause\`，在 Linux 位于 `~/.checkpause/`，内含 `profile.json`（用户名、语言、主题、外观、历史记录）、`settings.json`（非敏感设置）与 `secrets.dat`（API Key 和账号令牌），旧版一并迁移。
 
 ---
 
@@ -127,6 +134,13 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 - 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip)（123.7 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
 - SHA-256：`68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07`（压缩包；两个链接是同一个文件，哈希一致）
 - **解压压缩包**，得到 `CheckPause_Setup_2.4.0.exe`（其 SHA-256 为 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
+
+**最新版：CheckPause v2.4.0（Linux x64）**
+
+- 🚀 **全球 CDN（推荐）**：[CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — 托管在 Cloudflare R2
+- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz)（185.9 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
+- SHA-256：`F05F22211233984C57341F0FD9A84EA7E42602126E759F2EE6E59DF0942FABF1`（tar.gz；两个链接是同一个文件，哈希一致）
+- 解压后运行 `./CheckPause-2.4.0-linux-x64/CheckPause/CheckPause`（如无执行权限先 `chmod +x CheckPause/CheckPause`）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。
 - 全部版本：https://github.com/Comet-zzz/CheckPause/releases
 
 ---
