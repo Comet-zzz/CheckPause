@@ -120,6 +120,7 @@ class AccountMixin:
         self._hub.set_online(self._is_online(), self._online_rating)
 
     def _mark_online_expired(self):
+        self._set_loading(False)
         self._auth_expired = True
         self._online = False
         self._practice_mode = False
@@ -136,7 +137,7 @@ class AccountMixin:
         if self._stats_worker is not None and self._stats_worker.isRunning():
             return
         self._stats_refresh_pending = False
-        self._profile.set_notice(t("puzzle_online_loading", self._language))
+        self._set_loading(True)
         self._stats_requested_days = self._profile_days
         worker = PuzzleOnlineWorker(
             "stats",
@@ -156,6 +157,7 @@ class AccountMixin:
         days = self._stats_requested_days
         if days != self._profile_days:
             return
+        self._set_loading(False)
         self._online_stats = result
         self._online_stats_days = days
         self._online_rating = result.get("rating")
@@ -166,6 +168,7 @@ class AccountMixin:
     def _on_online_stats_failed(self, _action, _message, code):
         if self._stats_requested_days != self._profile_days:
             return
+        self._set_loading(False)
         if code in ("missing_token", "unknown_token"):
             self._mark_online_expired()
             return

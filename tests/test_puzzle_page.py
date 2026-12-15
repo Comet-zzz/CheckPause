@@ -392,6 +392,88 @@ class PuzzlePageTests(unittest.TestCase):
         self.assertTrue(self.page._hub._daily_card.isHidden())
         self.assertTrue(self.page._hub._challenge_card.isHidden())
 
+    def test_online_request_shows_centered_loader_without_notice_text(self):
+        self.page.show()
+        _APP.processEvents()
+        self.page._token = "token"
+        self.page._server_url = "https://server"
+        self.page._auth_expired = False
+        worker = mock.Mock()
+        worker.isRunning.return_value = False
+        with mock.patch.object(puzzle_sessions_module, "PuzzleOnlineWorker", return_value=worker):
+            self.page._start_online_training()
+
+        loader = self.page._loading
+        self.assertTrue(loader.is_loading())
+        self.assertEqual(self.page._hub._notice.text(), "")
+        self.assertTrue(worker.start.called)
+        QTest.qWait(loader.SHOW_DELAY_MS + 60)
+        self.assertTrue(loader.isVisible())
+        self.assertEqual(loader.geometry(), self.page.rect())
+        self.assertTrue(loader._timer.isActive())
+        self.assertFalse(loader.grab().isNull())
+
+        with mock.patch.object(self.page, "_load_online_puzzle"):
+            self.page._on_online_next_done(
+                "next",
+                {"puzzle": dict(_puzzle(), id=""), "rating": 1500},
+                self.page._next_request_id,
+            )
+        self.assertFalse(loader.is_loading())
+        self.assertFalse(loader.isVisible())
+
+    def test_online_failure_hides_loader_and_shows_notice(self):
+        self.page.show()
+        _APP.processEvents()
+        self.page._token = "token"
+        self.page._server_url = "https://server"
+        self.page._auth_expired = False
+        worker = mock.Mock()
+        worker.isRunning.return_value = False
+        with mock.patch.object(puzzle_sessions_module, "PuzzleOnlineWorker", return_value=worker):
+            self.page._start_online_training()
+
+        self.page._on_online_next_failed("next", "boom", "error", self.page._next_request_id)
+
+        self.assertFalse(self.page._loading.is_loading())
+        self.assertEqual(self.page._hub._notice.text(), "boom")
+
+    def test_a_fast_online_reply_never_flashes_the_loader(self):
+        self.page._set_loading(True)
+        self.page._set_loading(False)
+        QTest.qWait(self.page._loading.SHOW_DELAY_MS + 40)
+
+        self.assertFalse(self.page._loading.is_loading())
+        self.assertFalse(self.page._loading.isVisible())
+
+    def test_starting_a_local_collection_cancels_the_loader(self):
+        self.page.show()
+        _APP.processEvents()
+        self._standard_collection()
+        self.page._set_loading(True)
+        QTest.qWait(self.page._loading.SHOW_DELAY_MS + 40)
+        self.assertTrue(self.page._loading.isVisible())
+
+        self.page._start_collection("test")
+
+        self.assertFalse(self.page._loading.is_loading())
+        self.assertFalse(self.page._loading.isVisible())
+
+    def test_profile_stats_loading_uses_the_loader(self):
+        self.page._token = "token"
+        self.page._server_url = "https://server"
+        self.page._auth_expired = False
+        self.page._profile_days = 30
+        worker = mock.Mock()
+        worker.isRunning.return_value = False
+        with mock.patch.object(puzzle_account_module, "PuzzleOnlineWorker", return_value=worker):
+            self.page._fetch_online_stats()
+
+        self.assertTrue(self.page._loading.is_loading())
+        self.assertEqual(self.page._profile._notice.text(), "")
+        self.page._on_online_stats_done("stats", {"rating": 1510})
+        self.assertFalse(self.page._loading.is_loading())
+
     def test_practice_mode_requests_unrated_puzzles(self):
         self.page._token = "token"
         self.page._server_url = "https://server"

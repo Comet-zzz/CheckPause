@@ -25,6 +25,7 @@ from checkpause.gui.pages.puzzle.challenge import ChallengeMixin
 from checkpause.gui.pages.puzzle.hub_view import _HubView
 from checkpause.gui.pages.puzzle.library_actions import LibraryActionsMixin
 from checkpause.gui.pages.puzzle.library_view import _LibraryView
+from checkpause.gui.pages.puzzle.loading import _PuzzleLoadingOverlay
 from checkpause.gui.pages.puzzle.profile_view import _ProfileView
 from checkpause.gui.pages.puzzle.sessions import SessionMixin
 from checkpause.gui.pages.puzzle.shared import _collection_name
@@ -143,6 +144,7 @@ class PuzzlePage(
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._stack)
+        self._loading = _PuzzleLoadingOverlay(self)
 
         self._train.board.move_requested.connect(self._on_move_requested)
         self._train.analysis_requested.connect(self.analysis_requested.emit)
@@ -273,11 +275,18 @@ class PuzzlePage(
         if not self._is_online():
             return
         self._online_stats = None
-        self._profile.set_notice(t("puzzle_online_loading", self._language))
+        self._set_loading(True)
         if self._stats_worker is not None and self._stats_worker.isRunning():
             self._stats_refresh_pending = True
         else:
             self._fetch_online_stats()
+
+    def _set_loading(self, active):
+        self._loading.set_loading(active)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._loading.setGeometry(self.rect())
 
     def hideEvent(self, event):
         # Switching to another module must not let a timed challenge run down
@@ -330,6 +339,7 @@ class PuzzlePage(
             origin = "library" if from_library else "hub"
         # A local session supersedes any online puzzle still being fetched.
         self._next_request_id += 1
+        self._set_loading(False)
         self._online = False
         self._online_rated = True
         self._practice_mode = False
@@ -824,6 +834,7 @@ class PuzzlePage(
         self._hub.apply_icons(theme)
         self._library.apply_icons(theme)
         self._profile.apply_icons(theme)
+        self._loading.set_theme(theme)
 
     def set_piece_set(self, name):
         self._train.set_piece_set(name)
@@ -832,6 +843,7 @@ class PuzzlePage(
         self._train.set_board_theme(name)
 
     def shutdown(self):
+        self._set_loading(False)
         for timer in (
             self._challenge_timer,
             self._attempt_retry_timer,

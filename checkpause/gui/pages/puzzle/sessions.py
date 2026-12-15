@@ -35,7 +35,6 @@ class SessionMixin:
         self._profile.set_notice("")
         if self._is_online():
             self._profile.set_retry_busy(True)
-            self._profile.set_notice(t("puzzle_online_retry_loading", self._language))
             self._start_online_retry()
             return
         self._start_local_mistakes()
@@ -70,18 +69,13 @@ class SessionMixin:
         self._start_online_request(
             "next",
             {"theme": self._theme_filter, "difficulty": self._difficulty},
-            t("puzzle_online_loading", self._language),
         )
 
     def _start_online_retry(self):
         self._practice_mode = False
         self._clear_retry_session()
         self._streak = 0
-        self._start_online_request(
-            "retry_list",
-            {},
-            t("puzzle_online_retry_loading", self._language),
-        )
+        self._start_online_request("retry_list", {})
 
     def _set_difficulty(self, value):
         self._difficulty = value if value in ("easy", "normal", "hard") else "normal"
@@ -99,11 +93,7 @@ class SessionMixin:
         self._review_puzzles = []
         self._review_index = -1
         self._streak = 0
-        self._start_online_request(
-            "daily",
-            {"difficulty": self._difficulty},
-            t("puzzle_online_daily_loading", self._language),
-        )
+        self._start_online_request("daily", {"difficulty": self._difficulty})
 
     def _start_practice(self):
         self._leave_challenge()
@@ -119,18 +109,14 @@ class SessionMixin:
         self._start_online_request(
             "practice",
             {"theme": self._theme_filter, "difficulty": self._difficulty},
-            t("puzzle_online_practice_loading", self._language),
         )
 
-    def _start_online_request(self, action, payload, notice):
+    def _start_online_request(self, action, payload):
         if self._next_worker is not None and self._next_worker.isRunning():
-            if self._stack.currentWidget() is self._train:
-                self._train.set_notice(notice)
+            self._set_loading(True)
             return
         self._hub.set_train_enabled(False)
-        self._hub.set_notice(notice)
-        if self._stack.currentWidget() is self._train:
-            self._train.set_notice(notice)
+        self._set_loading(True)
         worker = PuzzleOnlineWorker(
             action,
             self._server_url,
@@ -156,6 +142,7 @@ class SessionMixin:
     def _on_online_next_done(self, action, result, request_id):
         if request_id != self._next_request_id:
             return
+        self._set_loading(False)
         self._hub.set_train_enabled(True)
         self._hub.set_notice("")
         self._profile.set_retry_busy(False)
@@ -221,6 +208,7 @@ class SessionMixin:
     def _on_online_next_failed(self, action, message, code, request_id):
         if request_id != self._next_request_id:
             return
+        self._set_loading(False)
         self._hub.set_train_enabled(True)
         self._profile.set_retry_busy(False)
         if code in ("missing_token", "unknown_token"):
