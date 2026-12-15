@@ -6,7 +6,7 @@
 
 <p align="center">
   CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的LLM把数据翻译成自然语言讲解；<br>
-  同时提供谜题、课程学习、对弈等功能。
+  同时提供免费的谜题、课程学习、对弈等功能。
 </p>
 
 <p align="center">
@@ -22,11 +22,11 @@
   <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=flat-square"></a>
 </p>
 
-<p align="center"><sub>Stockfish 本地分析 · OpenAI 兼容讲解 · Chess960 · Windows / Linux</sub></p>
+
 
 ---
 
-## ✨ 功能特性
+## ✨ 功能
 
 <table>
 <tr>
@@ -154,42 +154,58 @@
 </tr>
 </table>
 
-### Windows 用户
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>🪟 Windows 用户</h3>
+<ol>
+<li>从文末「下载」获取 <code>CheckPause_Setup_2.4.0.zip</code>，解压后得到 <code>CheckPause_Setup_2.4.0.exe</code>。</li>
+<li>双击运行安装包，按提示完成安装（无需管理员权限，可勾选创建桌面快捷方式）。</li>
+<li>从桌面或开始菜单启动 CheckPause；首次使用可选择登录/注册云端账号，或直接进入离线模式。</li>
+</ol>
+</td>
+<td width="50%" valign="top">
+<h3>🐧 Linux 用户</h3>
+<ol>
+<li>从文末「下载」获取 <code>CheckPause-2.4.0-linux-x64.tar.gz</code>，解压后进入目录。</li>
+<li>运行 <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>；如果可执行权限丢失，先执行 <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>。</li>
+<li>需要 64 位 Linux 桌面环境（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 或 Wayland；Stockfish 与全部资源已内置。</li>
+</ol>
+</td>
+</tr>
+</table>
 
-1. 从文末「下载」获取 `CheckPause_Setup_2.4.0.zip`，解压后得到 `CheckPause_Setup_2.4.0.exe`；
-2. 双击运行安装包，按提示完成安装（无需管理员权限，可勾选创建桌面快捷方式）；
-3. 从桌面或开始菜单启动 CheckPause，首次使用可选择登录/注册云端账号，或直接进入离线模式；
-4. 打开左侧栏齿轮菜单 →「API 设置...」，填写任意 OpenAI 兼容接口的 API Key、接口地址与模型名称（例如 DeepSeek）；
-5. 在「面板」打开或粘贴 PGN，点击「开始分析」，完成后在复盘工作区查看逐手评语、准确度与统计，或打开讲解侧边栏向 AI 提问。
 
-> 没有配置 API 也能正常分析和看棋，只是 AI 对话不可用。
-
-### Linux 用户
-
-1. 从文末「下载」获取 `CheckPause-2.4.0-linux-x64.tar.gz`，解压后进入目录；
-2. 运行 `./CheckPause-2.4.0-linux-x64/CheckPause`；如果可执行权限丢失，先执行 `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`；
-3. 需要 64 位 Linux 桌面环境（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 或 Wayland；Stockfish 与全部资源已内置。
-
----
-
-## ⚙️ 配置与数据
-
-- 左侧栏齿轮菜单 →「API 设置...」是自带 Key 的本地路径：填写任意 OpenAI 兼容服务的 API Key、接口地址与模型名称；登录云端账号则切换到托管线路。
-- 用户数据在 Windows 位于 `%APPDATA%\CheckPause\`，在 Linux 位于 `~/.checkpause/`，内含 `profile.json`（用户名、语言、主题、外观、历史记录）、`settings.json`（非敏感设置）与 `secrets.dat`（API Key 和账号令牌），旧版一并迁移。
 
 ---
 
 ## ❓ 常见问题
 
-- **需要账号吗？** 不需要。棋盘分析、离线对弈和本地谜题都能离线使用；云账号用于托管 AI、在线谜题以及分数/错题同步。
-- **需要 API Key 吗？** 只有 AI 对话需要。在左侧栏齿轮菜单 →「API 设置...」里填自己的 Key，或登录使用托管线路。
-- **支持 Chess960 吗？** 支持。复盘和对弈都能处理 Chess960，可按编号载入起始局面，也能导入 960 棋谱。
-- **棋谱会上传吗？** 本地引擎分析完全在本机进行；向 AI 提问时，棋谱与引擎数据会发送给你所配置的模型；云功能只会把对应所需的数据发送到 checkpause.com。
-- **为什么 Windows 会弹安全警告？** 安装包未签名：选「更多信息 → 仍要运行」即可。
+<table>
+<tr>
+<td width="50%" valign="top">
+<p><b>需要账号吗？</b><br>不需要。棋盘分析、离线对弈和本地谜题都能离线使用；云账号用于托管 AI、在线谜题以及分数/错题同步。</p>
+</td>
+<td width="50%" valign="top">
+<p><b>需要 API Key 吗？</b><br>只有 AI 对话需要。在左侧栏齿轮菜单 →「API 设置...」里填自己的 Key，或登录使用托管线路。</p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="100%" valign="top">
+<p><b>为什么 Windows 会弹安全警告？</b><br>安装包未签名：选「更多信息 → 仍要运行」即可。</p>
+</td>
+</tr>
+</table>
 
 ---
 
-## 🙏 致谢
+## 🙏 致谢与许可
+
+<details>
+<summary>展开查看完整清单</summary>
 
 - 棋子来自 Lichess 开源棋子集（cburnett、merida、chessnut、fantasy、spatial、celtic、kiwen-suwi、rhosgfx、totoy、mpchess），版权归各作者所有，遵循 GPLv2+ / Apache-2.0 / MIT / CC BY / CC0 等许可。
 - 引擎为 [Stockfish](https://stockfishchess.org/)（GPLv3），开局库由公开开局线路编译；谜题数据来自 [Lichess puzzle database](https://database.lichess.org/)（CC0）。
@@ -197,24 +213,34 @@
 - Windows 安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 生成，并使用其官方简体中文语言包（`installer/languages/ChineseSimplified.isl`，维护者 Zhenghan Yang）；Linux 版使用 PyInstaller 打包为 `tar.gz`。
 - 许可：CheckPause 为**专有软件**，版权所有 (C) 2026 CometZZZ，保留所有权利，详见 [LICENSE](LICENSE)。内置组件沿用各自原有许可——Stockfish 为 GPLv3（源码可从 https://stockfishchess.org/download/ 获取），棋子集遵循上述各自许可。
 
+</details>
+
 ---
 
-## ⬇️ 下载
+## ⬇️ 下载 · 最新版 v2.4.0
 
-**最新版：CheckPause v2.4.0（Windows x64）**
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>🪟 Windows x64</h3>
+<p><sub>推荐使用 R2 全球 CDN，下载速度更快</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip"><img alt="R2 CDN 下载 Windows（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip">GitHub 下载</a></p>
+<p>解压得到 <code>CheckPause_Setup_2.4.0.exe</code>，双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。</p>
+</td>
+<td width="50%" valign="top">
+<h3>🐧 Linux x64</h3>
+<p><sub>推荐使用 R2 全球 CDN，下载速度更快</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="R2 CDN 下载 Linux（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz">GitHub 下载</a></p>
+<p>解压后运行 <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>（如无执行权限先 <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。</p>
+</td>
+</tr>
+</table>
 
-- 🚀 **全球 CDN（推荐）**：[CheckPause_Setup_2.4.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip) — 托管在 Cloudflare R2，海外和代理网络通常比旧镜像快很多
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip)（123.7 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
-- SHA-256：`68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07`（压缩包；两个链接是同一个文件，哈希一致）
-- **解压压缩包**，得到 `CheckPause_Setup_2.4.0.exe`（其 SHA-256 为 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`），双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。
 
-**最新版：CheckPause v2.4.0（Linux x64）**
 
-- 🚀 **全球 CDN（推荐）**：[CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — 托管在 Cloudflare R2
-- 📦 [GitHub 下载](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz)（188.2 MiB，已内置 Stockfish、开局库、棋子资源、走棋音效与 Lichess 精选题集）
-- SHA-256：`1C2828CC6934B54473E70E0D59C1C6800A8724268FF23B105A6E7C4BA4F56CD4`（tar.gz；两个链接是同一个文件，哈希一致）
-- 解压后运行 `./CheckPause-2.4.0-linux-x64/CheckPause`（如无执行权限先 `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。
-- 全部版本：https://github.com/Comet-zzz/CheckPause/releases
+<p align="center">全部版本：https://github.com/Comet-zzz/CheckPause/releases</p>
 
 ---
 

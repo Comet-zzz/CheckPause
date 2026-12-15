@@ -6,7 +6,7 @@
 
 <p align="center">
   CheckPause использует Stockfish для анализа, а затем позволяет любой OpenAI-совместимой LLM переводить данные движка в объяснения на естественном языке;<br>
-  также есть задачи, уроки и игра.
+  также есть бесплатные задачи, уроки и игра.
 </p>
 
 <p align="center">
@@ -21,8 +21,6 @@
   <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-6b7280?style=flat-square"></a>
   <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=flat-square"></a>
 </p>
-
-<p align="center"><sub>Stockfish локально · объяснения через OpenAI-совместимый LLM · Chess960 · Windows / Linux</sub></p>
 
 ---
 
@@ -154,42 +152,56 @@
 </tr>
 </table>
 
-### Пользователям Windows
-
-1. Скачайте `CheckPause_Setup_2.4.0.zip` из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить `CheckPause_Setup_2.4.0.exe`.
-2. Запустите установщик и следуйте подсказкам — права администратора не нужны, ярлык на рабочем столе создаётся по желанию.
-3. Запустите CheckPause с рабочего стола или из меню «Пуск»; при первом запуске можно войти в облачный аккаунт, создать его или продолжить офлайн.
-4. Откройте меню шестерёнки на боковой панели → «Настройки API...» и укажите API-ключ, базовый URL и имя модели для OpenAI-совместимого сервиса (например, DeepSeek).
-5. Откройте или вставьте PGN в модуле «Панель», нажмите «Анализировать», затем просматривайте оценки ходов, точность и статистику в рабочей области разбора или откройте панель чата, чтобы спросить AI.
-
-> Анализ и работа с доской доступны без API-ключа; только AI-чат требует его.
-
-### Пользователям Linux
-
-1. Скачайте `CheckPause-2.4.0-linux-x64.tar.gz` из раздела «Скачать» в конце этого файла и распакуйте архив.
-2. Запустите `./CheckPause-2.4.0-linux-x64/CheckPause`; если потерялся бит исполнения, сначала выполните `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`.
-3. Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland. Stockfish и все ресурсы уже встроены.
-
----
-
-## ⚙️ Настройка и данные
-
-- Меню шестерёнки на боковой панели → «Настройки API...» — это путь «свой ключ»: укажите API-ключ, базовый URL и имя модели для любого OpenAI-совместимого сервиса. Вход в облачный аккаунт переключает приложение на облачный тариф.
-- Данные пользователя хранятся в `%APPDATA%\CheckPause\` в Windows и в `~/.checkpause/` в Linux: `profile.json` (имя, язык, тема, оформление, история), `settings.json` (несекретные настройки) и `secrets.dat` (API-ключ и токен аккаунта); старые профили переносятся автоматически.
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>🪟 Пользователям Windows</h3>
+<ol>
+<li>Скачайте <code>CheckPause_Setup_2.4.0.zip</code> из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить <code>CheckPause_Setup_2.4.0.exe</code>.</li>
+<li>Запустите установщик и следуйте подсказкам — права администратора не нужны, ярлык на рабочем столе создаётся по желанию.</li>
+<li>Запустите CheckPause с рабочего стола или из меню «Пуск»; при первом запуске можно войти в облачный аккаунт, создать его или продолжить офлайн.</li>
+</ol>
+</td>
+<td width="50%" valign="top">
+<h3>🐧 Пользователям Linux</h3>
+<ol>
+<li>Скачайте <code>CheckPause-2.4.0-linux-x64.tar.gz</code> из раздела «Скачать» в конце этого файла и распакуйте архив.</li>
+<li>Запустите <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>; если потерялся бит исполнения, сначала выполните <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>.</li>
+<li>Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland. Stockfish и все ресурсы уже встроены.</li>
+</ol>
+</td>
+</tr>
+</table>
 
 ---
 
 ## ❓ Частые вопросы
 
-- **Нужен ли аккаунт?** Нет. Анализ доски, игра и локальные задачи работают офлайн без аккаунта; облачный аккаунт добавляет облачный AI, онлайн-задачи и синхронизацию рейтинга/ошибок.
-- **Нужен ли API-ключ?** Только для AI-чата. Укажите свой ключ в меню шестерёнки → «Настройки API...» или войдите, чтобы использовать облачный тариф.
-- **Поддерживается ли Chess960?** Да. И анализ, и игра работают с Chess960: начальную позицию можно загрузить по номеру, а партии 960 — импортировать.
-- **Загружается ли моя партия?** Локальный анализ движка никогда не покидает ваш компьютер. Когда вы задаёте вопросы AI, партия и данные движка отправляются настроенной вами модели; облачные функции отправляют на checkpause.com только необходимое.
-- **Почему Windows SmartScreen предупреждает?** Сборка не подписана: выберите «Подробнее → Выполнить в любом случае».
+<table>
+<tr>
+<td width="50%" valign="top">
+<p><b>Нужен ли аккаунт?</b><br>Нет. Анализ доски, игра и локальные задачи работают офлайн без аккаунта; облачный аккаунт добавляет облачный AI, онлайн-задачи и синхронизацию рейтинга/ошибок.</p>
+</td>
+<td width="50%" valign="top">
+<p><b>Нужен ли API-ключ?</b><br>Только для AI-чата. Укажите свой ключ в меню шестерёнки → «Настройки API...» или войдите, чтобы использовать облачный тариф.</p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="100%" valign="top">
+<p><b>Почему Windows SmartScreen предупреждает?</b><br>Сборка не подписана: выберите «Подробнее → Выполнить в любом случае».</p>
+</td>
+</tr>
+</table>
 
 ---
 
-## 🙏 Благодарности
+## 🙏 Благодарности и лицензия
+
+<details>
+<summary>Показать полный список</summary>
 
 - Фигуры взяты из открытых наборов Lichess (cburnett, merida, chessnut, fantasy, spatial, celtic, kiwen-suwi, rhosgfx, totoy, mpchess), каждый принадлежит своему автору и распространяется по лицензиям GPLv2+ / Apache-2.0 / MIT / CC BY / CC0.
 - Движок: [Stockfish](https://stockfishchess.org/) (GPLv3); дебютная книга собрана из публичных дебютных линий. Данные задач — из [базы задач Lichess](https://database.lichess.org/) (CC0).
@@ -197,24 +209,32 @@
 - Установщик для Windows собран с помощью [Inno Setup](https://jrsoftware.org/isinfo.php) и использует его официальный файл упрощённого китайского языка (`installer/languages/ChineseSimplified.isl`, сопровождает Zhenghan Yang); Linux-версия упакована в `tar.gz` через PyInstaller.
 - Лицензия: CheckPause — проприетарное ПО, Copyright (C) 2026 CometZZZ, все права защищены. См. [LICENSE](LICENSE). Встроенные компоненты сохраняют свои условия, включая Stockfish (GPLv3, отдельный процесс) и перечисленные выше наборы фигур.
 
+</details>
+
 ---
 
-## ⬇️ Скачать
+## ⬇️ Скачать · Последняя версия v2.4.0
 
-**Последняя версия: CheckPause v2.4.0 (Windows x64)**
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>🪟 Windows x64</h3>
+<p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip"><img alt="R2 CDN: скачать для Windows (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip">Скачать с GitHub</a></p>
+<p>Распакуйте архив, чтобы получить <code>CheckPause_Setup_2.4.0.exe</code>, затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».</p>
+</td>
+<td width="50%" valign="top">
+<h3>🐧 Linux x64</h3>
+<p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="R2 CDN: скачать для Linux (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz">Скачать с GitHub</a></p>
+<p>Распакуйте архив и запустите <code>./CheckPause-2.4.0-linux-x64/CheckPause</code> (если нужно, сначала <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.</p>
+</td>
+</tr>
+</table>
 
-- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause_Setup_2.4.0.zip](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip) — раздаётся через Cloudflare R2, обычно гораздо быстрее старого зеркала за пределами материкового Китая
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip) (123.7 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
-- SHA-256: `68E8204B0CF5102C5D8BDF9F412A5688A8DB11BDE2EF5413E20AD97EFCF69D07` (архив; обе ссылки ведут на один и тот же файл)
-- **Распакуйте архив**, чтобы получить `CheckPause_Setup_2.4.0.exe` (SHA-256 `58C43DA67BE9946080FC3239CDC1BE0BE6A9F81A588C3F73E068DD9DC463D1A3`), затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».
-
-**Последняя версия: CheckPause v2.4.0 (Linux x64)**
-
-- 🚀 **Глобальный CDN (рекомендуется)**: [CheckPause-2.4.0-linux-x64.tar.gz](https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz) — раздаётся через Cloudflare R2
-- 📦 [Скачать с GitHub](https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz) (188.2 MiB — включает Stockfish, дебютную книгу, ресурсы фигур, звуки ходов и подборку задач Lichess)
-- SHA-256: `1C2828CC6934B54473E70E0D59C1C6800A8724268FF23B105A6E7C4BA4F56CD4` (архив tar.gz; обе ссылки ведут на один и тот же файл)
-- Распакуйте архив и запустите `./CheckPause-2.4.0-linux-x64/CheckPause` (если нужно, сначала `chmod +x CheckPause-2.4.0-linux-x64/CheckPause`). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.
-- Все релизы: https://github.com/Comet-zzz/CheckPause/releases
+<p align="center">Все релизы: https://github.com/Comet-zzz/CheckPause/releases</p>
 
 ---
 
