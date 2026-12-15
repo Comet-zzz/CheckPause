@@ -1,83 +1,158 @@
-﻿# ♟️ CheckPause
+﻿<p align="center">
+  <img src="assets/icons/app_icon.svg" width="96" alt="CheckPause">
+</p>
 
+<h1 align="center">CheckPause</h1>
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
-[![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
-[![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README.zh-CN.md)
-[![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
-[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=for-the-badge)](README.ru.md)
+<p align="center">
+  CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的LLM把数据翻译成自然语言讲解；<br>
+  同时提供谜题、课程学习、对弈等功能。
+</p>
 
-CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模型把引擎数据翻译成自然语言讲解；同时提供谜题、课程学习、对弈等功能。
+<p align="center">
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="下载 Windows 版" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="下载 Linux 版" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://checkpause.com"><img alt="官网" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+</p>
 
-![CheckPause 复盘界面：棋盘上的推荐着法箭头、着法列表里的逐手评语与准确度总结](docs/readme/zh/analysis.png)
+<p align="center">
+  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/license-Proprietary-6b7280?style=flat-square"></a>
+  <a href="README.zh-CN.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=flat-square"></a>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-6b7280?style=flat-square"></a>
+  <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=flat-square"></a>
+</p>
+
+<p align="center"><sub>Stockfish 本地分析 · OpenAI 兼容讲解 · Chess960 · Windows / Linux</sub></p>
 
 ---
 
 ## ✨ 功能特性
 
-### ♟️ 免费分析与逐手评级
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/analysis.png"><img src="docs/readme/zh/analysis.png" width="100%" alt="复盘工作区"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>♟️ 免费分析与评级</h3>
+<ul>
+<li>Stockfish 在后台逐步评分，进度条实时显示、可随时停止；内置 Polyglot 开局谱库会自动识别谱着并跳过引擎计算。</li>
+<li>对每一步给出评级——精妙、绝佳、最佳、优秀、良好、谱着、被迫、唯一着、不精确、失误、漏着、严重失误——并计算整盘准确度。</li>
+<li>棋盘、着法列表和结果栏整合在同一个复盘工作区；结果栏展示准确度与各评级数量；点击着法或滚轮即可浏览棋谱。</li>
+<li>支持标准国际象棋与 Chess960：可按编号载入任意 960 起始局面。</li>
+<li>可以按深度重新分析。</li>
+</ul>
+</td>
+</tr>
+</table>
 
-![复盘工作区：棋盘推荐箭头、逐手评语与右侧结果栏](docs/readme/zh/analysis.png)
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>💬 让LLM用自然语言讲解</h3>
+<ul>
+<li>引擎数据会作为上下文交给大模型，讲解紧扣局面与引擎评估。</li>
+<li>可以对任意一步提问：「10.Nxb5 不是白丢一个马吗？」</li>
+<li>兼容 OpenAI、OpenRouter 及本地模型，只要支持 OpenAI 接口即可。</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/chat.png"><img src="docs/readme/zh/chat.png" width="100%" alt="向教练提问"></a>
+</td>
+</tr>
+</table>
 
-- Stockfish 在后台逐步评分，进度条实时显示、可随时停止；内置 Polyglot 开局谱库会自动识别谱着并跳过引擎计算。
-- 对每一步给出评级——精妙、绝佳、最佳、优秀、良好、谱着、被迫、唯一着、不精确、失误、漏着、严重失误——并计算整盘准确度。
-- 棋盘、着法列表和结果栏整合在同一个复盘工作区；结果栏展示准确度与各评级数量，可筛选白方/黑方，点击着法或滚轮即可浏览棋谱。
-- 支持标准国际象棋与 Chess960：可按编号载入任意 960 起始局面；导入 960 棋谱时会自动回显其编号。
-- 可以按深度重新分析；统计与 AI 讲解通过侧边面板打开，不打断复盘。
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/puzzle.png"><img src="docs/readme/zh/puzzle.png" width="100%" alt="在线谜题"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🧩 谜题训练</h3>
+<ul>
+<li>登录云账号后可使用在线谜题功能；离线可使用内置精选样例，或导入 Lichess CSV / 含 FEN 的 PGN 题集。</li>
+<li>每题显示难度与主题。</li>
+</ul>
+</td>
+</tr>
+</table>
 
-### 💬 让大模型用自然语言讲解
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📈 谜题记录</h3>
+<ul>
+<li>云账号会同步谜题评分与错题；「记录」页展示在线评分、练习统计与主题表现。</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/puzzle_records.png"><img src="docs/readme/zh/puzzle_records.png" width="100%" alt="谜题记录"></a>
+</td>
+</tr>
+</table>
 
-![向教练提问：为什么弃马之后白棋依然占优](docs/readme/zh/chat.png)
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/play.png"><img src="docs/readme/zh/play.png" width="100%" alt="对弈面板"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🎮 对弈</h3>
+<ul>
+<li>100–3000 分 ELO 难度滑条；1320 分以上由引擎自带的 Elo 限制器标定，更低分数用技能等级加节点预算来近似。</li>
+<li>常用计时模式（1+0 到 30+0，含加秒与无限制）；支持标准规则和 Chess960。</li>
+</ul>
+</td>
+</tr>
+</table>
 
-- 引擎数据会作为上下文交给大模型，讲解紧扣局面与引擎评估。
-- 可以对任意一步提问：「10.Nxb5 不是白丢一个马吗？」
-- 兼容 OpenAI、OpenRouter 及本地模型，只要支持 OpenAI 接口即可。
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📊 记录</h3>
+<ul>
+<li>顶部显示玩家头像与紧凑的准确度环，下方用时间线卡片展示逐盘准确度。</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/zh/stats.png"><img src="docs/readme/zh/stats.png" width="100%" alt="统计页"></a>
+</td>
+</tr>
+</table>
 
-### 🧩 谜题训练
-
-![在线谜题：评分、每日一题与挑战模式](docs/readme/zh/puzzle.png)
-
-- 登录云账号后可使用在线谜题功能；离线可使用内置精选样例，或导入 Lichess CSV / 含 FEN 的 PGN 题集。
-- 走对继续、走错提示，对手自动应着；支持提示箭头与重试，每题显示难度与主题。
-- 云账号会同步谜题评分与错题；「记录」页展示在线评分、练习统计与主题表现。
-
-![谜题记录：在线评分、练习统计与主题表现](docs/readme/zh/puzzle_records.png)
-
-### 🎮 对弈
-
-![对弈面板：立体棋钟与精简后的设置面板](docs/readme/zh/play.png)
-
-- 100–3000 分 ELO 难度滑条；1320 分以上由引擎自带的 Elo 限制器标定，更低分数用技能等级加节点预算来近似。
-- 常用计时模式（1+0 到 30+0，含加秒与无限制），可执白或执黑，可选开局与残局；支持标准规则和 Chess960。
-- 对局区分为对手信息、对局状态和操作按钮三部分，双方配有立体棋钟；对局中操作精简为图标按钮，支持求和、悔棋、认输。
-- 对局结束后可一键「再来一局」或送入分析；对局开始时提前加载 Stockfish，白方未走子前会禁用翻转棋盘。
-
-### 🎓 入门课程
-
-- 棋盘配侧栏的分步互动课程，按主题分组；每一步先讲思路，再让用户走出正确着法。
-- 课程进度保存在本机，下次可以继续学习。
-
-### 📈 记录
-
-![统计页：顶部准确度环与时间线记录](docs/readme/zh/stats.png)
-
-- 顶部显示玩家头像与紧凑的准确度环，下方用时间线卡片展示逐盘准确度。
-- 支持多选记录并批量删除，历史表现一目了然。
-
-### ☁️ 可选云账号
-
-- 登录后可同步谜题评分与错题、使用托管 AI 线路；账号信息与充值入口整合在账号对话框中，充值区可折叠。
-
-### 🔒 隐私优先
-
-- 本地引擎分析和 API Key 只留在本机；托管 AI、在线谜题、账号同步等功能只会把对应所需的数据发送到 checkpause.com。
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>☁️ 可选云账号</h3>
+<p>登录后可同步谜题评分与错题、使用托管 AI 线路。</p>
+</td>
+<td width="50%" valign="top">
+<h3>🔒 隐私优先</h3>
+<p>本地引擎分析和 API Key 只留在本机。</p>
+</td>
+</tr>
+</table>
 
 ---
 
 ## 🚀 快速开始
 
 系统要求：Windows 10/11（x64）或 Linux（x64，glibc 2.35+ / Ubuntu 22.04 及以上）。无需安装 Python——Stockfish、开局库与全部资源均已内置。
+
+<table>
+<tr>
+<td width="46%" valign="middle">
+<a href="docs/readme/zh/welcome.png"><img src="docs/readme/zh/welcome.png" width="100%" alt="首次启动"></a>
+</td>
+<td width="54%" valign="middle">
+<h3>👋 首次启动</h3>
+<ul>
+<li>打开后可以直接<b>登录</b>已有云账号、<b>注册新账号</b>，或选择<b>使用离线模式</b>立即开始。</li>
+<li>离线也能使用棋盘分析、离线对弈和本地谜题；登录后可同步谜题评分与错题，并使用托管 AI。</li>
+</ul>
+</td>
+</tr>
+</table>
 
 ### Windows 用户
 
@@ -88,8 +163,6 @@ CheckPause 使用 Stockfish 进行分析，再由任意 OpenAI 兼容的大模�
 5. 在「面板」打开或粘贴 PGN，点击「开始分析」，完成后在复盘工作区查看逐手评语、准确度与统计，或打开讲解侧边栏向 AI 提问。
 
 > 没有配置 API 也能正常分析和看棋，只是 AI 对话不可用。
-
-![首次启动：登录/注册云端账号，或直接进入离线模式](docs/readme/zh/welcome.png)
 
 ### Linux 用户
 

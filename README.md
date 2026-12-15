@@ -1,83 +1,158 @@
-﻿# ♟️ CheckPause
+﻿<p align="center">
+  <img src="assets/icons/app_icon.svg" width="96" alt="CheckPause">
+</p>
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
-[![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
-[![Chinese](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
-[![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](README.md)
-[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=for-the-badge)](README.ru.md)
+<h1 align="center">CheckPause</h1>
 
-CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible model translate the engine data into natural-language explanations. It also includes puzzles, lessons, and play.
+<p align="center">
+  CheckPause uses Stockfish for analysis, then lets any OpenAI-compatible LLM turn the data into natural-language explanations;<br>
+  it also includes puzzles, lessons, and play.
+</p>
 
-![CheckPause reviewing a game: engine arrows on the board, move labels in the list, and the accuracy summary](docs/readme/en/analysis.png)
+<p align="center">
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://checkpause.com"><img alt="Website" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/license-Proprietary-6b7280?style=flat-square"></a>
+  <a href="README.zh-CN.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=flat-square"></a>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-6b7280?style=flat-square"></a>
+  <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=flat-square"></a>
+</p>
+
+<p align="center"><sub>Local Stockfish analysis · OpenAI-compatible explanations · Chess960 · Windows / Linux</sub></p>
 
 ---
 
 ## ✨ Features
 
-### ♟️ Free analysis and move ratings
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/analysis.png"><img src="docs/readme/en/analysis.png" width="100%" alt="Review workspace"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>♟️ Free analysis and ratings</h3>
+<ul>
+<li>Stockfish scores every ply in the background, with a live progress bar and a stop button; the bundled Polyglot opening book recognises book moves and skips the engine.</li>
+<li>Grade every move — Brilliant, Great, Best, Excellent, Good, Book, Forced, Only move, Inaccuracy, Mistake, Miss, Blunder — and rate the whole game's accuracy.</li>
+<li>The board, move list and result strip share one review workspace; the strip shows accuracy and per-grade counts; click a move or use the mouse wheel to browse.</li>
+<li>Standard chess and Chess960 are both supported: load any of the 960 start positions by index.</li>
+<li>Re-analyse at a chosen depth.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-![Review workspace: engine arrows on the board, move labels, and the result strip](docs/readme/en/analysis.png)
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>💬 Ask the LLM in plain language</h3>
+<ul>
+<li>Engine data is passed to the model as context, so answers stay grounded in the position and engine evaluation.</li>
+<li>Ask about any move: "Wasn't 10.Nxb5 just losing a knight?"</li>
+<li>Works with OpenAI, OpenRouter, and local models — anything that speaks the OpenAI API.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/chat.png"><img src="docs/readme/en/chat.png" width="100%" alt="Asking the coach"></a>
+</td>
+</tr>
+</table>
 
-- Stockfish scores every ply in the background, with a live progress bar and a stop button; the bundled Polyglot opening book recognises book moves and skips the engine.
-- Grade every move — Brilliant, Great, Best, Excellent, Good, Book, Forced, Only move, Inaccuracy, Mistake, Miss, Blunder — and rate the whole game's accuracy.
-- The board, move list and result strip share one review workspace; the strip shows accuracy and per-grade counts, lets you filter White/Black, and you can browse moves by click or mouse wheel.
-- Standard chess and Chess960 are both supported: load any of the 960 start positions by index, or import a Chess960 PGN and its setup index is restored automatically.
-- Re-analyse at a chosen depth; statistics and AI notes open in side sheets without leaving the review.
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/puzzle.png"><img src="docs/readme/en/puzzle.png" width="100%" alt="Online puzzles"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🧩 Train with puzzles</h3>
+<ul>
+<li>With a cloud account, use online puzzles; offline, use the curated sample or import your own Lichess CSV or FEN-based PGN collections.</li>
+<li>Each puzzle shows its rating and themes.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-### 💬 Ask the engine data in plain language
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📈 Puzzle records</h3>
+<ul>
+<li>A cloud account syncs your puzzle rating and mistakes; the Records page shows your online rating, practice history, and theme performance.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/puzzle_records.png"><img src="docs/readme/en/puzzle_records.png" width="100%" alt="Puzzle records"></a>
+</td>
+</tr>
+</table>
 
-![Asking the coach why a knight sacrifice still favours White](docs/readme/en/chat.png)
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/play.png"><img src="docs/readme/en/play.png" width="100%" alt="Play panel"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🎮 Play</h3>
+<ul>
+<li>A 100–3000 ELO slider; 1320 and above is calibrated by Stockfish's own Elo limiter, and below that Skill Level and a node budget approximate it.</li>
+<li>Common time controls (1+0 through 30+0, with increments or unlimited); standard rules or Chess960.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-- Engine data is passed to the model as context, so answers stay grounded in the position and engine evaluation.
-- Ask about any move: "Wasn't 10.Nxb5 just losing a knight?"
-- Works with OpenAI, OpenRouter, and local models — anything that speaks the OpenAI API.
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📊 Records</h3>
+<ul>
+<li>A compact accuracy ring beside the player avatar sits above timeline cards of per-game accuracy.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/stats.png"><img src="docs/readme/en/stats.png" width="100%" alt="Statistics page"></a>
+</td>
+</tr>
+</table>
 
-### 🧩 Train with puzzles
-
-![Online puzzles: rating, daily puzzle, and challenge modes](docs/readme/en/puzzle.png)
-
-- With a cloud account, use online puzzles; offline, use the curated sample or import your own Lichess CSV or FEN-based PGN collections.
-- Correct/wrong feedback with automatic opponent replies, hint arrows and retry; rating and themes shown per puzzle.
-- A cloud account syncs your puzzle rating and mistakes.
-- The Records page shows your online rating, practice history, and theme performance.
-
-![Puzzle records: online rating, practice stats, and theme performance](docs/readme/en/puzzle_records.png)
-
-### 🎮 Play
-
-![Play panel: 3D chess clock and the streamlined setup panel](docs/readme/en/play.png)
-
-- A 100–3000 ELO slider; 1320 and above is calibrated by Stockfish's own Elo limiter, and below that Skill Level and a node budget approximate it.
-- Common time controls (1+0 through 30+0, with increments or unlimited), White or Black, and selectable openings and endgames; standard rules or Chess960.
-- The game area splits into opponent info, status and action buttons, with 3D clock keys for both sides; in-game actions are icon-only and include draw, undo and resign.
-- After the game, rematch or send it to analysis in one click; Stockfish is preloaded when the game starts, and board flipping is disabled until White moves.
-
-### 🎓 Learn the basics
-
-- Board-plus-side-panel interactive lessons grouped by topic; each step explains the idea, then asks you to play the correct move.
-- Lesson progress is saved locally, so you can continue next time.
-
-### 📈 Records
-
-![Statistics page: accuracy ring and timeline records](docs/readme/en/stats.png)
-
-- A compact accuracy ring beside the avatar sits above timeline cards of per-game results.
-- Select multiple records and delete them in bulk, keeping the history easy to scan.
-
-### ☁️ Optional cloud account
-
-- Sign in to sync puzzle rating and mistakes and use the hosted AI tier; account info and a collapsible top-up section live in one account dialog.
-
-### 🔒 Private by design
-
-- Local engine analysis and your API key stay on your machine. Cloud features (hosted AI, online puzzles, account sync) send only the data needed for those features to checkpause.com.
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>☁️ Optional cloud account</h3>
+<p>Sign in to sync puzzle rating and mistakes and use the hosted AI tier.</p>
+</td>
+<td width="50%" valign="top">
+<h3>🔒 Private by design</h3>
+<p>Local engine analysis and your API key stay on your machine.</p>
+</td>
+</tr>
+</table>
 
 ---
 
 ## 🚀 Quick Start
 
 Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or newer). No Python needed — Stockfish, the opening book and all assets are bundled.
+
+<table>
+<tr>
+<td width="46%" valign="middle">
+<a href="docs/readme/en/welcome.png"><img src="docs/readme/en/welcome.png" width="100%" alt="First launch"></a>
+</td>
+<td width="54%" valign="middle">
+<h3>👋 First launch</h3>
+<ul>
+<li>When the app opens, <b>sign in</b> to an existing cloud account, <b>register a new account</b>, or choose <b>offline mode</b> to start right away.</li>
+<li>Board analysis, offline play and local puzzles work without an account; signing in syncs puzzle ratings and mistakes and unlocks the hosted AI.</li>
+</ul>
+</td>
+</tr>
+</table>
 
 ### Windows users
 
@@ -88,8 +163,6 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 5. Open or paste a PGN in the Panel module, click Analyze, then review the move notes, accuracy and stats in the review workspace or open the chat sheet to ask the AI.
 
 > Analysis and board features work without an API key; only AI chat needs one.
-
-![First launch: sign in to a cloud account, create one, or continue offline](docs/readme/en/welcome.png)
 
 ### Linux users
 

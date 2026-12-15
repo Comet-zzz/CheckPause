@@ -1,83 +1,158 @@
-﻿# ♟️ CheckPause
+﻿<p align="center">
+  <img src="assets/icons/app_icon.svg" width="96" alt="CheckPause">
+</p>
 
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHptMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHptMTIuNiAwSDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
-<a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
-[![license](https://img.shields.io/badge/license-Proprietary-lightgrey?style=for-the-badge)](LICENSE)
-[![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue?style=for-the-badge)](README.ru.md)
-[![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-brown?style=for-the-badge)](README.zh-CN.md)
-[![English](https://img.shields.io/badge/English-gray?style=for-the-badge)](README.md)
+<h1 align="center">CheckPause</h1>
 
-CheckPause использует Stockfish для анализа, а затем позволяет любой модели с OpenAI-совместимым API переводить данные движка в объяснения на естественном языке. Также есть задачи, уроки и игра.
+<p align="center">
+  CheckPause использует Stockfish для анализа, а затем позволяет любой OpenAI-совместимой LLM переводить данные движка в объяснения на естественном языке;<br>
+  также есть задачи, уроки и игра.
+</p>
 
-![CheckPause разбирает партию: стрелки движка на доске, оценки ходов в списке и сводка точности](docs/readme/en/analysis.png)
+<p align="center">
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Скачать для Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Скачать для Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://checkpause.com"><img alt="Сайт" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/license-Proprietary-6b7280?style=flat-square"></a>
+  <a href="README.zh-CN.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-blue?style=flat-square"></a>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-6b7280?style=flat-square"></a>
+  <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-red?style=flat-square"></a>
+</p>
+
+<p align="center"><sub>Stockfish локально · объяснения через OpenAI-совместимый LLM · Chess960 · Windows / Linux</sub></p>
 
 ---
 
 ## ✨ Возможности
 
-### ♟️ Бесплатный анализ и оценка каждого хода
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/analysis.png"><img src="docs/readme/en/analysis.png" width="100%" alt="Рабочая область разбора"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>♟️ Бесплатный анализ и оценки</h3>
+<ul>
+<li>Stockfish оценивает каждый полуход в фоне, с индикатором прогресса и кнопкой остановки; встроенная книга Polyglot распознаёт теоретические ходы и пропускает расчёт движка.</li>
+<li>Каждый ход получает оценку — Блестящий, Отличный, Лучший, Превосходный, Хороший, Теоретический, Вынужденный, Единственный ход, Неточность, Ошибка, Зевок, Грубая ошибка — а затем всей партии выставляется рейтинг точности.</li>
+<li>Доска, список ходов и панель результата объединены в одной рабочей области; панель показывает точность и количество оценок; ходы можно листать кликом или колесом мыши.</li>
+<li>Поддерживаются обычные шахматы и Chess960: можно загрузить любую из 960 начальных позиций по номеру.</li>
+<li>Можно перезапустить анализ с выбранной глубиной.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-![Рабочая область разбора: стрелки движка на доске, оценки ходов и панель результата](docs/readme/en/analysis.png)
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>💬 Пусть LLM объясняет простым языком</h3>
+<ul>
+<li>Данные движка передаются модели как контекст, поэтому ответы опираются на позицию и оценку движка.</li>
+<li>Спрашивайте о любом ходе: «Разве 10.Nxb5 не просто теряет коня?»</li>
+<li>Работает с OpenAI, OpenRouter и локальными моделями — всем, что поддерживает OpenAI API.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/chat.png"><img src="docs/readme/en/chat.png" width="100%" alt="Вопрос тренеру"></a>
+</td>
+</tr>
+</table>
 
-- Stockfish оценивает каждый полуход в фоне, с индикатором прогресса и кнопкой остановки; встроенная книга Polyglot распознаёт теоретические ходы и пропускает расчёт движка.
-- Каждый ход получает оценку — Блестящий, Отличный, Лучший, Превосходный, Хороший, Теоретический, Вынужденный, Единственный ход, Неточность, Ошибка, Зевок, Грубая ошибка — а затем всей партии выставляется рейтинг точности.
-- Доска, список ходов и панель результата объединены в одной рабочей области; панель показывает точность и количество оценок, позволяет фильтровать белых/чёрных, а ходы можно листать кликом или колесом мыши.
-- Поддерживаются обычные шахматы и Chess960: можно загрузить любую из 960 начальных позиций по номеру, а при импорте партии Chess960 её номер восстанавливается автоматически.
-- Можно перезапустить анализ с выбранной глубиной; статистика и пояснения ИИ открываются в боковых панелях, не прерывая разбор.
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/puzzle.png"><img src="docs/readme/en/puzzle.png" width="100%" alt="Онлайн-задачи"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🧩 Тренировка на задачах</h3>
+<ul>
+<li>С облачным аккаунтом доступны онлайн-задачи; офлайн можно использовать встроенную подборку или импортировать свои наборы Lichess CSV или PGN с FEN.</li>
+<li>Для каждой задачи показываются рейтинг и темы.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-### 💬 Спрашивайте о данных движка простым языком
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📈 Записи задач</h3>
+<ul>
+<li>Облачный аккаунт синхронизирует рейтинг задач и ошибки; страница «Записи» показывает онлайн-рейтинг, историю тренировок и результаты по темам.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/puzzle_records.png"><img src="docs/readme/en/puzzle_records.png" width="100%" alt="Записи задач"></a>
+</td>
+</tr>
+</table>
 
-![Вопрос тренеру: почему жертва коня всё равно в пользу белых](docs/readme/en/chat.png)
+<table>
+<tr>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/play.png"><img src="docs/readme/en/play.png" width="100%" alt="Панель игры"></a>
+</td>
+<td width="46%" valign="middle">
+<h3>🎮 Игра</h3>
+<ul>
+<li>Ползунок сложности 100–3000 ELO; выше 1320 используется ограничитель Elo самого Stockfish, а ниже — приближение через Skill Level и лимит узлов.</li>
+<li>Популярные контроли времени (от 1+0 до 30+0, с добавлением времени или без лимита); обычные правила или Chess960.</li>
+</ul>
+</td>
+</tr>
+</table>
 
-- Данные движка передаются модели как контекст, поэтому ответы опираются на позицию и оценку движка.
-- Спрашивайте о любом ходе: «Разве 10.Nxb5 не просто теряет коня?»
-- Работает с OpenAI, OpenRouter и локальными моделями — всем, что поддерживает OpenAI API.
+<table>
+<tr>
+<td width="46%" valign="middle">
+<h3>📊 Записи</h3>
+<ul>
+<li>Компактное кольцо точности рядом с аватаром расположено над карточками результатов на таймлайне.</li>
+</ul>
+</td>
+<td width="54%" valign="middle">
+<a href="docs/readme/en/stats.png"><img src="docs/readme/en/stats.png" width="100%" alt="Страница статистики"></a>
+</td>
+</tr>
+</table>
 
-### 🧩 Тренировка на задачах
-
-![Онлайн-задачи: рейтинг, задача дня и режимы испытаний](docs/readme/en/puzzle.png)
-
-- С облачным аккаунтом доступны онлайн-задачи; офлайн можно использовать встроенную подборку или импортировать свои наборы Lichess CSV или PGN с FEN.
-- Обратная связь «верно/неверно» с автоматическими ответами соперника, стрелками-подсказками и повтором; для каждой задачи показываются рейтинг и темы.
-- Облачный аккаунт синхронизирует рейтинг задач и ошибки.
-- Страница «Записи» показывает онлайн-рейтинг, историю тренировок и результаты по темам.
-
-![Записи задач: онлайн-рейтинг, статистика тренировок и результаты по темам](docs/readme/en/puzzle_records.png)
-
-### 🎮 Игра
-
-![Панель игры: объёмные шахматные часы и упрощённая панель настроек](docs/readme/en/play.png)
-
-- Ползунок сложности 100–3000 ELO; выше 1320 используется ограничитель Elo самого Stockfish, а ниже — приближение через Skill Level и лимит узлов.
-- Популярные контроли времени (от 1+0 до 30+0, с добавлением времени или без лимита), выбор цвета, дебютов и эндшпилей; обычные правила или Chess960.
-- Игровая зона делится на информацию о сопернике, статус и кнопки действий, у обеих сторон есть объёмные часы; внутри партии действия сведены к иконкам, включая предложение ничьей, отмену хода и сдачу.
-- После партии можно одним нажатием продолжить игру или отправить её на разбор; Stockfish загружается заранее при старте, а переворот доски недоступен до первого хода белых.
-
-### 🎓 Основы игры
-
-- Пошаговые интерактивные уроки на доске с боковой панелью, сгруппированные по темам: сначала объясняется идея, затем нужно сделать правильный ход.
-- Прогресс уроков сохраняется локально.
-
-### 📈 Записи
-
-![Страница статистики: кольцо точности и записи на таймлайне](docs/readme/en/stats.png)
-
-- Компактное кольцо точности рядом с аватаром расположено над карточками результатов на таймлайне.
-- Можно выбрать несколько записей и удалить их пакетно.
-
-### ☁️ Необязательный облачный аккаунт
-
-- Вход синхронизирует рейтинг задач и ошибки и открывает облачный AI; данные аккаунта и сворачиваемый раздел пополнения собраны в одном диалоге.
-
-### 🔒 Приватность по умолчанию
-
-- Локальный анализ движка и ваш API-ключ остаются на вашем компьютере. Облачные функции (облачный AI, онлайн-задачи, синхронизация аккаунта) отправляют на checkpause.com только данные, необходимые для этих функций.
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>☁️ Необязательный облачный аккаунт</h3>
+<p>Вход синхронизирует рейтинг задач и ошибки и открывает облачный AI.</p>
+</td>
+<td width="50%" valign="top">
+<h3>🔒 Приватность по умолчанию</h3>
+<p>Локальный анализ движка и ваш API-ключ остаются на вашем компьютере.</p>
+</td>
+</tr>
+</table>
 
 ---
 
 ## 🚀 Быстрый старт
 
 Требования: Windows 10/11 (x64) или Linux (x64, glibc 2.35+ / Ubuntu 22.04 или новее). Python не нужен — Stockfish, дебютная книга и все ресурсы уже встроены.
+
+<table>
+<tr>
+<td width="46%" valign="middle">
+<a href="docs/readme/en/welcome.png"><img src="docs/readme/en/welcome.png" width="100%" alt="Первый запуск"></a>
+</td>
+<td width="54%" valign="middle">
+<h3>👋 Первый запуск</h3>
+<ul>
+<li>После запуска можно <b>войти</b> в существующий облачный аккаунт, <b>зарегистрировать новый</b> или выбрать <b>офлайн-режим</b> и начать сразу.</li>
+<li>Анализ доски, офлайн-игра и локальные задачи работают без аккаунта; вход синхронизирует рейтинг задач и ошибки и открывает облачный AI.</li>
+</ul>
+</td>
+</tr>
+</table>
 
 ### Пользователям Windows
 
@@ -88,8 +163,6 @@ CheckPause использует Stockfish для анализа, а затем �
 5. Откройте или вставьте PGN в модуле «Панель», нажмите «Анализировать», затем просматривайте оценки ходов, точность и статистику в рабочей области разбора или откройте панель чата, чтобы спросить AI.
 
 > Анализ и работа с доской доступны без API-ключа; только AI-чат требует его.
-
-![Первый запуск: вход в облачный аккаунт, создание аккаунта или продолжение офлайн](docs/readme/en/welcome.png)
 
 ### Пользователям Linux
 
