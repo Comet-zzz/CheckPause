@@ -21,8 +21,8 @@ NAV_COLORS = {
 }
 
 RAIL_COLORS = {
-    "light": "#4b4f57",
-    "dark": "#b6bac1",
+    "light": {"normal": "#cfd4da", "active": "#0c0e11"},
+    "dark": {"normal": "#cfd4da", "active": "#0c0e11"},
 }
 
 ON_ACCENT_COLORS = {
@@ -172,15 +172,24 @@ def apply_action_icon(button, theme, name, size=16, on_accent=False, color=None)
 
 @cache
 def rail_icon(theme, name, size=20):
-    """Icon for the module rail buttons."""
-    color = RAIL_COLORS.get(theme, RAIL_COLORS["light"])
+    """Icon for the module rail buttons.
+
+    The dark rail paints a white tile for the checked module, so the icon
+    carries both states: pale on the rail, dark on the white tile.
+    """
+    colors = RAIL_COLORS.get(theme, RAIL_COLORS["light"])
     icon = QIcon()
     for scale in _SCALES:
-        pixmap = _pixmap(name, max(1, int(round(size * scale))), color)
-        if pixmap is None:
-            continue
-        pixmap.setDevicePixelRatio(scale)
-        icon.addPixmap(pixmap)
+        pixels = max(1, int(round(size * scale)))
+        for state, tint in (
+            (QIcon.State.Off, colors["normal"]),
+            (QIcon.State.On, colors["active"]),
+        ):
+            pixmap = _pixmap(name, pixels, tint)
+            if pixmap is None:
+                continue
+            pixmap.setDevicePixelRatio(scale)
+            icon.addPixmap(pixmap, QIcon.Mode.Normal, state)
     return icon
 
 

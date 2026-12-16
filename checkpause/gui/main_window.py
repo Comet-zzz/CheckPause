@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
@@ -87,7 +88,7 @@ from checkpause.gui.pages.play_page import PlayPage
 from checkpause.gui.pages.puzzle import PuzzlePage
 from checkpause.gui.pages.stats_page import StatsPage
 from checkpause.gui.pages.welcome_page import WelcomePage
-from checkpause.gui.theme import LIGHT, apply_theme
+from checkpause.gui.theme import LIGHT, apply_theme, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.eval_bar import EvalBar
 from checkpause.gui.widgets.module_rail import ModuleRail
@@ -299,6 +300,9 @@ class MainWindow(QMainWindow):
 
     def _build_analysis_view(self):
         self.board = BoardWidget()
+        self.board.setObjectName("analysisBoard")
+        self.board.set_flush_frame(token_color(self._theme, "bw_board_frame"), 0)
+        self._analysis_nav = self.board.detach_navigation()
         self.board.set_edit_available(True)
         self.board.set_interactive(True, None)
         self.board.set_undo_visible(True)
@@ -353,7 +357,8 @@ class MainWindow(QMainWindow):
         self.board.eval_ratio_changed.connect(self._eval_bar.set_ratio)
 
         self.variant_picker = VariantPicker()
-        self.variant_picker.setFixedHeight(32)
+        self.variant_picker.set_dark_surface(True)
+        self.variant_picker.setFixedHeight(34)
         self.variant_picker.retranslate(self._language)
         self.variant_picker.set_theme(self._theme)
         self.variant_picker.set_variant("standard")
@@ -362,7 +367,7 @@ class MainWindow(QMainWindow):
         self._setup_spin = QSpinBox()
         self._setup_spin.setObjectName("variantSetupSpin")
         self._setup_spin.setRange(0, 959)
-        self._setup_spin.setFixedSize(78, 32)
+        self._setup_spin.setFixedSize(64, 32)
         self._setup_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._setup_spin.lineEdit().returnPressed.connect(self._load_chess960_setup)
         self._btn_load_setup = QPushButton()
@@ -371,41 +376,75 @@ class MainWindow(QMainWindow):
         self._btn_load_setup.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_load_setup.clicked.connect(self._load_chess960_setup)
 
-        variant_bar = QWidget()
-        variant_row = QHBoxLayout(variant_bar)
-        variant_row.setContentsMargins(0, 0, 0, 0)
-        variant_row.setSpacing(8)
-        variant_row.addWidget(self.variant_picker)
-        variant_row.addStretch(1)
-        variant_row.addWidget(self._setup_spin)
-        variant_row.addWidget(self._btn_load_setup)
+        controls = self.board.eval_controls()
+        controls.setObjectName("evalControls")
+        controls_layout = controls.layout()
+        if controls_layout is not None:
+            controls_layout.setContentsMargins(0, 0, 0, 0)
+            controls_layout.setSpacing(10)
+        depth_label = self.board._eval_depth_label
+        depth_combo = self.board._eval_depth_combo
+        depth_combo.setFixedHeight(34)
+        depth_combo.setMinimumWidth(62)
+
+        hud = QWidget()
+        hud.setObjectName("analysisHud")
+        hud.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        hud_layout = QVBoxLayout(hud)
+        hud_layout.setContentsMargins(14, 14, 14, 14)
+        hud_layout.setSpacing(14)
+        meta = QHBoxLayout()
+        meta.setContentsMargins(0, 0, 0, 0)
+        meta.setSpacing(8)
+        meta.addWidget(self.variant_picker)
+        meta.addWidget(self._setup_spin)
+        meta.addWidget(self._btn_load_setup)
+        meta.addStretch(1)
+        meta.addWidget(depth_label)
+        meta.addWidget(depth_combo)
+        hud_layout.addLayout(meta)
+        hud_layout.addWidget(controls)
         self._setup_spin.setVisible(False)
         self._btn_load_setup.setVisible(False)
 
-        bar_host = QWidget()
-        bar_layout = QVBoxLayout(bar_host)
-        bar_layout.setContentsMargins(6, 6, 0, 6)
-        bar_layout.setSpacing(0)
-        bar_layout.addWidget(self._eval_bar, 1)
+        nav_host = QWidget()
+        nav_host.setObjectName("analysisNavHost")
+        nav_layout = QHBoxLayout(nav_host)
+        nav_layout.setContentsMargins(0, 0, 0, 0)
+        nav_layout.setSpacing(5)
+        for key in ("first", "prev", "next", "last", "undo", "edit", "flip"):
+            button = self._analysis_nav[key]
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            nav_layout.addWidget(button, 1)
 
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(10, 10, 10, 10)
-        content_layout.setSpacing(8)
-        content_layout.addWidget(variant_bar)
-        content_layout.addWidget(self.board.eval_controls())
-        content_layout.addWidget(self._sheet_header)
-        content_layout.addWidget(self._panel_stack, 1)
+        body_host = QWidget()
+        body_host.setObjectName("analysisBody")
+        body_host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        body_layout = QVBoxLayout(body_host)
+        body_layout.setContentsMargins(14, 12, 14, 12)
+        body_layout.setSpacing(10)
+        body_layout.addWidget(self._sheet_header)
+        body_layout.addWidget(self._panel_stack, 1)
+        body_layout.addWidget(nav_host)
+
+        column = QWidget()
+        column.setObjectName("analysisColumn")
+        column.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        column_layout = QVBoxLayout(column)
+        column_layout.setContentsMargins(0, 0, 0, 0)
+        column_layout.setSpacing(0)
+        column_layout.addWidget(hud)
+        column_layout.addWidget(body_host, 1)
 
         panel = QWidget()
         panel.setObjectName("analysisPanel")
         panel_layout = QHBoxLayout(panel)
         panel_layout.setContentsMargins(0, 0, 0, 0)
         panel_layout.setSpacing(0)
-        panel_layout.addWidget(bar_host)
-        panel_layout.addWidget(content, 1)
+        panel_layout.addWidget(self._eval_bar)
+        panel_layout.addWidget(column, 1)
 
-        workspace = BoardWorkspace(self.board, panel)
+        workspace = BoardWorkspace(self.board, panel, fill_height=True)
         return workspace
 
     def _build_rail(self):
@@ -1126,6 +1165,7 @@ class MainWindow(QMainWindow):
         self._rail.set_theme(self._theme)
         self.chat_page.set_theme(self._theme)
         self.board.set_theme(self._theme)
+        self.board.set_frame_color(token_color(self._theme, "bw_board_frame"))
         self.variant_picker.set_theme(self._theme)
         if hasattr(self, "_eval_bar"):
             self._eval_bar.set_colors(*self.board.eval_colors())

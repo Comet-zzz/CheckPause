@@ -93,6 +93,42 @@ def _shorten(text, limit=48):
     return text[: limit - 1].rstrip() + "…"
 
 
+class _Chess960Rank(QWidget):
+    """Eight back-rank pieces, spread evenly across the available width."""
+
+    PIECE_SIZE = 18
+    MIN_WIDTH = 96
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._pixmaps = []
+        self.setFixedHeight(24)
+        self.setMinimumWidth(self.MIN_WIDTH)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_pieces(self, piece_set, codes):
+        self._pixmaps = [piece_pixmap(piece_set, code, self.PIECE_SIZE) for code in codes]
+        self.update()
+
+    def paintEvent(self, event):
+        if not self._pixmaps:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        count = len(self._pixmaps)
+        cell = self.width() / count
+        if cell >= self.PIECE_SIZE + 0.5:
+            size = self.PIECE_SIZE
+        else:
+            size = max(8, int(cell - 1))
+        top = (self.height() - size) / 2
+        for index, pixmap in enumerate(self._pixmaps):
+            left = index * cell + (cell - size) / 2
+            painter.drawPixmap(QRectF(left, top, size, size), pixmap, QRectF(pixmap.rect()))
+        painter.end()
+
+
 class _TimeCombo(QComboBox):
     """The time-control picker.
 
@@ -269,6 +305,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setObjectName("playPage")
         self._language = "zh-CN"
         self._theme = LIGHT
         self._level_rating = PLAY_RATING_DEFAULT
@@ -294,13 +331,16 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._clock_timer.timeout.connect(self._on_clock_tick)
 
         self.board = BoardWidget()
+        self.board.setObjectName("playBoard")
+        self.board.set_flush_frame(token_color(self._theme, "bw_board_frame"), 0)
+        self._nav_buttons = self.board.detach_navigation()
         self._sound_target = self.board
         self.board.move_requested.connect(self._on_move_requested)
         self._move_list = MoveListWidget()
         self._move_list.ply_selected.connect(self.board.goto)
         self.board.index_changed.connect(self._move_list.set_current_ply)
 
-        workspace = BoardWorkspace(self.board, self._build_panel())
+        workspace = BoardWorkspace(self.board, self._build_panel(), fill_height=True)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -319,9 +359,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
             (self._btn_leave, "exit", 18, False),
         ):
             apply_action_icon(button, self._theme, name, size, on_accent)
-        apply_action_icon(
-            self._btn_resign, self._theme, "flag", 18, color=danger_color(self._theme)
-        )
+        apply_action_icon(self._btn_resign, self._theme, "flag", 18)
         apply_action_icon(self._btn_choose_opening, self._theme, "list", 14)
         self._set_board_icon(self._start_label)
         self._set_board_icon(self._chess960_label)
@@ -351,7 +389,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._refresh_time_icons()
 
     def _update_identity(self):
-        self._chip_elo.setText(f"ELO {self._level_rating}")
+        self._chip_elo.setText(str(self._level_rating))
         opponent = BLACK if self._session.human_color == WHITE else WHITE
         black_side = opponent == BLACK
         self._avatar_label.setProperty("side", "black" if black_side else "white")
@@ -373,12 +411,14 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
     def _build_panel(self):
         panel = QWidget()
+        panel.setObjectName("playPanel")
         layout = QVBoxLayout(panel)
-        layout.setSpacing(12)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         self._clock = _ChessClock()
-        self._clock.setFixedHeight(62)
+        self._clock.setFixedHeight(68)
         self._clock_row = QWidget()
         self._clock_row.setObjectName("clockBody")
         clock_row = QVBoxLayout(self._clock_row)
@@ -391,27 +431,42 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._setup_section = self._build_setup_section()
         self._game_section = self._build_game_section()
         self._moves_section = self._build_moves_section()
-        for section in (self._setup_section, self._game_section):
-            section.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        self._setup_section.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        self._game_section.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+
+        self._panel_nav = QWidget()
+        self._panel_nav.setObjectName("playNavHost")
+        nav_row = QHBoxLayout(self._panel_nav)
+        nav_row.setContentsMargins(18, 10, 18, 16)
+        nav_row.setSpacing(6)
+        for key in ("first", "prev", "next", "last"):
+            button = self._nav_buttons[key]
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            nav_row.addWidget(button, 1)
+        flip = self._nav_buttons["flip"]
+        flip.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        flip.setFixedWidth(52)
+        nav_row.addWidget(flip, 0)
+        self._panel_nav.setVisible(False)
 
         layout.addWidget(self._game_section)
         layout.addWidget(self._setup_section)
         layout.addWidget(self._moves_section, 1)
+        layout.addWidget(self._panel_nav)
         self.panel = panel
         return panel
 
     def _build_game_section(self):
         card = QWidget()
-        card.setObjectName("panelCard")
+        card.setObjectName("playGameCard")
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setContentsMargins(16, 16, 14, 14)
         layout.setSpacing(12)
         layout.addWidget(self._build_header())
         layout.addWidget(self._build_status_band())
         layout.addWidget(self._clock_row)
         layout.addWidget(self._build_action_row())
         layout.addWidget(self._build_result_area())
-        layout.addWidget(self._build_leave_row())
         self._result_area.setVisible(False)
         return card
 
@@ -475,7 +530,13 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._btn_resign.setObjectName("dangerButton")
         self._btn_resign.clicked.connect(self._resign)
 
-        for button in (self._btn_pause, self._btn_undo, self._btn_draw, self._btn_resign):
+        for button in (
+            self._btn_pause,
+            self._btn_undo,
+            self._btn_draw,
+            self._btn_resign,
+            self._btn_leave,
+        ):
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             layout.addWidget(button, 1)
         self._action_row = row
@@ -528,19 +589,19 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
     def _build_moves_section(self):
         card = QWidget()
-        card.setObjectName("panelCard")
+        card.setObjectName("playMovesCard")
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setContentsMargins(10, 8, 10, 4)
         layout.setSpacing(0)
         layout.addWidget(self._move_list, 1)
         return card
 
     def _build_setup_section(self):
         card = QWidget()
-        card.setObjectName("panelCard")
+        card.setObjectName("playSetupCard")
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(14)
 
         self._variant_group = QButtonGroup(self)
         self._variant_group.setExclusive(True)
@@ -604,13 +665,15 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._level_label = QLabel()
         self._level_label.setObjectName("fieldLabel")
         self._level_value = QLabel()
+        self._level_value.setObjectName("playEloValue")
         self._level_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._level_value.setMinimumWidth(44)
         level_row = QHBoxLayout()
+        level_row.setContentsMargins(0, 0, 0, 0)
+        level_row.setSpacing(8)
         level_row.addWidget(self._level_label)
         level_row.addStretch(1)
         level_row.addWidget(self._level_value)
-        layout.addLayout(level_row)
 
         self._level_slider = QSlider(Qt.Orientation.Horizontal)
         self._level_slider.setRange(PLAY_RATING_MIN, PLAY_RATING_MAX)
@@ -619,7 +682,16 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._level_slider.setValue(self._level_rating)
         self._level_slider.setFixedHeight(22)
         self._level_slider.valueChanged.connect(self._on_level_changed)
-        layout.addWidget(self._level_slider)
+
+        elo_card = QWidget()
+        elo_card.setObjectName("playEloCard")
+        elo_card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        elo_layout = QVBoxLayout(elo_card)
+        elo_layout.setContentsMargins(14, 12, 14, 12)
+        elo_layout.setSpacing(8)
+        elo_layout.addLayout(level_row)
+        elo_layout.addWidget(self._level_slider)
+        layout.addWidget(elo_card)
 
         self._standard_block = self._build_standard_block()
         layout.addWidget(self._standard_block)
@@ -671,32 +743,22 @@ class PlayPage(SoundSettingsMixin, QWidget):
         card = QWidget()
         card.setObjectName("positionCard")
         row = QHBoxLayout(card)
-        row.setContentsMargins(12, 10, 12, 10)
-        row.setSpacing(10)
+        row.setContentsMargins(10, 10, 10, 10)
+        row.setSpacing(8)
 
         self._chess960_spin = QSpinBox()
         self._chess960_spin.setObjectName("variantSetupSpin")
         self._chess960_spin.setRange(0, CHESS960_COUNT - 1)
-        self._chess960_spin.setFixedSize(78, 32)
+        self._chess960_spin.setFixedSize(56, 32)
         self._chess960_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._chess960_spin.setKeyboardTracking(False)
         self._chess960_spin.lineEdit().returnPressed.connect(self._load_960)
-        self._chess960_rank = QWidget()
-        rank_row = QHBoxLayout(self._chess960_rank)
-        rank_row.setContentsMargins(0, 0, 0, 0)
-        rank_row.setSpacing(1)
-        self._chess960_pieces = []
-        for _ in range(8):
-            piece_label = QLabel()
-            piece_label.setFixedSize(18, 18)
-            rank_row.addWidget(piece_label)
-            self._chess960_pieces.append(piece_label)
+        self._chess960_rank = _Chess960Rank()
         self._btn_load_960 = QPushButton()
         self._btn_load_960.clicked.connect(self._load_960)
 
         row.addWidget(self._chess960_spin, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(self._chess960_rank, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addStretch(1)
+        row.addWidget(self._chess960_rank, 1, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._btn_load_960, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(card)
         return block
@@ -807,6 +869,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._setup_section.setVisible(not self._started)
         self._game_section.setVisible(self._started)
         self._moves_section.setVisible(self._started)
+        self._panel_nav.setVisible(self._started)
         self._update_identity()
         self._update_clock_labels()
         self._update_buttons()
@@ -898,14 +961,12 @@ class PlayPage(SoundSettingsMixin, QWidget):
 
     def _update_chess960_card(self):
         board = RulesBoard(chess960_start_fen(self._chess960_index), chess960=True)
+        codes = []
         for file in range(8):
             piece = board.piece_at(square(file, 0))
-            label = self._chess960_pieces[file]
-            if piece is None:
-                label.clear()
-            else:
-                code = "w" + piece.symbol().upper()
-                label.setPixmap(piece_pixmap(self._piece_set, code, 18))
+            if piece is not None:
+                codes.append("w" + piece.symbol().upper())
+        self._chess960_rank.set_pieces(self._piece_set, codes)
         self._chess960_spin.blockSignals(True)
         self._chess960_spin.setValue(self._chess960_index)
         self._chess960_spin.blockSignals(False)
@@ -1287,6 +1348,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
     def set_theme(self, theme):
         self._theme = theme
         self.board.set_theme(theme)
+        self.board.set_frame_color(token_color(theme, "bw_board_frame"))
         self._move_list.set_theme(theme)
         self._apply_icons()
 

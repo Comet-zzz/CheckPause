@@ -309,7 +309,9 @@ class _BoardCanvas(QWidget):
         width = self.width()
         height = self.height()
         side = min(width, height)
-        margin = max(10, int(side * 0.035))
+        margin = getattr(self._owner, "_frame_margin", None)
+        if margin is None:
+            margin = max(10, int(side * 0.035))
         board_size = max(80, side - 2 * margin)
         x0 = (width - board_size) / 2
         y0 = (height - board_size) / 2

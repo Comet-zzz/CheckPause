@@ -59,33 +59,36 @@ class _MoveDelegate(QStyledItemDelegate):
         current = owner.is_current_cell(index.row(), column)
         current_row = owner.is_current_row(index.row())
 
-        tint = None
-        if current_row:
-            tint = owner.row_color("current")
-        elif option.state & QStyle.StateFlag.State_MouseOver:
-            tint = owner.row_color("hover")
-
         font = QFont(option.font)
         if current:
             font.setBold(True)
         metrics = QFontMetrics(font)
+        light_theme = owner._theme == LIGHT
 
         painter.save()
-        if tint is not None:
-            painter.fillRect(rect, tint)
-        if current_row and column == 0:
+        if current_row:
             painter.fillRect(
-                QRect(rect.left(), rect.top() + 2, 2, rect.height() - 4),
-                owner.current_accent_color(),
+                rect,
+                QColor("#12151a") if light_theme else QColor("#f0f2f4"),
             )
+        elif option.state & QStyle.StateFlag.State_MouseOver:
+            painter.fillRect(rect, owner.row_color("hover"))
 
         painter.setFont(font)
         if column == 0:
-            painter.setPen(owner.number_color())
+            if current_row:
+                painter.setPen(
+                    QColor(255, 255, 255, 155) if light_theme else QColor(18, 21, 26, 155)
+                )
+            else:
+                painter.setPen(owner.number_color())
             text_rect = rect.adjusted(_NUMBER_MARGIN, 0, -6, 0)
             align = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         else:
-            painter.setPen(option.palette.color(QPalette.ColorRole.Text))
+            if current_row:
+                painter.setPen(QColor("#ffffff") if light_theme else QColor("#12151a"))
+            else:
+                painter.setPen(option.palette.color(QPalette.ColorRole.Text))
             indent = index.data(INDENT_ROLE) or 0
             text_rect = rect.adjusted(_MOVE_MARGIN + indent * _INDENT_PIXELS, 0, -2, 0)
             align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter

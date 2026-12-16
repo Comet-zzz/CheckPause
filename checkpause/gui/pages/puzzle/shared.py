@@ -558,6 +558,7 @@ class _ModeCard(QFrame):
         title_key,
         action_key="puzzle_mode_start",
         icon_name="",
+        layout_mode="row",
         parent=None,
     ):
         super().__init__(parent)
@@ -565,36 +566,60 @@ class _ModeCard(QFrame):
         self._action_key = action_key
         self._icon_name = icon_name
         self._theme = LIGHT
+        self._layout_mode = layout_mode
         self.setObjectName("puzzleModeCard")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         self._icon = QLabel()
-        self._icon.setFixedSize(18, 18)
+        self._icon.setObjectName("puzzleModeIcon")
+        self._icon.setFixedSize(32, 32)
+        self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.title = QLabel()
         self.title.setObjectName("puzzleModeTitle")
         title_row = QHBoxLayout()
-        title_row.setSpacing(8)
+        title_row.setContentsMargins(0, 0, 0, 0)
+        title_row.setSpacing(10)
         title_row.addWidget(self._icon)
         title_row.addWidget(self.title)
         title_row.addStretch(1)
 
         self.button = QPushButton()
-        self.button.setObjectName("puzzleSecondaryButton")
+        self.button.setObjectName("puzzleModeButton")
+        self.button.setFixedHeight(40)
         self.button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.button.clicked.connect(self.clicked.emit)
 
         self._extra = QWidget()
         self._extra_layout = QVBoxLayout(self._extra)
         self._extra_layout.setContentsMargins(0, 0, 0, 0)
-        self._extra_layout.setSpacing(4)
+        self._extra_layout.setSpacing(0)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(5)
-        layout.addLayout(title_row)
-        layout.addWidget(self._extra)
-        layout.addStretch(1)
-        layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
-        self.setMinimumHeight(148)
+        if layout_mode == "row":
+            layout = QHBoxLayout(self)
+            layout.setContentsMargins(20, 0, 20, 0)
+            layout.setSpacing(10)
+            layout.addLayout(title_row, 1)
+            layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            layout = QVBoxLayout(self)
+            layout.setContentsMargins(20, 16, 20, 16)
+            layout.setSpacing(14)
+            layout.addLayout(title_row)
+            body = QHBoxLayout()
+            body.setContentsMargins(0, 0, 0, 0)
+            body.setSpacing(12)
+            self._extra.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+            if layout_mode == "daily":
+                self.button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                self.button.setFixedHeight(46)
+                body.addWidget(self._extra, 0)
+                body.addWidget(self.button, 1)
+            else:
+                self.button.setFixedWidth(112)
+                body.addWidget(self._extra, 1)
+                body.addWidget(self.button, 0)
+            layout.addLayout(body, 1)
 
     def add_control(self, widget):
         self._extra_layout.addWidget(widget)
@@ -603,7 +628,9 @@ class _ModeCard(QFrame):
         self._theme = theme
         if not self._icon_name:
             return
-        pixmap = action_icon(theme, self._icon_name).pixmap(QSize(18, 18), 1.0)
+        pixmap = action_icon(theme, self._icon_name, size=16, color="#ffffff").pixmap(
+            QSize(16, 16), 1.0
+        )
         self._icon.setPixmap(pixmap)
 
     def retranslate(self, language):
@@ -635,8 +662,8 @@ class _FloatingBackButton(QPushButton):
         self.setFixedSize(32, 32)
         self.setIconSize(QSize(20, 20))
 
-    def apply_icons(self, theme):
-        self.setIcon(action_icon(theme, "back"))
+    def apply_icons(self, theme, color=None):
+        self.setIcon(action_icon(theme, "back", color=color))
 
     def retranslate(self, language):
         self.setAccessibleName(t("puzzle_train_back", language))

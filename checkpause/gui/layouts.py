@@ -10,7 +10,8 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 # The board workspace: the board takes every remaining pixel, the panel keeps
 # this width at every window size.
-SIDE_PANEL_WIDTH = 384
+SIDE_PANEL_WIDTH = 392
+SIDE_PANEL_MIN_WIDTH = 300
 # Home pages centre one column instead of stretching edge to edge.
 HOME_MAX_WIDTH = 1120
 # The lesson board is deliberately smaller than the analysis board.
@@ -24,6 +25,8 @@ class BoardWorkspace(QWidget):
     is the lesson shape, where the panel sits under the board and shares its
     column. The board is not capped: it keeps growing until the pane's height
     limits the square, which keeps the layout tight on large windows.
+    ``fill_height=True`` keeps the board square but lets it take the full pane
+    height, with the side panel receiving whatever width remains.
     """
 
     def __init__(
@@ -32,12 +35,14 @@ class BoardWorkspace(QWidget):
         panel,
         panel_width=SIDE_PANEL_WIDTH,
         panel_position="right",
+        fill_height=False,
         parent=None,
     ):
         super().__init__(parent)
         self._board = board
         self._panel = panel
         self._right_side = panel_position != "bottom"
+        self._fill_height = bool(fill_height)
         self._shown = False
         if panel_position == "bottom":
             self._build_bottom(board, panel)
@@ -93,6 +98,23 @@ class BoardWorkspace(QWidget):
         the board and the rest of the page stays page background.
         """
         if not self._right_side or not self._shown:
+            return
+        if self._fill_height:
+            height = max(1, self.height())
+            width = max(1, self.width())
+            panel_width = width - height
+            if panel_width >= SIDE_PANEL_MIN_WIDTH:
+                side = height
+            else:
+                panel_width = min(
+                    SIDE_PANEL_WIDTH,
+                    max(SIDE_PANEL_MIN_WIDTH, width // 3),
+                )
+                panel_width = min(panel_width, max(120, width - 120))
+                side = max(1, width - panel_width)
+            self._panel.setFixedWidth(panel_width)
+            self._board.setFixedHeight(side)
+            self._panel.setFixedHeight(height)
             return
         block = max(1, min(self._board.natural_height(), self.height()))
         self._board.setFixedHeight(block)

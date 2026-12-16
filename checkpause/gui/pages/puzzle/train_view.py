@@ -15,11 +15,10 @@ from checkpause.core.pieces import WHITE
 from checkpause.gui.icons import action_icon, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.puzzle.shared import (
-    _BoardColumn,
     _FloatingBackButton,
     _NoticeMixin,
 )
-from checkpause.gui.theme import LIGHT, accent_color, token_color
+from checkpause.gui.theme import LIGHT, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.move_list import MoveListWidget
 from checkpause.i18n import t
@@ -62,6 +61,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._status_icon = QLabel()
         self._status_icon.setObjectName("puzzleStatusIcon")
         self._status_icon.setFixedSize(28, 28)
+        self._status_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._rating_caption = QLabel()
         self._rating_caption.setObjectName("puzzleLadderCaption")
         self._rating_value = QLabel()
@@ -99,10 +99,11 @@ class _TrainView(_NoticeMixin, QWidget):
 
     def _build_board(self):
         self.board = BoardWidget()
-        self.board.set_navigation_visible(True)
         self.board.set_edit_available(False)
         self.board.set_undo_visible(False)
         self.board.setMinimumWidth(360)
+        self.board.set_flush_frame(token_color(self._theme, "bw_board_frame"), 0)
+        self._nav_buttons = self.board.detach_navigation()
         self.board.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Expanding,
@@ -118,17 +119,17 @@ class _TrainView(_NoticeMixin, QWidget):
         self._result_detail.setVisible(False)
 
         self._btn_hint = QPushButton()
-        self._btn_hint.setObjectName("puzzleLinkButton")
+        self._btn_hint.setObjectName("puzzleSecondaryButton")
         self._btn_hint.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_hint.clicked.connect(self.hint_requested.emit)
         self._btn_reveal = QPushButton()
-        self._btn_reveal.setObjectName("puzzleLinkButton")
+        self._btn_reveal.setObjectName("puzzleSecondaryButton")
         self._btn_reveal.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_reveal.clicked.connect(self.reveal_requested.emit)
         self._solve_actions = QWidget()
         solve_layout = QHBoxLayout(self._solve_actions)
         solve_layout.setContentsMargins(0, 0, 0, 0)
-        solve_layout.setSpacing(18)
+        solve_layout.setSpacing(8)
         solve_layout.addWidget(self._btn_hint)
         solve_layout.addWidget(self._btn_reveal)
         solve_layout.addStretch(1)
@@ -194,8 +195,8 @@ class _TrainView(_NoticeMixin, QWidget):
             QSizePolicy.Policy.Expanding,
         )
         move_layout = QVBoxLayout(self._move_box)
-        move_layout.setContentsMargins(6, 6, 6, 6)
-        move_layout.setSpacing(2)
+        move_layout.setContentsMargins(10, 8, 10, 4)
+        move_layout.setSpacing(0)
         move_layout.addWidget(self._moves_empty, 1)
         move_layout.addWidget(self._move_list, 1)
 
@@ -209,7 +210,7 @@ class _TrainView(_NoticeMixin, QWidget):
         status_text.addLayout(title_row)
         status_text.addWidget(self._prompt)
         status_header = QHBoxLayout()
-        status_header.setSpacing(12)
+        status_header.setSpacing(8)
         status_header.addWidget(self._status_icon, 0, Qt.AlignmentFlag.AlignTop)
         status_header.addLayout(status_text, 1)
 
@@ -217,7 +218,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._play_card.setObjectName("puzzleStatusCard")
         play_layout = QVBoxLayout(self._play_card)
         play_layout.setContentsMargins(0, 0, 0, 0)
-        play_layout.setSpacing(12)
+        play_layout.setSpacing(10)
         play_layout.addLayout(status_header)
         play_layout.addWidget(self._result_detail)
         play_layout.addWidget(self._notice)
@@ -225,41 +226,49 @@ class _TrainView(_NoticeMixin, QWidget):
         play_layout.addWidget(self._btn_next)
         play_layout.addWidget(self._vote_row)
 
-        divider = QFrame()
-        divider.setObjectName("puzzleSideDivider")
-        divider.setFixedHeight(1)
+        hud = QFrame()
+        hud.setObjectName("puzzleHud")
+        hud_layout = QVBoxLayout(hud)
+        hud_layout.setContentsMargins(14, 12, 14, 12)
+        hud_layout.setSpacing(10)
+        header_row = QHBoxLayout()
+        header_row.setSpacing(8)
+        header_row.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
+        header_row.addWidget(self._rating_chip, 0, Qt.AlignmentFlag.AlignVCenter)
+        header_row.addWidget(self._retry_count, 0, Qt.AlignmentFlag.AlignVCenter)
+        header_row.addStretch(1)
+        header_row.addWidget(self._counter_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        hud_layout.addLayout(header_row)
+        hud_layout.addWidget(self._play_card)
 
-        side = QFrame()
-        side.setObjectName("puzzleSideCard")
-        side.setMinimumWidth(0)
-        side_layout = QVBoxLayout(side)
-        side_layout.setContentsMargins(16, 14, 16, 14)
-        side_layout.setSpacing(12)
+        self._panel_nav = QFrame()
+        self._panel_nav.setObjectName("puzzleNavHost")
+        nav_layout = QHBoxLayout(self._panel_nav)
+        nav_layout.setContentsMargins(18, 10, 18, 16)
+        nav_layout.setSpacing(6)
+        for key in ("first", "prev", "next", "last"):
+            button = self._nav_buttons[key]
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            nav_layout.addWidget(button, 1)
+        flip = self._nav_buttons["flip"]
+        flip.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        flip.setFixedWidth(52)
+        nav_layout.addWidget(flip, 0)
 
-        rating_row = QHBoxLayout()
-        rating_row.setSpacing(8)
-        rating_row.addWidget(self._rating_chip)
-        rating_row.addWidget(self._retry_count)
-        rating_row.addStretch(1)
-        rating_row.addWidget(self._counter_label)
-        side_layout.addLayout(rating_row)
-        side_layout.addWidget(self._play_card)
-        side_layout.addWidget(divider)
-        side_layout.addWidget(self._move_box, 1)
-
-        board_column = _BoardColumn(self.board)
+        panel = QFrame()
+        panel.setObjectName("puzzleTrainPanel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(0, 0, 0, 0)
+        panel_layout.setSpacing(0)
+        panel_layout.addWidget(hud)
+        panel_layout.addWidget(self._move_box, 1)
+        panel_layout.addWidget(self._panel_nav)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        workspace = BoardWorkspace(board_column, side)
+        workspace = BoardWorkspace(self.board, panel, fill_height=True)
         layout.addWidget(workspace, 1)
-
-        # Floating back button: no layout height, so the puzzle board keeps the
-        # exact size of the play and analysis boards.
-        self._btn_back.setParent(self)
-        self._btn_back.move(12, 12)
-        self._btn_back.raise_()
 
     def set_rating(self, rating, delta=None):
         self._rating = rating
@@ -317,12 +326,10 @@ class _TrainView(_NoticeMixin, QWidget):
             code = "wK" if self._turn_color == WHITE else "bK"
             return piece_pixmap(self._piece_set, code, 26)
         if kind == "check":
-            color = token_color(self._theme, "success")
-            return action_icon(self._theme, "check", color=color).pixmap(QSize(22, 22), 1.0)
+            return action_icon(self._theme, "check", color="#2f7d4f").pixmap(QSize(22, 22), 1.0)
         if kind == "x":
-            color = token_color(self._theme, "danger")
-            return action_icon(self._theme, "x", color=color).pixmap(QSize(22, 22), 1.0)
-        return action_icon(self._theme, "flag").pixmap(QSize(20, 20), 1.0)
+            return action_icon(self._theme, "x", color="#b04a42").pixmap(QSize(22, 22), 1.0)
+        return action_icon(self._theme, "flag", color="#36404a").pixmap(QSize(18, 18), 1.0)
 
     def _set_status(self, state, title, sub, icon_kind=None):
         self._status_state = state
@@ -485,14 +492,14 @@ class _TrainView(_NoticeMixin, QWidget):
         ):
             selected = self._vote_choice == value
             button.setChecked(selected)
-            color = accent_color(self._theme) if selected else None
+            color = "#ffffff" if selected else "#dfe3e8"
             button.setIcon(action_icon(self._theme, name, color=color))
             button.setIconSize(QSize(18, 18))
 
     def apply_icons(self, theme):
         self._theme = theme
-        self._btn_back.apply_icons(theme)
-        self._btn_analyze.setIcon(action_icon(theme, "rail_analysis"))
+        self._btn_back.apply_icons(theme, color="#f6f7f9")
+        self._btn_analyze.setIcon(action_icon(theme, "rail_analysis", color="#dfe3e8"))
         self._btn_analyze.setIconSize(QSize(18, 18))
         self._btn_next.setIcon(action_icon(theme, "play", on_accent=True))
         self._btn_next.setIconSize(QSize(18, 18))
@@ -544,6 +551,7 @@ class _TrainView(_NoticeMixin, QWidget):
 
     def set_theme(self, theme):
         self.board.set_theme(theme)
+        self.board.set_frame_color(token_color(theme, "bw_board_frame"))
         self._move_list.set_theme(theme)
         self.apply_icons(theme)
 

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -26,7 +27,7 @@ from checkpause.i18n import t
 
 REVIEW_SIDES = ("all", "white", "black")
 
-_TOOL_SIZE = 28
+_TOOL_SIZE = 40
 _TALLY_ICON = 12
 
 
@@ -95,6 +96,7 @@ class AnalysisPage(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setObjectName("analysisPage")
         self._language = "zh-CN"
         self._theme = LIGHT
         self._annotated = []
@@ -120,25 +122,31 @@ class AnalysisPage(QWidget):
 
         self._btn_stats = QPushButton()
         self._btn_stats.setObjectName("iconButton")
-        self._btn_stats.setFixedSize(_TOOL_SIZE, _TOOL_SIZE)
+        self._btn_stats.setFixedHeight(_TOOL_SIZE)
+        self._btn_stats.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._btn_stats.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_stats.clicked.connect(self.stats_requested.emit)
 
         self._btn_analyze = QPushButton()
         self._btn_analyze.setObjectName("primaryButton")
-        self._btn_analyze.setFixedHeight(30)
+        self._btn_analyze.setFixedHeight(44)
         self._btn_analyze.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_analyze.clicked.connect(self._on_primary_action)
 
         self._toolbar = QWidget()
+        self._toolbar.setObjectName("analysisToolbar")
         toolbar = self._toolbar
         toolbar_layout = QHBoxLayout(toolbar)
         toolbar_layout.setContentsMargins(0, 0, 0, 0)
-        toolbar_layout.setSpacing(2)
-        for button in (self._btn_open, self._btn_paste, self._btn_image, self._btn_clear):
-            toolbar_layout.addWidget(button)
-        toolbar_layout.addStretch(1)
-        toolbar_layout.addWidget(self._btn_stats)
+        toolbar_layout.setSpacing(8)
+        for button in (
+            self._btn_open,
+            self._btn_paste,
+            self._btn_image,
+            self._btn_clear,
+            self._btn_stats,
+        ):
+            toolbar_layout.addWidget(button, 1)
 
         self._accuracy_label = QLabel("—")
         self._accuracy_label.setObjectName("resultAccuracy")
@@ -220,16 +228,16 @@ class AnalysisPage(QWidget):
         moves_layout.addWidget(self._move_list, 1)
 
         self._action_bar = QWidget()
+        self._action_bar.setObjectName("analysisActionBar")
         action_layout = QHBoxLayout(self._action_bar)
         action_layout.setContentsMargins(0, 0, 0, 0)
         action_layout.setSpacing(8)
-        action_layout.addStretch(1)
         action_layout.addWidget(self._progress)
-        action_layout.addWidget(self._btn_analyze)
+        action_layout.addWidget(self._btn_analyze, 1)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(6)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
         layout.addWidget(toolbar)
         layout.addWidget(self._status_band)
         layout.addWidget(self._result_strip)
@@ -242,7 +250,8 @@ class AnalysisPage(QWidget):
     def _tool_button(self, name="toolButton"):
         button = QPushButton()
         button.setObjectName(name)
-        button.setFixedSize(_TOOL_SIZE, _TOOL_SIZE)
+        button.setFixedHeight(_TOOL_SIZE)
+        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         return button
 
@@ -287,15 +296,9 @@ class AnalysisPage(QWidget):
             (self._btn_paste, "paste"),
             (self._btn_image, "image"),
         ):
-            apply_action_icon(button, self._theme, name, 15)
-        apply_action_icon(
-            self._btn_clear,
-            self._theme,
-            "trash",
-            15,
-            color=danger_color(self._theme),
-        )
-        apply_action_icon(self._btn_stats, self._theme, "chart", 15)
+            apply_action_icon(button, self._theme, name, 18)
+        apply_action_icon(self._btn_clear, self._theme, "trash", 18)
+        apply_action_icon(self._btn_stats, self._theme, "chart", 18)
         apply_action_icon(self._btn_chat, self._theme, "chat", 14)
         self._tally.set_theme(self._theme)
         self._apply_status_icon()

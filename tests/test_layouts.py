@@ -26,7 +26,7 @@ class BoardWorkspaceTest(unittest.TestCase):
 
         self.assertEqual(panel.width(), SIDE_PANEL_WIDTH)
         self.assertEqual(board.width(), 903 - SIDE_PANEL_WIDTH)
-        self.assertEqual(board._canvas._geometry()[2], 467)
+        self.assertEqual(board._canvas._geometry()[2], 459)
 
         workspace.resize(1600, 900)
         _APP.processEvents()

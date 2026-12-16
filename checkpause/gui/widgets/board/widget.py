@@ -102,6 +102,10 @@ class BoardWidget(QWidget):
         self._edit_tool = None
         self._edit_backup = None
         self._nav_visible = True
+        self._external_nav = False
+        self._flush_frame = False
+        self._frame_color = None
+        self._frame_margin = None
         self._sound = SoundPlayer()
         self._hint_enabled = False
         self._eval_depth = 0
@@ -152,9 +156,20 @@ class BoardWidget(QWidget):
         self._btn_flip.setEnabled(False)
         self._btn_edit = QPushButton()
         self._btn_edit.setCheckable(True)
+        self._btn_edit.setProperty("emphasized", True)
         self._btn_edit.setMinimumWidth(44)
         self._btn_edit.clicked.connect(self._on_edit_clicked)
         self._btn_edit.setVisible(False)
+        for button in (
+            self._btn_first,
+            self._btn_prev,
+            self._btn_next,
+            self._btn_last,
+            self._btn_undo,
+            self._btn_edit,
+            self._btn_flip,
+        ):
+            button.setObjectName("boardNavButton")
         self._apply_nav_icons()
 
         self._nav = QWidget()
@@ -167,6 +182,7 @@ class BoardWidget(QWidget):
         nav_layout.addWidget(self._btn_undo)
 
         nav_row = QHBoxLayout()
+        self._nav_row = nav_row
         nav_row.addWidget(self._nav, 1)
         left_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         right_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
@@ -176,13 +192,17 @@ class BoardWidget(QWidget):
         nav_row.addWidget(self._btn_flip)
         nav_row.addItem(right_spacer)
 
+        self._nav_host = QWidget(self)
+        self._nav_host.setObjectName("boardNavHost")
+        self._nav_host.setLayout(nav_row)
+
         self._edit_bar = self._build_edit_bar()
         self._edit_bar.setVisible(False)
 
         layout = QVBoxLayout(self)
         layout.addStretch(1)
         layout.addWidget(self._canvas)
-        layout.addLayout(nav_row)
+        layout.addWidget(self._nav_host)
         layout.addWidget(self._edit_bar)
         layout.addStretch(1)
 
@@ -201,16 +221,16 @@ class BoardWidget(QWidget):
         self._eval_value_label.setObjectName("evalValue")
         self._eval_value_label.setVisible(False)
         self._eval_depth_label = QLabel()
+        self._eval_depth_label.setObjectName("depthLabel")
         self._eval_depth_combo = QComboBox()
+        self._eval_depth_combo.setObjectName("depthCombo")
         for depth in EVAL_DEPTH_OPTIONS:
             self._eval_depth_combo.addItem(str(depth), depth)
         self._eval_depth_combo.currentIndexChanged.connect(self._on_eval_depth_index)
 
-        row.addWidget(self._eval_check)
         row.addWidget(self._eval_value_label)
         row.addStretch(1)
-        row.addWidget(self._eval_depth_label)
-        row.addWidget(self._eval_depth_combo)
+        row.addWidget(self._eval_check)
         controls.setVisible(False)
         return controls
 
@@ -458,8 +478,71 @@ class BoardWidget(QWidget):
     def set_undo_visible(self, visible):
         self._btn_undo.setVisible(visible)
 
+    def detach_navigation(self):
+        """Move the navigation buttons out so a side panel can host them.
+
+        The buttons keep their signals and state updates inside the board;
+        the caller only places them in its own layout.
+        """
+        self._external_nav = True
+        nav_layout = self._nav.layout()
+        for button in (
+            self._btn_first,
+            self._btn_prev,
+            self._btn_next,
+            self._btn_last,
+            self._btn_undo,
+        ):
+            if nav_layout is not None:
+                nav_layout.removeWidget(button)
+        for button in (self._btn_edit, self._btn_flip):
+            if self._nav_row is not None:
+                self._nav_row.removeWidget(button)
+        self._nav_host.setVisible(False)
+        self._nav_host.setMaximumHeight(0)
+        for button in (
+            self._btn_first,
+            self._btn_prev,
+            self._btn_next,
+            self._btn_last,
+            self._btn_undo,
+            self._btn_edit,
+            self._btn_flip,
+        ):
+            button.setMinimumWidth(0)
+            button.setFixedHeight(40)
+            button.setIconSize(QSize(18, 18))
+        self._sync_canvas_height()
+        return {
+            "first": self._btn_first,
+            "prev": self._btn_prev,
+            "next": self._btn_next,
+            "last": self._btn_last,
+            "undo": self._btn_undo,
+            "edit": self._btn_edit,
+            "flip": self._btn_flip,
+        }
+
+    def set_flush_frame(self, color=None, margin=12):
+        """Draw the board edge to edge with a solid frame."""
+        layout = self.layout()
+        if layout is not None:
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(0)
+        self._flush_frame = True
+        self._frame_color = color
+        self._frame_margin = margin
+        self._canvas.update()
+        self._sync_canvas_height()
+
+    def set_frame_color(self, color=None):
+        self._frame_color = color or None
+        self._canvas.update()
+
     def chrome_height(self):
         """Height of the board widget outside its square canvas."""
+        if self._external_nav:
+            return 0
         layout = self.layout()
         if layout is None:
             return 0
@@ -473,6 +556,8 @@ class BoardWidget(QWidget):
 
     def natural_height(self):
         """Height of the board block: canvas, navigation and edit bar."""
+        if self._flush_frame and self._edit_bar.isHidden():
+            return max(1, self.width())
         layout = self.layout()
         if layout is None:
             return max(1, self.height())
@@ -514,11 +599,15 @@ class BoardWidget(QWidget):
         natural = self._canvas.natural_height(width)
 
         nav_h = 0
-        if not self._nav.isHidden():
+        if not self._external_nav and not self._nav.isHidden():
             nav_h = max(self._nav.sizeHint().height(), self._btn_flip.sizeHint().height())
         edit_h = 0
         if not self._edit_bar.isHidden():
             edit_h = self._edit_bar.sizeHint().height()
+        if self._flush_frame:
+            target = self.height() - margins.top() - margins.bottom() - edit_h
+            self._canvas.setFixedHeight(max(1, int(target)))
+            return
         available = self.height() - margins.top() - margins.bottom() - nav_h - edit_h - spacing * 4
         target = max(1, min(natural, available))
         self._canvas.setFixedHeight(int(target))
@@ -1335,20 +1424,26 @@ class BoardWidget(QWidget):
 
     def _palette(self):
         if self._theme == DARK:
-            return {
+            palette = {
                 "margin": "#0DFFFFFF",
                 "arrow": "#15781b",
                 "eval_light": "#eef0f2",
                 "eval_dark": "#0f1114",
                 "eval_border": "#59FFFFFF",
             }
-        return {
+            if self._frame_color:
+                palette["margin"] = self._frame_color
+            return palette
+        palette = {
             "margin": "#8CFFFFFF",
             "arrow": "#15781b",
             "eval_light": "#ffffff",
             "eval_dark": "#2b2f34",
             "eval_border": "#59000000",
         }
+        if self._frame_color:
+            palette["margin"] = self._frame_color
+        return palette
 
     def _piece_renderer(self, piece):
         color = "w" if piece.color == WHITE else "b"

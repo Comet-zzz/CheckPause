@@ -98,6 +98,7 @@ class VariantPicker(QToolButton):
         self._language = "zh-CN"
         self._theme = LIGHT
         self._variant = "standard"
+        self._dark_surface = False
 
         self.setObjectName("variantPicker")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -133,6 +134,10 @@ class VariantPicker(QToolButton):
         self._theme = theme
         self._refresh()
 
+    def set_dark_surface(self, dark):
+        self._dark_surface = bool(dark)
+        self._refresh()
+
     def retranslate(self, language):
         self._language = language
         self._refresh()
@@ -148,7 +153,8 @@ class VariantPicker(QToolButton):
     def _refresh(self):
         for name, row in self._rows.items():
             row.apply(self._language, self._theme, name == self._variant)
-        self.setIcon(action_icon(self._theme, VARIANT_ICONS[self._variant], size=16))
+        tint = "#f0f2f4" if self._dark_surface else None
+        self.setIcon(action_icon(self._theme, VARIANT_ICONS[self._variant], size=16, color=tint))
         text = t("variant_" + self._variant, self._language)
         self.setText(text)
         self.setAccessibleName(text)

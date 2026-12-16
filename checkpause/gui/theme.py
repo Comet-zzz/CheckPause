@@ -119,17 +119,73 @@ _TOKENS = {
         "menu_bg": "rgba(252, 253, 254, 0.97)",
         "menu_sel_bg": "rgba(16, 20, 26, 0.09)",
         "menu_sel_text": "#1b1e23",
-        "rail_bg": "rgba(255, 255, 255, 0.45)",
-        "rail_border": "rgba(16, 20, 26, 0.08)",
-        "rail_text": "#4d545d",
-        "rail_hover": "rgba(16, 20, 26, 0.06)",
-        "rail_checked_bg": "rgba(16, 20, 26, 0.09)",
-        "rail_checked_text": "#1b1e23",
-        "rail_footer_bg": "rgba(16, 20, 26, 0.04)",
+        "rail_bg": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #181a1e, stop:1 #0f1012)"),
+        "rail_border": "rgba(255, 255, 255, 0.07)",
+        "rail_text": "#cfd4da",
+        "rail_hover": "rgba(255, 255, 255, 0.08)",
+        "rail_checked_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #eef0f2)"
+        ),
+        "rail_checked_text": "#0c0e11",
+        "rail_footer_bg": "transparent",
         "editbar_btn_bg": "rgba(255, 255, 255, 0.9)",
         "editbar_btn_border": "rgba(16, 20, 26, 0.16)",
         "editbar_btn_hover": "#ffffff",
         "editbar_btn_checked": "rgba(16, 20, 26, 0.18)",
+        "bw_panel_bg": "#ffffff",
+        "bw_panel_border": "rgba(15, 19, 24, 0.16)",
+        "bw_paper": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #fbfbfc)"),
+        "bw_border": "rgba(15, 19, 24, 0.14)",
+        "bw_border_strong": "rgba(15, 19, 24, 0.24)",
+        "bw_border_soft": "rgba(15, 19, 24, 0.10)",
+        "bw_text": "#0f1216",
+        "bw_muted": "#5c636c",
+        "bw_faint": "#87909b",
+        "bw_ink": "#12151a",
+        "bw_dark": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #1a1c20, stop:1 #0f1012)"),
+        "bw_dark_soft": "rgba(255, 255, 255, 0.055)",
+        "bw_dark_soft_border": "rgba(255, 255, 255, 0.10)",
+        "bw_dark_border": "#050607",
+        "bw_dark_text": "#f6f7f9",
+        "bw_dark_muted": "#aeb5bf",
+        "bw_seg_bg": "#eef0f3",
+        "bw_seg_border": "rgba(15, 19, 24, 0.10)",
+        "bw_seg_checked_bg": "#ffffff",
+        "bw_seg_checked_border": "#12151a",
+        "bw_seg_checked_text": "#0f1216",
+        "bw_tile_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #eef0f2)"
+        ),
+        "bw_tile_hover": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #e1e4e8)"
+        ),
+        "bw_tile_pressed": "#dde1e5",
+        "bw_tile_border": "rgba(15, 19, 24, 0.16)",
+        "bw_tile_border_strong": "rgba(15, 19, 24, 0.24)",
+        "bw_tile_edge": "#c4c8ce",
+        "bw_tile_text": "#12151a",
+        "bw_primary_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #24282e, stop:1 #0d0f12)"
+        ),
+        "bw_primary_hover": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #2f343b, stop:1 #171a1e)"
+        ),
+        "bw_primary_pressed": "#08090b",
+        "bw_primary_border": "#050607",
+        "bw_primary_edge": "#000000",
+        "bw_primary_text": "#ffffff",
+        "bw_input_bg": "#f4f5f7",
+        "bw_input_border": "rgba(15, 19, 24, 0.12)",
+        "bw_input_edge": "#d4d8dd",
+        "bw_disabled_bg": "#eef0f3",
+        "bw_disabled_border": "rgba(15, 19, 24, 0.08)",
+        "bw_disabled_edge": "#d8dbe0",
+        "bw_disabled_text": "#9aa1aa",
+        "bw_slider_fill": "#ffffff",
+        "bw_slider_track": "rgba(255, 255, 255, 0.16)",
+        "bw_slider_handle": "#ffffff",
+        "bw_slider_handle_border": "#12151a",
+        "bw_board_frame": "#101215",
     },
     DARK: {
         "window_bg": (
@@ -171,17 +227,73 @@ _TOKENS = {
         "menu_bg": "rgba(34, 37, 43, 0.97)",
         "menu_sel_bg": "rgba(255, 255, 255, 0.12)",
         "menu_sel_text": "#f2f3f5",
-        "rail_bg": "rgba(20, 22, 26, 0.50)",
+        "rail_bg": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #17191d, stop:1 #0b0c0e)"),
         "rail_border": "rgba(255, 255, 255, 0.08)",
-        "rail_text": "#b9bfc7",
+        "rail_text": "#cfd4da",
         "rail_hover": "rgba(255, 255, 255, 0.08)",
-        "rail_checked_bg": "rgba(255, 255, 255, 0.14)",
-        "rail_checked_text": "#f2f3f5",
-        "rail_footer_bg": "rgba(255, 255, 255, 0.04)",
+        "rail_checked_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #eef0f2)"
+        ),
+        "rail_checked_text": "#0c0e11",
+        "rail_footer_bg": "transparent",
         "editbar_btn_bg": "rgba(233, 235, 238, 0.92)",
         "editbar_btn_border": "rgba(255, 255, 255, 0.24)",
         "editbar_btn_hover": "#f4f6f8",
         "editbar_btn_checked": "rgba(16, 20, 26, 0.35)",
+        "bw_panel_bg": "#17191d",
+        "bw_panel_border": "rgba(255, 255, 255, 0.10)",
+        "bw_paper": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #1c1f24, stop:1 #17191d)"),
+        "bw_border": "rgba(255, 255, 255, 0.12)",
+        "bw_border_strong": "rgba(255, 255, 255, 0.24)",
+        "bw_border_soft": "rgba(255, 255, 255, 0.09)",
+        "bw_text": "#f0f2f4",
+        "bw_muted": "#9aa1aa",
+        "bw_faint": "#6f757e",
+        "bw_ink": "#f0f2f4",
+        "bw_dark": ("qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #0f1114, stop:1 #07080a)"),
+        "bw_dark_soft": "rgba(255, 255, 255, 0.06)",
+        "bw_dark_soft_border": "rgba(255, 255, 255, 0.12)",
+        "bw_dark_border": "#000000",
+        "bw_dark_text": "#f6f7f9",
+        "bw_dark_muted": "#aeb5bf",
+        "bw_seg_bg": "#101215",
+        "bw_seg_border": "rgba(255, 255, 255, 0.12)",
+        "bw_seg_checked_bg": "#2b3036",
+        "bw_seg_checked_border": "rgba(255, 255, 255, 0.38)",
+        "bw_seg_checked_text": "#f6f7f9",
+        "bw_tile_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #2a2e34, stop:1 #1b1e22)"
+        ),
+        "bw_tile_hover": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #343941, stop:1 #23272c)"
+        ),
+        "bw_tile_pressed": "#15171a",
+        "bw_tile_border": "rgba(255, 255, 255, 0.14)",
+        "bw_tile_border_strong": "rgba(255, 255, 255, 0.24)",
+        "bw_tile_edge": "#0b0c0e",
+        "bw_tile_text": "#f2f4f6",
+        "bw_primary_bg": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #f4f5f7, stop:1 #d9dce0)"
+        ),
+        "bw_primary_hover": (
+            "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #e7eaed)"
+        ),
+        "bw_primary_pressed": "#c8ccd1",
+        "bw_primary_border": "#ffffff",
+        "bw_primary_edge": "#8f949b",
+        "bw_primary_text": "#12151a",
+        "bw_input_bg": "rgba(255, 255, 255, 0.06)",
+        "bw_input_border": "rgba(255, 255, 255, 0.14)",
+        "bw_input_edge": "#0b0c0e",
+        "bw_disabled_bg": "rgba(255, 255, 255, 0.05)",
+        "bw_disabled_border": "rgba(255, 255, 255, 0.08)",
+        "bw_disabled_edge": "rgba(255, 255, 255, 0.05)",
+        "bw_disabled_text": "#6f757e",
+        "bw_slider_fill": "#ffffff",
+        "bw_slider_track": "rgba(255, 255, 255, 0.16)",
+        "bw_slider_handle": "#ffffff",
+        "bw_slider_handle_border": "#12151a",
+        "bw_board_frame": "#000000",
     },
 }
 
@@ -583,39 +695,46 @@ QScrollArea > QWidget > QWidget {
     background: transparent;
 }
 #moduleRail {
-    background-color: $rail_bg;
-    border-right: 1px solid $rail_border;
+    background: transparent;
 }
 #moduleRail QToolButton {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 9px;
     color: $rail_text;
-    font-size: 12px;
-    padding: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 10px;
 }
 #moduleRail QToolButton:hover {
     background-color: $rail_hover;
+    color: #ffffff;
 }
 #moduleRail QToolButton:checked {
-    background-color: $rail_checked_bg;
-    border-color: $border;
+    background: $rail_checked_bg;
+    border-color: #ffffff;
     color: $rail_checked_text;
-    font-weight: 600;
+    font-weight: 700;
 }
 #moduleRail QToolButton::menu-indicator {
     image: none;
 }
 #railFooter {
-    background-color: $rail_footer_bg;
+    background: $rail_footer_bg;
+    border-top: 1px solid $rail_border;
 }
 #railFooter QToolButton {
     background: transparent;
     border: none;
     border-radius: 8px;
     color: $rail_text;
-    font-size: 12px;
+    font-size: 12.5px;
+    font-weight: 500;
     padding: 4px 6px;
+}
+#railFooter QToolButton:hover {
+    background-color: $rail_hover;
+    color: #ffffff;
 }
 #railFooter QToolButton::menu-indicator {
     image: none;
@@ -1716,6 +1835,975 @@ QWidget#puzzleMoveList QTableWidget {
     color: $text_muted;
     font-size: 12px;
 }
+/* ===== shared black/white board navigation ===== */
+QPushButton#boardNavButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 7px;
+    padding: 4px;
+    min-height: 24px;
+}
+QPushButton#boardNavButton:hover {
+    background: $bw_tile_hover;
+}
+QPushButton#boardNavButton:pressed {
+    background: $bw_tile_pressed;
+}
+QPushButton#boardNavButton:disabled {
+    background: $bw_disabled_bg;
+    border: 1px solid $bw_disabled_border;
+    border-bottom: 3px solid $bw_disabled_edge;
+}
+QPushButton#boardNavButton[emphasized="true"]:enabled {
+    background: $bw_tile_bg;
+    border: 1px solid $bw_seg_checked_border;
+    border-bottom: 3px solid $bw_seg_checked_border;
+    color: $bw_tile_text;
+}
+/* ===== play page (setup + in-game) ===== */
+#playPage {
+    background: transparent;
+}
+#playPanel {
+    background: transparent;
+    border-left: 1px solid $bw_panel_border;
+}
+#playSetupCard {
+    background: $bw_paper;
+    border-bottom: 1px solid $bw_border;
+}
+#playGameCard {
+    background: $bw_dark;
+    border-bottom: 1px solid $bw_dark_border;
+}
+#playMovesCard, #playNavHost {
+    background: $bw_paper;
+}
+#playMovesCard {
+    border-bottom: 1px solid $bw_border_soft;
+}
+#playPanel #segmentedControl {
+    background-color: $bw_seg_bg;
+    border: 1px solid $bw_seg_border;
+    border-radius: 8px;
+}
+#playPanel #segmentButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: $bw_muted;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 8px;
+    min-height: 20px;
+}
+#playPanel #segmentButton:hover {
+    background-color: $hover;
+    color: $bw_text;
+}
+#playPanel #segmentButton:checked {
+    background: $bw_seg_checked_bg;
+    border-color: $bw_seg_checked_border;
+    color: $bw_seg_checked_text;
+    font-weight: 700;
+}
+#playPanel #fieldLabel {
+    color: $bw_muted;
+    font-size: 12px;
+    font-weight: 600;
+}
+#playPanel #timeCombo, #playPanel QComboBox {
+    background-color: $bw_input_bg;
+    border: 1px solid $bw_input_border;
+    border-bottom: 3px solid $bw_input_edge;
+    border-radius: 8px;
+    color: $bw_text;
+    padding: 5px 10px;
+}
+#playPanel #timeCombo {
+    padding: 5px 10px 5px 30px;
+}
+#playPanel #positionCard {
+    background-color: $bw_input_bg;
+    border: 1px solid $bw_input_border;
+    border-radius: 8px;
+}
+#playPanel QSpinBox#variantSetupSpin {
+    padding: 4px 16px 4px 4px;
+    font-weight: 600;
+}
+#playPanel QSpinBox#variantSetupSpin::up-button,
+#playPanel QSpinBox#variantSetupSpin::down-button {
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+#playPanel QSpinBox#variantSetupSpin::up-button:hover,
+#playPanel QSpinBox#variantSetupSpin::down-button:hover {
+    background-color: $hover;
+}
+#playPanel QSpinBox#variantSetupSpin::up-arrow,
+#playPanel QSpinBox#variantSetupSpin::down-arrow {
+    width: 8px;
+    height: 8px;
+}
+#playPanel #positionName {
+    color: $bw_text;
+    font-weight: 600;
+}
+#playPanel #positionMeta {
+    color: $bw_muted;
+}
+#playSetupCard QPushButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#playSetupCard QPushButton:hover {
+    background: $bw_tile_hover;
+}
+#playSetupCard QPushButton:pressed {
+    background: $bw_tile_pressed;
+}
+#playSetupCard QPushButton:disabled {
+    background: $bw_disabled_bg;
+    border-color: $bw_disabled_border;
+    border-bottom-color: $bw_disabled_edge;
+    color: $bw_disabled_text;
+}
+#playEloCard {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+    border-radius: 8px;
+}
+#playEloCard QLabel {
+    color: $bw_dark_muted;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+#playEloCard QLabel#playEloValue {
+    color: #ffffff;
+    font-family: Consolas;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0px;
+}
+#playEloCard QSlider::groove:horizontal {
+    height: 6px;
+    background-color: $bw_slider_track;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+}
+#playEloCard QSlider::sub-page:horizontal {
+    background-color: $bw_slider_fill;
+    border-radius: 3px;
+}
+#playEloCard QSlider::handle:horizontal {
+    width: 18px;
+    height: 18px;
+    margin: -7px 0;
+    border-radius: 9px;
+    background-color: $bw_slider_handle;
+    border: 3px solid $bw_slider_handle_border;
+}
+#playSetupCard QPushButton#primaryButton {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 700;
+}
+#playSetupCard QPushButton#primaryButton:hover {
+    background: $bw_primary_hover;
+}
+#playSetupCard QPushButton#primaryButton:pressed {
+    background: $bw_primary_pressed;
+}
+#playSetupCard QPushButton#primaryButton:disabled {
+    background: $bw_disabled_bg;
+    color: $bw_disabled_text;
+    border-color: $bw_disabled_border;
+    border-bottom-color: $bw_disabled_edge;
+}
+#playGameCard #opponentName {
+    color: $bw_dark_text;
+    font-size: 17px;
+    font-weight: 600;
+}
+#playGameCard #eloBadge {
+    background: transparent;
+    border: none;
+    color: $bw_dark_muted;
+    font-family: Consolas;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0px;
+}
+#playGameCard #avatarChip {
+    background-color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    border-radius: 10px;
+}
+#playGameCard #clockBody {
+    background-color: $bw_dark_soft;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 9px;
+}
+#playGameCard #statusBand {
+    background-color: $bw_dark_soft;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 8px;
+}
+#playGameCard #statusText, #playGameCard #resultText {
+    color: $bw_dark_text;
+}
+#playGameCard #actionRow QPushButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+#playGameCard #actionRow QPushButton:hover {
+    background: $bw_tile_hover;
+}
+#playGameCard #actionRow QPushButton:pressed {
+    background: $bw_tile_pressed;
+}
+#playGameCard #actionRow QPushButton:disabled {
+    background: $bw_dark_soft;
+    border: 1px solid $bw_dark_soft_border;
+    color: $bw_dark_muted;
+}
+#playGameCard QPushButton#primaryButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border_strong;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+#playGameCard QPushButton#primaryButton:hover {
+    background: $bw_tile_hover;
+}
+#playGameCard #resultArea QPushButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+}
+/* ===== puzzle training ===== */
+#puzzleTrainPanel {
+    background: transparent;
+    border-left: 1px solid $bw_panel_border;
+}
+#puzzleHud {
+    background: $bw_dark;
+    border-bottom: 1px solid $bw_dark_border;
+}
+#puzzleHud #puzzleBackButton {
+    background-color: $bw_dark_soft;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 8px;
+    padding: 0px;
+}
+#puzzleHud #puzzleBackButton:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+#puzzleHud #puzzleLadderCaption {
+    color: $bw_dark_muted;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+#puzzleHud #puzzleLadderValue {
+    color: #ffffff;
+    font-family: Consolas;
+    font-size: 22px;
+    font-weight: 700;
+}
+#puzzleHud #puzzleLadderDelta {
+    font-size: 12px;
+    font-weight: 600;
+}
+#puzzleHud #puzzleLadderDelta[sign="up"] {
+    color: #8ed3a8;
+}
+#puzzleHud #puzzleLadderDelta[sign="down"] {
+    color: #e88b82;
+}
+#puzzleHud #puzzleCounterLabel, #puzzleHud #puzzleRetryCount {
+    color: $bw_dark_muted;
+    font-size: 12px;
+}
+#puzzleHud #puzzleRetryCount {
+    font-weight: 600;
+}
+#puzzleHud #puzzleStatusIcon {
+    background-color: #eef1f4;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+}
+#puzzleHud #puzzleStatusTitle {
+    color: $bw_dark_text;
+    font-size: 17px;
+    font-weight: 600;
+}
+#puzzleHud #puzzleStatusSub, #puzzleHud #puzzleResultDetail {
+    color: $bw_dark_muted;
+    font-size: 13px;
+}
+#puzzleHud #puzzleNotice {
+    color: $bw_dark_muted;
+    font-size: 12px;
+    padding: 2px 0px;
+}
+#puzzleHud #puzzleStatusCard[state="correct"] #puzzleStatusTitle,
+#puzzleHud #puzzleStatusCard[state="solved"] #puzzleStatusTitle {
+    color: #8ed3a8;
+}
+#puzzleHud #puzzleStatusCard[state="wrong"] #puzzleStatusTitle {
+    color: #e88b82;
+}
+#puzzleHud #puzzleSecondaryButton {
+    background-color: $bw_dark_soft;
+    color: $bw_dark_text;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#puzzleHud #puzzleSecondaryButton:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+#puzzleHud #puzzleSecondaryButton:pressed {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+#puzzleHud #puzzleSecondaryButton:disabled {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.36);
+}
+#puzzleHud #puzzlePrimaryButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+#puzzleHud #puzzlePrimaryButton:hover {
+    background: $bw_tile_hover;
+}
+#puzzleHud #puzzlePrimaryButton:pressed {
+    background: $bw_tile_pressed;
+}
+#puzzleHud #puzzlePrimaryButton:disabled {
+    background: $bw_dark_soft;
+    border-color: $bw_dark_soft_border;
+    color: $bw_dark_muted;
+}
+#puzzleHud #puzzleIconButton, #puzzleHud #puzzleVoteButton {
+    background: transparent;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 8px;
+    padding: 5px;
+}
+#puzzleHud #puzzleIconButton:hover, #puzzleHud #puzzleVoteButton:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleHud #puzzleVoteButton:checked {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.30);
+}
+#puzzleHud #puzzleIconButton:disabled {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+#puzzleTrain #puzzleMoveBox {
+    background: $bw_paper;
+    border: none;
+    border-bottom: 1px solid $bw_border_soft;
+}
+#puzzleTrain #puzzleMoveBox QLabel#puzzleEmptyLabel {
+    color: $bw_muted;
+    font-size: 13px;
+    padding: 12px 2px;
+}
+#puzzleTrain #puzzleMoveList {
+    background: transparent;
+}
+#puzzleTrain #puzzleMoveList QTableWidget {
+    background: transparent;
+    border: none;
+    font-size: 13px;
+}
+#puzzleTrain #puzzleNavHost {
+    background: $bw_paper;
+    border: none;
+}
+/* ===== analysis page ===== */
+#analysisPanel {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+#analysisColumn {
+    background: $bw_paper;
+}
+#analysisHud {
+    background: $bw_dark;
+    border-bottom: 1px solid $bw_dark_border;
+}
+#analysisHud #evalControls {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+#analysisHud QToolButton#variantPicker {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: $bw_dark_text;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 8px;
+    padding: 5px 26px 5px 10px;
+    font-size: 13px;
+    font-weight: 500;
+}
+#analysisHud QToolButton#variantPicker:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#analysisHud QToolButton#variantPicker:pressed {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+#analysisHud #variantSetupSpin {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: $bw_dark_text;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 8px;
+}
+#analysisHud QPushButton#variantLoadButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-weight: 600;
+}
+#analysisHud #depthLabel {
+    color: $bw_dark_muted;
+    font-size: 12px;
+    font-weight: 500;
+}
+#analysisHud QComboBox#depthCombo {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: $bw_dark_text;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 8px;
+    padding: 4px 24px 4px 10px;
+    font-family: Consolas;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 24px;
+}
+#analysisHud QComboBox#depthCombo:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#analysisHud QComboBox#depthCombo::drop-down {
+    border: none;
+    width: 22px;
+}
+#analysisHud #evalValue {
+    color: #ffffff;
+    font-family: Consolas;
+    font-size: 40px;
+    font-weight: 700;
+    background: transparent;
+    border: none;
+    padding: 0px;
+}
+#analysisHud QCheckBox {
+    color: #dfe3e8;
+    font-size: 13px;
+    font-weight: 500;
+    spacing: 9px;
+}
+#analysisHud QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background-color: rgba(255, 255, 255, 0.055);
+}
+#analysisHud QCheckBox::indicator:checked {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    image: url("$icon_check_dark");
+}
+#analysisPage {
+    background: transparent;
+}
+#analysisToolbar QPushButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 0px;
+}
+#analysisToolbar QPushButton:hover {
+    background: $bw_tile_hover;
+}
+#analysisToolbar QPushButton:pressed {
+    background: $bw_tile_pressed;
+}
+#analysisToolbar QPushButton:disabled {
+    background: $bw_disabled_bg;
+    border-color: $bw_disabled_border;
+    border-bottom: 3px solid $bw_disabled_edge;
+}
+#analysisPage #movesCard {
+    background-color: $bw_input_bg;
+    border: 1px solid $bw_border_soft;
+    border-radius: 8px;
+}
+#analysisActionBar QPushButton#primaryButton {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+}
+#analysisActionBar QPushButton#primaryButton:hover {
+    background: $bw_primary_hover;
+}
+#analysisActionBar QPushButton#primaryButton:pressed {
+    background: $bw_primary_pressed;
+}
+#analysisActionBar QPushButton#primaryButton:disabled {
+    background: $bw_disabled_bg;
+    color: $bw_disabled_text;
+    border-color: $bw_disabled_border;
+    border-bottom-color: $bw_disabled_edge;
+}
+#analysisPage QProgressBar {
+    background-color: $bw_input_bg;
+    border: none;
+    border-radius: 2px;
+}
+#analysisPage QProgressBar::chunk {
+    background-color: $bw_ink;
+    border-radius: 2px;
+}
+/* ===== learn page ===== */
+#learnScroll {
+    background: transparent;
+    border: none;
+}
+#learnPage {
+    background: transparent;
+}
+#learnSectionLabel {
+    color: $bw_text;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 0px 2px;
+}
+#learnSectionRule {
+    background-color: $bw_border_soft;
+    border: none;
+}
+#learnCard {
+    background: $bw_paper;
+    border: 1px solid $bw_border;
+    border-radius: 14px;
+}
+#learnCard:hover {
+    background: $bw_tile_hover;
+    border-color: $bw_border_strong;
+}
+#learnCardTitle {
+    color: $bw_text;
+    font-size: 19px;
+    font-weight: 600;
+}
+#learnCardSubtitle {
+    color: $bw_muted;
+    font-size: 13px;
+}
+#learnCardIcon {
+    border-radius: 13px;
+}
+#learnCardIcon[tile="dark"] {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+}
+#learnCardIcon[tile="light"] {
+    background-color: $bw_input_bg;
+    border: 1px solid $bw_input_border;
+}
+#learnBadge {
+    border-radius: 13px;
+    padding: 3px 11px;
+    font-size: 12px;
+    font-weight: 600;
+}
+#learnBadge[status="done"] {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+}
+#learnBadge[status="active"] {
+    background-color: $bw_seg_bg;
+    color: $bw_text;
+    border: 1px solid $bw_seg_border;
+}
+#learnBadge[status="new"] {
+    background-color: transparent;
+    color: $bw_muted;
+    border: 1px solid $bw_border;
+}
+#learnDetail {
+    background: transparent;
+}
+#learnDetailPanel {
+    background: transparent;
+    border-left: 1px solid $bw_panel_border;
+}
+#learnHud {
+    background: $bw_dark;
+    border-bottom: 1px solid $bw_dark_border;
+}
+#learnHud #learnBackButton {
+    background-color: $bw_dark_soft;
+    border: 1px solid $bw_dark_soft_border;
+    border-radius: 8px;
+    padding: 0px;
+}
+#learnHud #learnBackButton:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+#learnHud #learnLessonTitle {
+    color: $bw_dark_text;
+    font-size: 18px;
+    font-weight: 600;
+}
+#learnHud #learnLessonSubtitle {
+    color: $bw_dark_muted;
+    font-size: 12px;
+}
+#learnHud #learnStepLabel {
+    color: $bw_dark_muted;
+    font-size: 11px;
+    font-weight: 600;
+}
+#learnHud #learnProgress {
+    background-color: rgba(255, 255, 255, 0.16);
+    border: none;
+    border-radius: 3px;
+    min-height: 6px;
+    max-height: 6px;
+}
+#learnHud #learnProgress::chunk {
+    background-color: #ffffff;
+    border-radius: 3px;
+}
+#learnContent {
+    background: $bw_paper;
+}
+#learnContent #learnNote {
+    color: $bw_muted;
+    font-size: 13px;
+}
+#learnContent #learnInstruction {
+    color: $bw_text;
+    font-size: 15px;
+    font-weight: 600;
+}
+#learnContent #learnFeedback {
+    color: $bw_muted;
+    font-size: 12px;
+}
+#learnContent #learnFeedback[state="error"] {
+    color: $danger;
+}
+#learnContent #learnFeedback[state="success"] {
+    color: $success;
+    font-weight: 600;
+}
+#learnContent QPushButton#learnPrimaryButton {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+}
+#learnContent QPushButton#learnPrimaryButton:hover {
+    background: $bw_primary_hover;
+}
+#learnContent QPushButton#learnPrimaryButton:pressed {
+    background: $bw_primary_pressed;
+}
+/* ===== puzzle hub ===== */
+#puzzleScroll {
+    background: transparent;
+    border: none;
+}
+#puzzleStage {
+    background: $bw_dark;
+}
+#puzzleStage QLabel#puzzleHeroTitle {
+    color: #f5f6f8;
+    font-size: 18px;
+    font-weight: 600;
+}
+#puzzleStage #puzzleHeroRatingCaption {
+    color: $bw_dark_muted;
+    font-size: 12px;
+    font-weight: 500;
+}
+#puzzleStage #puzzleHeroRating {
+    color: #ffffff;
+    font-family: Consolas;
+    font-size: 104px;
+    font-weight: 700;
+    letter-spacing: -2px;
+}
+#puzzleStage #puzzleHeroSub {
+    color: $bw_dark_muted;
+    font-size: 12px;
+}
+#puzzleStageGear {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    padding: 0px;
+}
+#puzzleStageGear:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleStageGear:checked {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+#puzzleStage QPushButton#puzzlePrimaryButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 9px;
+    padding: 0px 20px;
+    font-size: 14px;
+    font-weight: 700;
+}
+#puzzleStage QPushButton#puzzlePrimaryButton:hover {
+    background: $bw_tile_hover;
+}
+#puzzleStage QPushButton#puzzlePrimaryButton:pressed {
+    background: $bw_tile_pressed;
+}
+#puzzleStage QPushButton#puzzlePrimaryButton:disabled {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: rgba(255, 255, 255, 0.45);
+}
+#puzzleStage QPushButton#puzzleGhostButton {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
+    color: #cfd4da;
+    padding: 0px 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+#puzzleStage QPushButton#puzzleGhostButton:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleStage QPushButton#puzzleSecondaryButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 9px;
+    padding: 0px 18px;
+    font-size: 14px;
+    font-weight: 600;
+}
+#puzzleStage #puzzleSettings {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+}
+#puzzleStage #puzzleSettings QLabel {
+    color: #cfd4da;
+}
+#puzzleStage #puzzleSettings QCheckBox {
+    color: #f5f6f8;
+    font-size: 13px;
+    spacing: 8px;
+}
+#puzzleStage #puzzleSettings QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+#puzzleStage #puzzleSettings QCheckBox::indicator:hover {
+    border-color: rgba(255, 255, 255, 0.62);
+}
+#puzzleStage #puzzleSettings QCheckBox::indicator:checked {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    image: url("$icon_check_dark");
+}
+#puzzleSettingsPopupFrame {
+    background: transparent;
+    border: none;
+}
+QListWidget#puzzleSettingsList {
+    background-color: $surface_alt;
+    color: $text;
+    border: 1px solid $border_strong;
+    border-radius: 8px;
+    padding: 4px;
+    outline: none;
+}
+QListWidget#puzzleSettingsList::item {
+    padding: 4px 8px;
+    border-radius: 5px;
+    color: $text;
+}
+QListWidget#puzzleSettingsList::item:hover {
+    background-color: $hover;
+    color: $text;
+}
+QListWidget#puzzleSettingsList::item:selected {
+    background-color: $accent_soft;
+    color: $text;
+}
+#puzzleSheet {
+    background: $bw_paper;
+    border-left: 1px solid $bw_panel_border;
+}
+#puzzleSheet #puzzleDailyCard,
+#puzzleSheet #puzzleChallengeCard,
+#puzzleSheet #puzzleRecordsCard {
+    border-bottom: 1px solid $bw_border;
+}
+#puzzleSheet #puzzleModeIcon {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+    border-radius: 8px;
+}
+#puzzleSheet #puzzleModeTitle {
+    color: $bw_text;
+    font-size: 18px;
+    font-weight: 600;
+}
+#puzzleSheet #puzzleModeButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 0px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+#puzzleSheet #puzzleModeButton:hover {
+    background: $bw_tile_hover;
+}
+#puzzleSheet #puzzleModeButton:pressed {
+    background: $bw_tile_pressed;
+}
+#puzzleSheet #puzzleModeButton[primary="true"] {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    font-weight: 700;
+}
+#puzzleSheet #puzzleModeButton[primary="true"]:hover {
+    background: $bw_primary_hover;
+}
+#puzzleSheet #puzzleModeButton[primary="true"]:pressed {
+    background: $bw_primary_pressed;
+}
+#puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    font-weight: 700;
+}
+#puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton:hover {
+    background: $bw_primary_hover;
+}
+#puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton:pressed {
+    background: $bw_primary_pressed;
+}
+#puzzleChallengeCombo {
+    background-color: $bw_input_bg;
+    border: 1px solid $bw_input_border;
+    border-bottom: 3px solid $bw_input_edge;
+    border-radius: 8px;
+    color: $bw_text;
+    padding: 4px 28px 4px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+#puzzleLibraryBox {
+    background: transparent;
+    border: none;
+}
+#puzzleLibraryEmpty {
+    border: 1px dashed $bw_border_strong;
+    border-radius: 10px;
+    background-color: $bw_input_bg;
+}
+#puzzleImportButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    padding: 0px 22px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+#puzzleImportButton:hover {
+    background: $bw_tile_hover;
+}
+#puzzleImportButton:pressed {
+    background: $bw_tile_pressed;
+}
 """
 )
 
@@ -1734,6 +2822,7 @@ def _icon_url(parts):
 def _stylesheet(theme):
     tokens = dict(_TOKENS[theme])
     tokens["icon_check"] = _icon_url(_CHECK_ICONS[theme])
+    tokens["icon_check_dark"] = _icon_url(("assets", "icons", "check_dark.svg"))
     tokens["icon_chevron_down"] = _icon_url(_CHEVRON_PATH)
     tokens["icon_chevron_up"] = _icon_url(_CHEVRON_UP_PATH)
     return _TEMPLATE.substitute(tokens)

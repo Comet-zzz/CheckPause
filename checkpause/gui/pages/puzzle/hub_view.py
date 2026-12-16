@@ -1,4 +1,8 @@
-from PySide6.QtCore import QSize, Qt, Signal
+import math
+import time
+
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -6,14 +10,17 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
-    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
-from checkpause.gui.icons import action_icon
-from checkpause.gui.layouts import HOME_MAX_WIDTH
+from checkpause.assets import DEFAULT_PIECE_SET
+from checkpause.gui.icons import action_icon, piece_pixmap
+from checkpause.gui.layouts import SIDE_PANEL_WIDTH
 from checkpause.gui.pages.puzzle.shared import (
     _CollectionCard,
     _ModeCard,
@@ -21,6 +28,231 @@ from checkpause.gui.pages.puzzle.shared import (
 )
 from checkpause.gui.theme import LIGHT
 from checkpause.i18n import t
+
+
+class _StagePattern(QWidget):
+    """Fading checker patch behind the top-right corner of the rating stage."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        size = 32.0
+        angle = math.radians(14.0)
+        cos_a = math.cos(angle)
+        sin_a = math.sin(angle)
+        origin_x = self.width() + 6.0
+        origin_y = -24.0
+        painter.translate(origin_x, origin_y)
+        painter.rotate(14.0)
+        for row in range(0, 9):
+            for col in range(0, 15):
+                center_x = -col * size - size / 2.0
+                center_y = row * size + size / 2.0
+                screen_x = origin_x + center_x * cos_a - center_y * sin_a
+                screen_y = origin_y + center_x * sin_a + center_y * cos_a
+                if not (0 <= screen_x <= self.width() and 0 <= screen_y <= self.height()):
+                    continue
+                nx = screen_x / max(1.0, self.width())
+                ny = screen_y / max(1.0, self.height())
+                fade = 1.28 - (0.62 * nx + 0.56 * ny)
+                fade = max(0.0, min(1.0, fade))
+                if fade <= 0:
+                    continue
+                noise = ((col * 73856093) ^ (row * 19349663)) & 0xFFFF
+                noise = noise / 65535.0
+                if noise < 0.08 + 0.55 * (1.28 - fade):
+                    continue
+                alpha = round(17 * fade * (0.72 + 0.28 * noise))
+                if alpha <= 0:
+                    continue
+                if (row + col) % 2 == 0:
+                    painter.fillRect(
+                        -col * size - size,
+                        row * size,
+                        size,
+                        size,
+                        QColor(255, 255, 255, alpha),
+                    )
+
+
+class _MiniBoardArt(QWidget):
+    """Small decorative board with a knight for the daily section."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(104, 104)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.translate(self.width() / 2.0, self.height() / 2.0)
+        painter.rotate(-4.0)
+        size = 88.0
+        x0 = -size / 2.0
+        y0 = -size / 2.0
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#101215"))
+        painter.drawRoundedRect(QRectF(x0 - 5, y0 - 5, size + 10, size + 10), 7, 7)
+        square = size / 4.0
+        light = QColor("#dee3e6")
+        dark = QColor("#8ca2ad")
+        for row in range(4):
+            for col in range(4):
+                painter.setBrush(light if (row + col) % 2 == 0 else dark)
+                painter.drawRect(QRectF(x0 + col * square, y0 + row * square, square, square))
+        pixmap = piece_pixmap(DEFAULT_PIECE_SET, "wN", 64)
+        painter.drawPixmap(
+            int(-pixmap.width() / 2.0),
+            int(-pixmap.height() / 2.0) - 1,
+            pixmap,
+        )
+
+
+class _QueenArt(QWidget):
+    """Large queen silhouette with a dashed halo on the rating stage."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(230, 240)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        pen = QPen(QColor(255, 255, 255, 42))
+        pen.setWidthF(1.2)
+        pen.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(QRectF(24.0, 30.0, 182.0, 182.0))
+        pixmap = piece_pixmap(DEFAULT_PIECE_SET, "wQ", 204)
+        painter.translate(self.width() / 2.0, self.height() / 2.0 + 2.0)
+        painter.rotate(-6.0)
+        painter.drawPixmap(int(-pixmap.width() / 2.0), int(-pixmap.height() / 2.0), pixmap)
+
+
+class _SettingsPopup(QFrame):
+    picked = Signal(int)
+    dismissed = Signal()
+    ITEM_HEIGHT = 30
+
+    def __init__(self, parent=None):
+        super().__init__(
+            parent,
+            Qt.WindowType.Popup
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.NoDropShadowWindowHint,
+        )
+        self.setObjectName("puzzleSettingsPopupFrame")
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self.list = QListWidget()
+        self.list.setObjectName("puzzleSettingsList")
+        self.list.setFrameShape(QFrame.Shape.NoFrame)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setUniformItemSizes(True)
+        self.list.itemClicked.connect(
+            lambda item: self.picked.emit(item.data(Qt.ItemDataRole.UserRole))
+        )
+        self.list.installEventFilter(self)
+        layout.addWidget(self.list)
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.dismissed.emit()
+
+    def eventFilter(self, watched, event):
+        if watched is self.list and event.type() == QEvent.Type.KeyPress:
+            if event.key() == Qt.Key.Key_Escape:
+                self.hide()
+                return True
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                row = self.list.currentRow()
+                if row >= 0:
+                    self.picked.emit(row)
+                return True
+        return super().eventFilter(watched, event)
+
+
+class _SettingsCombo(QComboBox):
+    """Combobox whose popup list opens straight below the field."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("puzzleRange")
+        self._popup = _SettingsPopup(self)
+        self._popup.picked.connect(self._choose)
+        self._popup.dismissed.connect(self._on_dismissed)
+        self._ignore_dismiss = False
+        self._dismissed_at = 0.0
+        self._swallow_release = False
+
+    def _on_dismissed(self):
+        if not self._ignore_dismiss:
+            self._dismissed_at = time.monotonic()
+
+    def _choose(self, row):
+        if 0 <= row < self.count():
+            self.setCurrentIndex(row)
+        self._ignore_dismiss = True
+        try:
+            self.hidePopup()
+        finally:
+            self._ignore_dismiss = False
+
+    def mousePressEvent(self, event):
+        if self._popup.isVisible() or time.monotonic() - self._dismissed_at < 0.2:
+            self._dismissed_at = 0.0
+            self._ignore_dismiss = True
+            try:
+                self.hidePopup()
+            finally:
+                self._ignore_dismiss = False
+            self._swallow_release = True
+            event.accept()
+            return
+        self._swallow_release = False
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._swallow_release:
+            self._swallow_release = False
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def showPopup(self):
+        if self.count() <= 0:
+            return
+        self._dismissed_at = 0.0
+        popup_list = self._popup.list
+        popup_list.clear()
+        for row in range(self.count()):
+            item = QListWidgetItem(self.itemText(row))
+            item.setData(Qt.ItemDataRole.UserRole, row)
+            item.setSizeHint(QSize(0, self._popup.ITEM_HEIGHT))
+            popup_list.addItem(item)
+        popup_list.setCurrentRow(self.currentIndex())
+        height = min(300, popup_list.count() * self._popup.ITEM_HEIGHT + 10)
+        self._popup.resize(self.width(), height)
+        self._popup.move(self.mapToGlobal(QPoint(0, self.height())))
+        self._popup.show()
+        popup_list.setFocus()
+
+    def hidePopup(self):
+        self._popup.hide()
+
+    def hideEvent(self, event):
+        self._popup.hide()
+        super().hideEvent(event)
 
 
 class _HubView(_NoticeMixin, QWidget):
@@ -60,32 +292,33 @@ class _HubView(_NoticeMixin, QWidget):
         self.retranslate(self._language)
 
     def _build(self):
-        scroll = QScrollArea()
-        scroll.setObjectName("puzzleScroll")
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        host = QWidget()
-        host_layout = QVBoxLayout(host)
-        host_layout.setContentsMargins(0, 0, 0, 0)
-        inner = QWidget()
-        inner.setObjectName("puzzleHub")
-        inner.setMaximumWidth(HOME_MAX_WIDTH)
-        self._inner = inner
-        layout = QVBoxLayout(inner)
-        layout.setContentsMargins(32, 28, 32, 32)
-        layout.setSpacing(18)
-        layout.addWidget(self._build_notice())
-        layout.addWidget(self._build_hero())
-        layout.addWidget(self._build_settings())
-        layout.addLayout(self._build_modes())
-        layout.addWidget(self._build_library())
-        layout.addStretch(1)
-        host_layout.addWidget(inner, 0, Qt.AlignmentFlag.AlignHCenter)
-        host_layout.addStretch(1)
-        scroll.setWidget(host)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
+        outer.setSpacing(0)
+        outer.addWidget(self._build_notice())
+
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(0)
+
+        self._settings = self._build_settings()
+        body.addWidget(self._build_stage(), 1)
+
+        sheet = QFrame()
+        sheet.setObjectName("puzzleSheet")
+        sheet.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        sheet.setFixedWidth(SIDE_PANEL_WIDTH)
+        sheet_layout = QVBoxLayout(sheet)
+        sheet_layout.setContentsMargins(0, 0, 0, 0)
+        sheet_layout.setSpacing(0)
+        self._build_cards()
+        sheet_layout.addWidget(self._daily_card, 34)
+        sheet_layout.addWidget(self._challenge_card, 24)
+        sheet_layout.addWidget(self._records_card, 17)
+        self._library_box = self._build_library()
+        sheet_layout.addWidget(self._library_box, 25)
+        body.addWidget(sheet)
+        outer.addLayout(body, 1)
 
     def _build_notice(self):
         self._notice = QLabel()
@@ -94,86 +327,103 @@ class _HubView(_NoticeMixin, QWidget):
         self._notice.setVisible(False)
         return self._notice
 
-    def _build_hero(self):
+    def _build_stage(self):
+        stage = QFrame()
+        stage.setObjectName("puzzleStage")
+        stage.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._stage = stage
+        stage.installEventFilter(self)
+        self._stage_pattern = _StagePattern(stage)
+        self._stage_pattern.lower()
+        layout = QVBoxLayout(stage)
+        layout.setContentsMargins(28, 24, 24, 24)
+        layout.setSpacing(10)
+
         self._btn_settings = QPushButton()
-        self._btn_settings.setObjectName("puzzleIconButton")
+        self._btn_settings.setObjectName("puzzleStageGear")
         self._btn_settings.setCheckable(True)
         self._btn_settings.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_settings.setFixedSize(30, 30)
+        self._btn_settings.setFixedSize(36, 36)
         self._btn_settings.setIconSize(QSize(18, 18))
         self._btn_settings.toggled.connect(self._toggle_settings)
 
-        hero = QFrame()
-        hero.setObjectName("puzzleHero")
-        hero_layout = QGridLayout(hero)
-        hero_layout.setContentsMargins(24, 20, 24, 20)
-        hero_layout.setHorizontalSpacing(24)
-        hero_layout.setVerticalSpacing(12)
         self._hero_icon = QLabel()
-        self._hero_icon.setFixedSize(20, 20)
+        self._hero_icon.setFixedSize(22, 22)
         self._hero_title = QLabel()
         self._hero_title.setObjectName("puzzleHeroTitle")
-        title_row = QHBoxLayout()
-        title_row.setSpacing(8)
-        title_row.addWidget(self._hero_icon)
-        title_row.addWidget(self._hero_title)
-        title_row.addStretch(1)
-        hero_layout.addLayout(title_row, 0, 0)
-        hero_layout.addWidget(self._build_rating_box(), 1, 0, Qt.AlignmentFlag.AlignLeft)
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(10)
+        header.addWidget(self._hero_icon)
+        header.addWidget(self._hero_title)
+        header.addStretch(1)
+        header.addWidget(self._btn_settings)
+        layout.addLayout(header)
+
+        left = QVBoxLayout()
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(0)
+        left.addWidget(self._build_rating_box())
+
         self._hero_sub = QLabel()
         self._hero_sub.setObjectName("puzzleHeroSub")
         self._hero_sub.setWordWrap(True)
-        hero_layout.addWidget(self._hero_sub, 1, 0, Qt.AlignmentFlag.AlignLeft)
-        hero_layout.addLayout(
-            self._build_hero_actions(),
-            1,
-            1,
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom,
-        )
-        hero_layout.addWidget(
-            self._btn_settings,
-            0,
-            1,
-            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-        )
-        hero_layout.setColumnStretch(0, 1)
-        return hero
+        self._hero_sub.setVisible(False)
+        left.addWidget(self._hero_sub)
+
+        actions_host = QWidget()
+        actions_layout = self._build_hero_actions()
+        actions_layout.setContentsMargins(0, 22, 0, 0)
+        actions_host.setLayout(actions_layout)
+        left.addWidget(actions_host)
+
+        main = QHBoxLayout()
+        main.setContentsMargins(0, 0, 0, 0)
+        main.setSpacing(18)
+        main.addLayout(left, 1)
+        main.addWidget(_QueenArt(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        layout.addStretch(1)
+        layout.addLayout(main)
+        layout.addStretch(1)
+        self._settings.setParent(stage)
+        self._place_settings()
+        return stage
 
     def _build_rating_box(self):
         self._rating_box = QWidget()
-        rating_layout = QHBoxLayout(self._rating_box)
+        rating_layout = QVBoxLayout(self._rating_box)
         rating_layout.setContentsMargins(0, 0, 0, 0)
-        rating_layout.setSpacing(8)
+        rating_layout.setSpacing(4)
         self._rating_caption = QLabel()
         self._rating_caption.setObjectName("puzzleHeroRatingCaption")
         self._rating_value = QLabel("—")
         self._rating_value.setObjectName("puzzleHeroRating")
-        rating_layout.addWidget(self._rating_caption, 0, Qt.AlignmentFlag.AlignBottom)
-        rating_layout.addWidget(self._rating_value, 0, Qt.AlignmentFlag.AlignBottom)
-        rating_layout.addStretch(1)
+        rating_layout.addWidget(self._rating_caption, 0, Qt.AlignmentFlag.AlignLeft)
+        rating_layout.addWidget(self._rating_value, 0, Qt.AlignmentFlag.AlignLeft)
         return self._rating_box
 
     def _build_hero_actions(self):
         self._btn_train = QPushButton()
         self._btn_train.setObjectName("puzzlePrimaryButton")
-        self._btn_train.setMinimumWidth(132)
-        self._btn_train.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_train.clicked.connect(self.train_requested.emit)
         self._btn_practice = QPushButton()
         self._btn_practice.setObjectName("puzzleGhostButton")
-        self._btn_practice.setMinimumWidth(132)
-        self._btn_practice.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_practice.clicked.connect(self.practice_requested.emit)
         self._btn_signin = QPushButton()
         self._btn_signin.setObjectName("puzzleSecondaryButton")
-        self._btn_signin.setMinimumWidth(132)
-        self._btn_signin.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_signin.clicked.connect(self.sign_in_requested.emit)
+        for button, handler in (
+            (self._btn_train, self.train_requested.emit),
+            (self._btn_practice, self.practice_requested.emit),
+            (self._btn_signin, self.sign_in_requested.emit),
+        ):
+            button.setFixedHeight(44)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(handler)
         actions = QHBoxLayout()
-        actions.setSpacing(8)
-        actions.addWidget(self._btn_train)
-        actions.addWidget(self._btn_practice)
-        actions.addWidget(self._btn_signin)
+        actions.setContentsMargins(0, 0, 0, 0)
+        actions.setSpacing(10)
+        actions.addWidget(self._btn_train, 1)
+        actions.addWidget(self._btn_practice, 1)
+        actions.addWidget(self._btn_signin, 1)
         return actions
 
     def _build_settings(self):
@@ -184,74 +434,80 @@ class _HubView(_NoticeMixin, QWidget):
         settings.setHorizontalSpacing(10)
         settings.setVerticalSpacing(8)
         self._difficulty_label = QLabel()
-        self._difficulty = QComboBox()
-        self._difficulty.setObjectName("puzzleRange")
+        self._difficulty = _SettingsCombo()
         self._difficulty.currentIndexChanged.connect(
             lambda _index: self.difficulty_changed.emit(self._difficulty.currentData() or "normal")
         )
         self._theme_label = QLabel()
-        self._theme_filter = QComboBox()
-        self._theme_filter.setObjectName("puzzleRange")
+        self._theme_filter = _SettingsCombo()
         self._theme_filter.currentIndexChanged.connect(
             lambda _index: self.theme_filter_changed.emit(self._theme_filter.currentData() or "")
         )
         self._auto_next = QCheckBox()
         self._auto_next.toggled.connect(self.auto_next_changed.emit)
-        settings.addWidget(self._difficulty_label, 0, 0)
-        settings.addWidget(self._difficulty, 0, 1)
-        settings.addWidget(self._theme_label, 0, 2)
-        settings.addWidget(self._theme_filter, 0, 3)
-        settings.addWidget(self._auto_next, 1, 0, 1, 4)
+        settings.addWidget(self._auto_next, 0, 0, 1, 4)
+        settings.addWidget(self._difficulty_label, 1, 0)
+        settings.addWidget(self._difficulty, 1, 1)
+        settings.addWidget(self._theme_label, 1, 2)
+        settings.addWidget(self._theme_filter, 1, 3)
         settings.setColumnStretch(1, 1)
         settings.setColumnStretch(3, 1)
         self._settings.setVisible(False)
         return self._settings
 
-    def _build_modes(self):
-        modes = QHBoxLayout()
-        modes.setSpacing(12)
+    def _build_cards(self):
         self._records_card = _ModeCard(
             "puzzle_home_records",
             "puzzle_mode_view",
             "list",
+            layout_mode="row",
         )
+        self._records_card.setObjectName("puzzleRecordsCard")
         self._records_card.clicked.connect(self.profile_requested.emit)
+
         self._daily_card = _ModeCard(
             "puzzle_home_daily",
-            "puzzle_mode_start",
+            "puzzle_daily_start",
             "play",
+            layout_mode="daily",
         )
+        self._daily_card.setObjectName("puzzleDailyCard")
+        self._daily_card.button.setProperty("primary", True)
+        self._daily_card.add_control(_MiniBoardArt())
         self._daily_card.clicked.connect(self.daily_requested.emit)
+
         self._challenge_card = _ModeCard(
             "puzzle_home_challenge",
-            "puzzle_mode_start",
+            "puzzle_challenge_start",
             "learn_swords",
+            layout_mode="challenge",
         )
+        self._challenge_card.setObjectName("puzzleChallengeCard")
         self._challenge = QComboBox()
-        self._challenge.setObjectName("puzzleRange")
+        self._challenge.setObjectName("puzzleChallengeCombo")
+        self._challenge.setFixedHeight(40)
         self._challenge_card.add_control(self._challenge)
         self._challenge_card.clicked.connect(
             lambda: self.challenge_requested.emit(self._challenge.currentData() or "storm")
         )
-        modes.addWidget(self._records_card, 1)
-        modes.addWidget(self._daily_card, 1)
-        modes.addWidget(self._challenge_card, 1)
-        return modes
 
     def _build_library(self):
         self._library_box = QFrame()
         self._library_box.setObjectName("puzzleLibraryBox")
+        self._library_box.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         library_layout = QVBoxLayout(self._library_box)
-        library_layout.setContentsMargins(16, 14, 16, 16)
-        library_layout.setSpacing(10)
+        library_layout.setContentsMargins(20, 16, 20, 18)
+        library_layout.setSpacing(12)
         collections_header = QHBoxLayout()
-        collections_header.setSpacing(8)
+        collections_header.setSpacing(10)
         self._collections_icon = QLabel()
-        self._collections_icon.setFixedSize(18, 18)
+        self._collections_icon.setObjectName("puzzleModeIcon")
+        self._collections_icon.setFixedSize(32, 32)
+        self._collections_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._collections_label = QLabel()
         self._collections_label.setObjectName("puzzleModeTitle")
         self._btn_library = QPushButton()
-        self._btn_library.setObjectName("puzzleGhostButton")
+        self._btn_library.setObjectName("puzzleModeButton")
         self._btn_library.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_library.clicked.connect(self.library_requested.emit)
         collections_header.addWidget(self._collections_icon)
@@ -265,28 +521,57 @@ class _HubView(_NoticeMixin, QWidget):
         self._collection_grid.setColumnStretch(0, 1)
         self._collection_grid.setColumnStretch(1, 1)
         library_layout.addLayout(self._collection_grid)
-        self._empty_card = QWidget()
+        self._empty_card = QFrame()
         self._empty_card.setObjectName("puzzleLibraryEmpty")
         empty_layout = QVBoxLayout(self._empty_card)
-        empty_layout.setContentsMargins(16, 18, 16, 18)
+        empty_layout.setContentsMargins(12, 12, 12, 12)
         empty_layout.setSpacing(10)
         self._import_button = QPushButton()
-        self._import_button.setObjectName("puzzleSecondaryButton")
+        self._import_button.setObjectName("puzzleImportButton")
+        self._import_button.setFixedHeight(40)
         self._import_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._import_button.clicked.connect(self.import_requested.emit)
         empty_layout.addWidget(self._import_button, 0, Qt.AlignmentFlag.AlignHCenter)
         self._empty_card.setVisible(False)
-        library_layout.addWidget(self._empty_card)
+        library_layout.addWidget(self._empty_card, 1)
         return self._library_box
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        width = max(0, min(1180, self.width() - 64))
-        if self._inner.width() != width:
-            self._inner.setFixedWidth(width)
+    def eventFilter(self, watched, event):
+        if watched is self._stage and event.type() == QEvent.Type.Resize:
+            self._place_stage_pattern()
+            self._place_settings()
+        return super().eventFilter(watched, event)
+
+    def _place_stage_pattern(self):
+        width = max(1, self._stage.width())
+        height = max(1, self._stage.height())
+        pattern_width = min(360, width)
+        pattern_height = min(240, height)
+        self._stage_pattern.setGeometry(width - pattern_width, 0, pattern_width, pattern_height)
+        self._stage_pattern.lower()
+
+    def _place_settings(self):
+        left = 28
+        right = 24
+        top = 24 + 36 + 10
+        width = max(1, self._stage.width() - left - right)
+        self._settings.setFixedWidth(width)
+        layout = self._settings.layout()
+        if layout is not None:
+            layout.activate()
+        height = self._settings.sizeHint().height()
+        self._settings.setGeometry(left, top, width, height)
+        if self._settings.isVisible():
+            self._settings.raise_()
 
     def _toggle_settings(self, visible):
-        self._settings.setVisible(bool(visible))
+        visible = bool(visible)
+        if visible:
+            self._place_settings()
+            self._settings.show()
+            self._settings.raise_()
+        else:
+            self._settings.hide()
 
     def set_online(self, online, rating=None):
         self._online = bool(online)
@@ -349,9 +634,14 @@ class _HubView(_NoticeMixin, QWidget):
 
     def apply_icons(self, theme):
         self._theme = theme
-        self._btn_settings.setIcon(action_icon(theme, "settings", size=18))
-        self._hero_icon.setPixmap(action_icon(theme, "puzzle", size=20).pixmap(20, 20))
-        self._collections_icon.setPixmap(action_icon(theme, "book", size=18).pixmap(18, 18))
+        self._btn_settings.setIcon(action_icon(theme, "settings", size=18, color="#cfd4da"))
+        self._hero_icon.setPixmap(
+            action_icon(theme, "puzzle", size=22, color="#f4f5f7").pixmap(22, 22)
+        )
+        icon = action_icon(theme, "book", size=16, color="#ffffff").pixmap(16, 16)
+        self._collections_icon.setPixmap(icon)
+        self._import_button.setIcon(action_icon(theme, "import", size=16, color="#12151a"))
+        self._import_button.setIconSize(QSize(16, 16))
         for card in (self._records_card, self._daily_card, self._challenge_card):
             card.apply_icons(theme)
 

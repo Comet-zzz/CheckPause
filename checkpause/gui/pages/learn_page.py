@@ -25,24 +25,24 @@ from checkpause.core.pieces import PAWN, WHITE, Move, square_rank
 from checkpause.data.learn import load_progress, save_lesson_progress
 from checkpause.data.lessons import SECTIONS, load_lessons
 from checkpause.gui.icons import action_icon
-from checkpause.gui.layouts import HOME_MAX_WIDTH, BoardWorkspace
+from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.sound import SoundSettingsMixin
-from checkpause.gui.theme import DARK, LIGHT
+from checkpause.gui.theme import DARK, LIGHT, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.i18n import t
 
 LEARN_TONES = {
     LIGHT: {
-        "pieces": "#4a657f",
-        "basics": "#4f7863",
-        "advanced": "#8a6a3f",
-        "mates": "#7a536e",
+        "pieces": "dark",
+        "basics": "light",
+        "advanced": "dark",
+        "mates": "light",
     },
     DARK: {
-        "pieces": "#5d7f9d",
-        "basics": "#5f8f77",
-        "advanced": "#a17f4f",
-        "mates": "#946b85",
+        "pieces": "dark",
+        "basics": "light",
+        "advanced": "dark",
+        "mates": "light",
     },
 }
 
@@ -61,10 +61,11 @@ class _LearnCard(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setMinimumHeight(84)
+        self.setMinimumHeight(122)
 
         self._icon = QLabel()
-        self._icon.setFixedSize(54, 54)
+        self._icon.setObjectName("learnCardIcon")
+        self._icon.setFixedSize(64, 64)
         self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
@@ -80,6 +81,7 @@ class _LearnCard(QFrame):
         self._badge.setObjectName("learnBadge")
         self._badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._badge.setFixedHeight(26)
 
         text_layout = QVBoxLayout()
         text_layout.setContentsMargins(0, 0, 0, 0)
@@ -88,8 +90,8 @@ class _LearnCard(QFrame):
         text_layout.addWidget(self._subtitle)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(14)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(18)
         layout.addWidget(self._icon)
         layout.addLayout(text_layout, 1)
         layout.addWidget(self._badge, 0, Qt.AlignmentFlag.AlignTop)
@@ -99,10 +101,15 @@ class _LearnCard(QFrame):
 
     def apply_theme(self, theme):
         self._theme = theme
-        tone = LEARN_TONES.get(theme, LEARN_TONES[LIGHT]).get(self._lesson.section, "#4a657f")
-        self._icon.setStyleSheet(f"background-color: {tone}; border-radius: 14px;")
-        icon = action_icon(theme, self._lesson.icon, size=26, color="#ffffff")
-        self._icon.setPixmap(icon.pixmap(QSize(26, 26)))
+        tone = LEARN_TONES.get(theme, LEARN_TONES[LIGHT]).get(self._lesson.section, "dark")
+        dark_tile = tone == "dark"
+        self._icon.setProperty("tile", tone)
+        self._icon.setProperty("slug", tone)
+        self._icon.style().unpolish(self._icon)
+        self._icon.style().polish(self._icon)
+        color = "#ffffff" if dark_tile else token_color(theme, "bw_ink")
+        icon = action_icon(theme, self._lesson.icon, size=30, color=color)
+        self._icon.setPixmap(icon.pixmap(QSize(30, 30)))
 
     def retranslate(self, language):
         self._language = language
@@ -197,13 +204,22 @@ class LearnPage(SoundSettingsMixin, QWidget):
         inner.setObjectName("learnPage")
         layout = QVBoxLayout(inner)
         layout.setContentsMargins(32, 28, 32, 32)
-        layout.setSpacing(18)
+        layout.setSpacing(14)
 
         for section in SECTIONS:
             section_label = QLabel()
             section_label.setObjectName("learnSectionLabel")
             section_label.setProperty("title_key", section["title_key"])
-            layout.addWidget(section_label)
+            section_row = QHBoxLayout()
+            section_row.setContentsMargins(2, 8, 2, 0)
+            section_row.setSpacing(14)
+            rule = QFrame()
+            rule.setObjectName("learnSectionRule")
+            rule.setFixedHeight(1)
+            rule.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            section_row.addWidget(section_label)
+            section_row.addWidget(rule, 1)
+            layout.addLayout(section_row)
 
             grid = QGridLayout()
             grid.setContentsMargins(0, 0, 0, 0)
@@ -223,7 +239,6 @@ class LearnPage(SoundSettingsMixin, QWidget):
             layout.addLayout(grid)
 
         layout.addStretch(1)
-        inner.setMaximumWidth(HOME_MAX_WIDTH)
 
         host = QWidget()
         host_layout = QHBoxLayout(host)
@@ -249,7 +264,7 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._btn_back.clicked.connect(self._back_to_grid)
 
         self._lesson_icon = QLabel()
-        self._lesson_icon.setFixedSize(54, 54)
+        self._lesson_icon.setFixedSize(44, 44)
         self._lesson_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._lesson_title = QLabel()
@@ -265,8 +280,9 @@ class LearnPage(SoundSettingsMixin, QWidget):
 
         header_row = QHBoxLayout()
         header_row.setContentsMargins(0, 0, 0, 0)
-        header_row.setSpacing(12)
-        header_row.addWidget(self._lesson_icon)
+        header_row.setSpacing(10)
+        header_row.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
+        header_row.addWidget(self._lesson_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addLayout(title_box, 1)
 
         self._step_label = QLabel()
@@ -282,13 +298,13 @@ class LearnPage(SoundSettingsMixin, QWidget):
         progress_row.addWidget(self._step_label)
         progress_row.addWidget(self._step_progress, 1, Qt.AlignmentFlag.AlignVCenter)
 
-        header_card = QFrame()
-        header_card.setObjectName("learnPanel")
-        header_layout = QVBoxLayout(header_card)
-        header_layout.setContentsMargins(16, 14, 16, 14)
-        header_layout.setSpacing(10)
-        header_layout.addLayout(header_row)
-        header_layout.addLayout(progress_row)
+        hud = QFrame()
+        hud.setObjectName("learnHud")
+        hud_layout = QVBoxLayout(hud)
+        hud_layout.setContentsMargins(14, 12, 14, 12)
+        hud_layout.setSpacing(10)
+        hud_layout.addLayout(header_row)
+        hud_layout.addLayout(progress_row)
 
         self._advance_timer = QTimer(self)
         self._advance_timer.setSingleShot(True)
@@ -298,15 +314,17 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._board = BoardWidget()
         self._sound_target = self._board
         self._board.set_lesson_mode(True)
+        self._board.detach_navigation()
+        self._board.set_flush_frame(token_color(self._theme, "bw_board_frame"), 0)
         self._board.setMinimumWidth(360)
         self._board.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._board.move_requested.connect(self._on_move_requested)
 
-        panel = QFrame()
-        panel.setObjectName("learnPanel")
-        panel_layout = QVBoxLayout(panel)
-        panel_layout.setContentsMargins(16, 14, 16, 14)
-        panel_layout.setSpacing(8)
+        content = QFrame()
+        content.setObjectName("learnContent")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(16, 14, 16, 14)
+        content_layout.setSpacing(8)
 
         self._instruction = QLabel()
         self._instruction.setObjectName("learnInstruction")
@@ -321,53 +339,49 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._btn_primary = QPushButton()
         self._btn_primary.setObjectName("learnPrimaryButton")
         self._btn_primary.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_primary.setMinimumHeight(40)
+        self._btn_primary.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
+        )
         self._btn_primary.clicked.connect(self._on_primary)
-        policy = self._btn_primary.sizePolicy()
-        policy.setRetainSizeWhenHidden(True)
-        self._btn_primary.setSizePolicy(policy)
 
-        buttons = QHBoxLayout()
-        buttons.setContentsMargins(0, 0, 0, 0)
-        buttons.setSpacing(8)
-        buttons.addStretch(1)
-        buttons.addWidget(self._btn_primary)
+        content_layout.addWidget(self._note)
+        content_layout.addWidget(self._instruction)
+        content_layout.addWidget(self._feedback)
+        content_layout.addStretch(1)
+        content_layout.addWidget(self._btn_primary)
 
-        panel_layout.addWidget(self._note)
-        panel_layout.addWidget(self._instruction)
-        panel_layout.addWidget(self._feedback)
-        panel_layout.addStretch(1)
-        panel_layout.addLayout(buttons)
+        panel = QFrame()
+        panel.setObjectName("learnDetailPanel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(0, 0, 0, 0)
+        panel_layout.setSpacing(0)
+        panel_layout.addWidget(hud)
+        panel_layout.addWidget(content, 1)
 
-        side = QWidget()
-        side_layout = QVBoxLayout(side)
-        side_layout.setContentsMargins(12, 12, 12, 12)
-        side_layout.setSpacing(12)
-        side_layout.addWidget(header_card)
-        side_layout.addWidget(panel)
-        side_layout.addStretch(1)
-
-        layout.addWidget(BoardWorkspace(self._board, side), 1)
-        self._btn_back.setParent(view)
-        self._btn_back.move(12, 12)
-        self._btn_back.raise_()
+        layout.addWidget(BoardWorkspace(self._board, panel, fill_height=True), 1)
         return view
 
     def _apply_lesson_header(self, lesson):
-        tone = LEARN_TONES.get(self._theme, LEARN_TONES[LIGHT]).get(lesson.section, "#4a657f")
-        self._lesson_icon.setStyleSheet(f"background-color: {tone}; border-radius: 14px;")
-        icon = action_icon(self._theme, lesson.icon, size=26, color="#ffffff")
-        self._lesson_icon.setPixmap(icon.pixmap(QSize(26, 26)))
+        self._lesson_icon.setStyleSheet(
+            "background-color: #eef1f4; border: 1px solid rgba(255, 255, 255, 0.25);"
+            " border-radius: 10px;"
+        )
+        icon = action_icon(self._theme, lesson.icon, size=24, color="#12151a")
+        self._lesson_icon.setPixmap(icon.pixmap(QSize(24, 24)))
         self._lesson_title.setText(t(lesson.title_key, self._language))
         self._lesson_subtitle.setText(t(lesson.subtitle_key, self._language))
 
     def _apply_icons(self):
-        self._btn_back.setIcon(action_icon(self._theme, "back"))
+        self._btn_back.setIcon(action_icon(self._theme, "back", color="#f6f7f9"))
         self._btn_back.setIconSize(QSize(20, 20))
 
     def set_theme(self, theme):
         self._theme = theme
         self._apply_icons()
         self._board.set_theme(theme)
+        self._board.set_frame_color(token_color(theme, "bw_board_frame"))
         for card in self._cards.values():
             card.apply_theme(theme)
         if self._active_lesson is not None:
