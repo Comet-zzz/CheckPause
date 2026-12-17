@@ -3030,7 +3030,7 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border: 1px solid #ffffff;
     border-bottom: 3px solid $bw_tile_edge;
     border-radius: 9px;
-    padding: 0px 20px;
+    padding: 0px 12px;
     font-size: 14px;
     font-weight: 700;
 }
@@ -3050,7 +3050,7 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 9px;
     color: #cfd4da;
-    padding: 0px 20px;
+    padding: 0px 12px;
     font-size: 14px;
     font-weight: 600;
 }
