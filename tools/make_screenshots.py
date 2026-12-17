@@ -242,10 +242,7 @@ def _capture_puzzle(window, language):
     if builtin is not None:
         page._hub.set_collections([PuzzleCollection(builtin)], window._language)
     page._hub.set_online(True, 1500)
-    path = _folder(language) / "puzzle.png"
-    _grab(window, path)
-    with Image.open(path) as image:
-        image.crop((0, 0, image.width, 340)).save(path)
+    _grab(window, _folder(language) / "puzzle.png")
 
 
 def _capture_puzzle_records(window, language):
