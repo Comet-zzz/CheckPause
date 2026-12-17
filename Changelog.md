@@ -1,3 +1,36 @@
+# v2.5.0 – Monochrome UI Refactor
+
+> **A UI refactor: redesigned the UI and unified the overall visual style across the app.**
+
+---
+
+## 🎯 What's New
+
+### 🎨 Interface and layout
+- 重构了 UI 设计和整体视觉风格。
+
+- Refactored the UI design and overall visual style.
+
+## 🛠️ Full Changelog
+- feat(puzzle): animate puzzle logo while online content loads
+- feat(gui): unify monochrome visual redesign across pages
+- feat(gui): finish analysis HUD and puzzle module redesigns
+- feat(gui): polish tooltips, puzzle hub, book mark, and window backdrop
+- feat(gui): add local avatars and center startup window
+- fix(gui): refine account avatar click behavior
+
+---
+
+## ⚠️ Breaking Changes
+
+- No breaking changes.
+
+---
+
+**Full Changelog**: https://github.com/Comet-zzz/CheckPause/compare/v2.4.0...v2.5.0
+
+---
+
 # v2.4.0 – UI Refresh
 
 > **A UI-focused update: refreshed interface design and more consistent layouts across modules.**
