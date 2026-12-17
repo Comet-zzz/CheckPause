@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="下载 Windows 版" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="下载 Linux 版" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip"><img alt="下载 Windows 版" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="下载 Linux 版" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
   <a href="https://checkpause.com"><img alt="官网" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
 </p>
 
@@ -159,7 +159,7 @@
 <td width="50%" valign="top">
 <h3>🪟 Windows 用户</h3>
 <ol>
-<li>从文末「下载」获取 <code>CheckPause_Setup_2.4.0.zip</code>，解压后得到 <code>CheckPause_Setup_2.4.0.exe</code>。</li>
+<li>从文末「下载」获取 <code>CheckPause_Setup_2.5.0.zip</code>，解压后得到 <code>CheckPause_Setup_2.5.0.exe</code>。</li>
 <li>双击运行安装包，按提示完成安装（无需管理员权限，可勾选创建桌面快捷方式）。</li>
 <li>从桌面或开始菜单启动 CheckPause；首次使用可选择登录/注册云端账号，或直接进入离线模式。</li>
 </ol>
@@ -167,8 +167,8 @@
 <td width="50%" valign="top">
 <h3>🐧 Linux 用户</h3>
 <ol>
-<li>从文末「下载」获取 <code>CheckPause-2.4.0-linux-x64.tar.gz</code>，解压后进入目录。</li>
-<li>运行 <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>；如果可执行权限丢失，先执行 <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>。</li>
+<li>从文末「下载」获取 <code>CheckPause-2.5.0-linux-x64.tar.gz</code>，解压后进入目录。</li>
+<li>运行 <code>./CheckPause-2.5.0-linux-x64/CheckPause</code>；如果可执行权限丢失，先执行 <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code>。</li>
 <li>需要 64 位 Linux 桌面环境（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 或 Wayland；Stockfish 与全部资源已内置。</li>
 </ol>
 </td>
@@ -217,23 +217,23 @@
 
 ---
 
-## ⬇️ 下载 · 最新版 v2.4.0
+## ⬇️ 下载 · 最新版 v2.5.0
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <h3>🪟 Windows x64</h3>
 <p><sub>推荐使用 R2 全球 CDN，下载速度更快</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip"><img alt="R2 CDN 下载 Windows（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
-<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip">GitHub 下载</a></p>
-<p>解压得到 <code>CheckPause_Setup_2.4.0.exe</code>，双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。</p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip"><img alt="R2 CDN 下载 Windows（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip">GitHub 下载</a></p>
+<p>解压得到 <code>CheckPause_Setup_2.5.0.exe</code>，双击运行安装包即可，安装后从桌面或开始菜单启动；程序未签名，若 Windows SmartScreen 提示，请选择「更多信息 → 仍要运行」。</p>
 </td>
 <td width="50%" valign="top">
 <h3>🐧 Linux x64</h3>
 <p><sub>推荐使用 R2 全球 CDN，下载速度更快</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="R2 CDN 下载 Linux（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
-<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz">GitHub 下载</a></p>
-<p>解压后运行 <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>（如无执行权限先 <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。</p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="R2 CDN 下载 Linux（推荐）" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz">GitHub 下载</a></p>
+<p>解压后运行 <code>./CheckPause-2.5.0-linux-x64/CheckPause</code>（如无执行权限先 <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code>）；需要 64 位 Linux 桌面（glibc 2.35+，Ubuntu 22.04 及以上）和 X11 / Wayland。</p>
 </td>
 </tr>
 </table>

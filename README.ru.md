@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip"><img alt="Скачать для Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="Скачать для Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip"><img alt="Скачать для Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Скачать для Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
   <a href="https://checkpause.com"><img alt="Сайт" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
 </p>
 
@@ -157,7 +157,7 @@
 <td width="50%" valign="top">
 <h3>🪟 Пользователям Windows</h3>
 <ol>
-<li>Скачайте <code>CheckPause_Setup_2.4.0.zip</code> из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить <code>CheckPause_Setup_2.4.0.exe</code>.</li>
+<li>Скачайте <code>CheckPause_Setup_2.5.0.zip</code> из раздела «Скачать» в конце этого файла и распакуйте его, чтобы получить <code>CheckPause_Setup_2.5.0.exe</code>.</li>
 <li>Запустите установщик и следуйте подсказкам — права администратора не нужны, ярлык на рабочем столе создаётся по желанию.</li>
 <li>Запустите CheckPause с рабочего стола или из меню «Пуск»; при первом запуске можно войти в облачный аккаунт, создать его или продолжить офлайн.</li>
 </ol>
@@ -165,8 +165,8 @@
 <td width="50%" valign="top">
 <h3>🐧 Пользователям Linux</h3>
 <ol>
-<li>Скачайте <code>CheckPause-2.4.0-linux-x64.tar.gz</code> из раздела «Скачать» в конце этого файла и распакуйте архив.</li>
-<li>Запустите <code>./CheckPause-2.4.0-linux-x64/CheckPause</code>; если потерялся бит исполнения, сначала выполните <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>.</li>
+<li>Скачайте <code>CheckPause-2.5.0-linux-x64.tar.gz</code> из раздела «Скачать» в конце этого файла и распакуйте архив.</li>
+<li>Запустите <code>./CheckPause-2.5.0-linux-x64/CheckPause</code>; если потерялся бит исполнения, сначала выполните <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code>.</li>
 <li>Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland. Stockfish и все ресурсы уже встроены.</li>
 </ol>
 </td>
@@ -213,23 +213,23 @@
 
 ---
 
-## ⬇️ Скачать · Последняя версия v2.4.0
+## ⬇️ Скачать · Последняя версия v2.5.0
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <h3>🪟 Windows x64</h3>
 <p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip"><img alt="R2 CDN: скачать для Windows (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
-<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause_Setup_2.4.0.zip">Скачать с GitHub</a></p>
-<p>Распакуйте архив, чтобы получить <code>CheckPause_Setup_2.4.0.exe</code>, затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».</p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip"><img alt="R2 CDN: скачать для Windows (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip">Скачать с GitHub</a></p>
+<p>Распакуйте архив, чтобы получить <code>CheckPause_Setup_2.5.0.exe</code>, затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».</p>
 </td>
 <td width="50%" valign="top">
 <h3>🐧 Linux x64</h3>
 <p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz"><img alt="R2 CDN: скачать для Linux (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
-<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.4.0/CheckPause-2.4.0-linux-x64.tar.gz">Скачать с GitHub</a></p>
-<p>Распакуйте архив и запустите <code>./CheckPause-2.4.0-linux-x64/CheckPause</code> (если нужно, сначала <code>chmod +x CheckPause-2.4.0-linux-x64/CheckPause</code>). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.</p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="R2 CDN: скачать для Linux (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz">Скачать с GitHub</a></p>
+<p>Распакуйте архив и запустите <code>./CheckPause-2.5.0-linux-x64/CheckPause</code> (если нужно, сначала <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code>). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.</p>
 </td>
 </tr>
 </table>
