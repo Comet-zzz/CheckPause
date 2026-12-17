@@ -270,10 +270,8 @@ def _capture_puzzle_records(window, language):
     page._profile.set_range(30)
     page._profile.refresh(summary, window._language)
     page._stack.setCurrentWidget(page._profile)
-    window.resize(CAPTURE_WIDTH, 900)
     _pump(200)
     _grab(window, _folder(language) / "puzzle_records.png")
-    window.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT)
 
 
 def _save_walkthrough(window, language, records):
