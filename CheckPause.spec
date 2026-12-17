@@ -19,7 +19,7 @@ with open(
     ).group(1)
 
 a = Analysis(
-    ["run_gui.py"],
+    ["main.py"],
     pathex=[],
     binaries=[],
     datas=[

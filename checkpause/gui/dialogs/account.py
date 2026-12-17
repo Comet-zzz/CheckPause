@@ -1,10 +1,12 @@
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QComboBox,
     QDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -15,9 +17,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from checkpause.assets import STOCKFISH_AVATAR
+from checkpause.data.profile import get_avatar, get_unlocked_avatars
 from checkpause.data.settings import DEFAULT_SERVER_URL
 from checkpause.gui.account_form import AccountAuthForm
-from checkpause.gui.icons import apply_action_icon, avatar_pawn
+from checkpause.gui.icons import apply_action_icon, avatar_image
 from checkpause.gui.theme import LIGHT, token_color
 from checkpause.gui.workers import AccountWorker
 from checkpause.i18n import t
@@ -69,16 +73,135 @@ class _Spinner(QWidget):
         painter.drawArc(rect, self._angle * 16, 270 * 16)
 
 
+class _AvatarPickerDialog(QDialog):
+    """A small popup with the avatars this local profile owns."""
+
+    def __init__(self, parent, language, avatar_name, unlocked_avatars):
+        super().__init__(parent)
+        self._language = language
+        self._avatar_name = avatar_name
+        self._unlocked_avatars = tuple(unlocked_avatars)
+        self._avatar_buttons = {}
+        self.setObjectName("avatarPickerDialog")
+        self.setWindowTitle(t("cloud_account_avatar_title", language))
+        self._build()
+        self.adjustSize()
+
+    def _build(self):
+        grid = QGridLayout(self)
+        grid.setContentsMargins(20, 18, 20, 18)
+        grid.setSpacing(12)
+        self._avatar_group = QButtonGroup(self)
+        self._avatar_group.setExclusive(True)
+        columns = max(1, min(4, len(self._unlocked_avatars)))
+        for index, name in enumerate(self._unlocked_avatars):
+            button = QPushButton()
+            button.setObjectName("avatarChoice")
+            button.setCheckable(True)
+            button.setFixedSize(64, 64)
+            button.setIcon(QIcon(avatar_image(name, 48)))
+            button.setIconSize(QSize(48, 48))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setAccessibleName(t("avatar_name_" + name, self._language))
+            button.setChecked(name == self._avatar_name)
+            self._avatar_group.addButton(button, index)
+            self._avatar_buttons[name] = button
+            grid.addWidget(button, index // columns, index % columns)
+        self._avatar_group.idClicked.connect(self._on_avatar_clicked)
+
+    def _on_avatar_clicked(self, index):
+        if not 0 <= index < len(self._unlocked_avatars):
+            return
+        self._avatar_name = self._unlocked_avatars[index]
+        self.accept()
+
+    def avatar_name(self):
+        return self._avatar_name
+
+
+class _AvatarUnlockedDialog(QDialog):
+    """Announce the first win against Stockfish and offer the fish avatar."""
+
+    def __init__(self, parent, language, avatar_name=STOCKFISH_AVATAR):
+        super().__init__(parent)
+        self._language = language
+        self._avatar_name = avatar_name
+        self._equip = False
+        self.setObjectName("avatarUnlockedDialog")
+        self.setWindowTitle(t("avatar_unlocked_title", language))
+        self.setFixedWidth(320)
+        self._build()
+        self.adjustSize()
+
+    def _build(self):
+        avatar = QLabel()
+        avatar.setObjectName("unlockAvatar")
+        avatar.setFixedSize(96, 96)
+        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        avatar.setPixmap(avatar_image(self._avatar_name, 72))
+
+        title = QLabel(t("avatar_unlocked_title", self._language))
+        title.setObjectName("unlockTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        body = QLabel(t("avatar_unlocked_body", self._language))
+        body.setObjectName("unlockBody")
+        body.setWordWrap(True)
+        body.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self._later_button = QPushButton(t("avatar_unlocked_later", self._language))
+        self._later_button.clicked.connect(self.reject)
+        self._equip_button = QPushButton(t("avatar_unlocked_equip", self._language))
+        self._equip_button.setObjectName("primaryButton")
+        self._equip_button.clicked.connect(self._equip_and_accept)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(8)
+        buttons.addWidget(self._later_button, 1)
+        buttons.addWidget(self._equip_button, 1)
+
+        card = QFrame()
+        card.setObjectName("unlockCard")
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(24, 24, 24, 20)
+        card_layout.setSpacing(8)
+        card_layout.addWidget(avatar, 0, Qt.AlignmentFlag.AlignHCenter)
+        card_layout.addWidget(title)
+        card_layout.addWidget(body)
+        card_layout.addSpacing(8)
+        card_layout.addLayout(buttons)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.addWidget(card)
+
+    def _equip_and_accept(self):
+        self._equip = True
+        self.accept()
+
+    def equip_requested(self):
+        return self._equip
+
+
+def avatar_unlocked_dialog(parent, language, avatar_name=STOCKFISH_AVATAR):
+    dialog = _AvatarUnlockedDialog(parent, language, avatar_name)
+    dialog.exec()
+    return dialog.equip_requested()
+
+
 class _CloudAccountDialog(QDialog):
     """Sign in, register, or just look at the balance."""
 
-    def __init__(self, parent, language, config=None):
+    def __init__(self, parent, language, config=None, profile=None, on_avatar=None):
         super().__init__(parent)
         config = config or {}
         self._language = language
         self._theme = getattr(parent, "_theme", LIGHT)
         self._server_url = (config.get("server_url") or "").strip() or DEFAULT_SERVER_URL
         self._account = dict(config.get("account") or {})
+        self._profile = profile
+        self._on_avatar = on_avatar
+        self._avatar_name = get_avatar(profile)
+        self._unlocked_avatars = get_unlocked_avatars(profile)
         self._worker_parent = parent if parent is not None else self
         self._changed = {"value": False, "action": ""}
         self._worker = None
@@ -149,8 +272,33 @@ class _CloudAccountDialog(QDialog):
         auth_layout.addWidget(self._server_box)
         auth_layout.addLayout(sign_buttons)
 
+    def _avatar_button(self):
+        button = QPushButton()
+        button.setObjectName("accountAvatar")
+        button.setFixedSize(52, 52)
+        button.setIconSize(QSize(48, 48))
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setAccessibleName(t("cloud_account_avatar_title", self._language))
+        button.setToolTip(t("cloud_account_avatar_title", self._language))
+        button.clicked.connect(self._choose_avatar)
+        return button
+
+    def _build_local_identity(self):
+        self._local_avatar = self._avatar_button()
+        self._local_name_label = QLabel()
+        self._local_name_label.setObjectName("accountName")
+
+        self._local_card = QFrame()
+        self._local_card.setObjectName("accountCard")
+        layout = QHBoxLayout(self._local_card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(12)
+        layout.addWidget(self._local_avatar)
+        layout.addWidget(self._local_name_label, 1)
+
     def _build_session(self):
         self._build_identity()
+        self._build_local_identity()
         self._build_topup()
         account_card = QFrame()
         account_card.setObjectName("accountCard")
@@ -198,10 +346,7 @@ class _CloudAccountDialog(QDialog):
         self._delete_button = QPushButton(t("cloud_account_delete", self._language))
         self._delete_button.setObjectName("dangerButton")
 
-        self._avatar = QLabel()
-        self._avatar.setObjectName("accountAvatar")
-        self._avatar.setFixedSize(52, 52)
-        self._avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._avatar = self._avatar_button()
 
         self._name_label = QLabel()
         self._name_label.setObjectName("accountName")
@@ -289,11 +434,12 @@ class _CloudAccountDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(12)
+        layout.addWidget(self._local_card)
         layout.addWidget(self._subtitle)
         layout.addWidget(self._status)
         layout.addWidget(self._auth_box)
         layout.addWidget(self._account_box)
-        self._everything = (self._auth_box, self._account_box)
+        self._everything = (self._local_card, self._auth_box, self._account_box)
 
     @staticmethod
     def _divider():
@@ -336,14 +482,39 @@ class _CloudAccountDialog(QDialog):
         self._account_box.setVisible(True)
         self._status.setVisible(False)
         username = self._account.get("username", "")
-        self._avatar.setPixmap(avatar_pawn(48))
         self._name_label.setText(username)
         balance = self._account.get("balance")
         self._balance_value.setText("—" if balance is None else str(balance))
 
+    def _apply_avatar(self):
+        icon = QIcon(avatar_image(self._avatar_name, 48))
+        self._avatar.setIcon(icon)
+        self._local_avatar.setIcon(icon)
+
+    def _choose_avatar(self):
+        if self._profile is None:
+            return
+        picker = _AvatarPickerDialog(
+            self, self._language, self._avatar_name, self._unlocked_avatars
+        )
+        if picker.exec() != QDialog.DialogCode.Accepted:
+            return
+        name = picker.avatar_name()
+        if not name or name == self._avatar_name:
+            return
+        self._avatar_name = name
+        self._apply_avatar()
+        if self._on_avatar is not None:
+            self._on_avatar(name)
+
     def _refresh(self):
         logged_in = self._signed_in()
+        has_profile = self._profile is not None
         self._auth_box.setVisible(not logged_in)
+        self._local_card.setVisible(has_profile and not logged_in)
+        self._local_name_label.setText((self._profile or {}).get("username", ""))
+        self._avatar.setEnabled(has_profile)
+        self._apply_avatar()
         if not logged_in:
             self._username_field.setFocus()
         self._show_status()
@@ -656,13 +827,14 @@ class _CloudAccountDialog(QDialog):
         self._poll["timer"].start()
 
 
-def cloud_account_dialog(parent, language, config=None):
+def cloud_account_dialog(parent, language, config=None, profile=None, on_avatar=None):
     """Sign in, register, or just look at the balance.
 
     Returns the account to store when something changed, otherwise None. Only
     the token is ever handed back: the password is used for the one request
-    that needs it and is then dropped.
+    that needs it and is then dropped. With a local profile the dialog also
+    shows its unlocked avatars and reports a pick through ``on_avatar``.
     """
-    dialog = _CloudAccountDialog(parent, language, config)
+    dialog = _CloudAccountDialog(parent, language, config, profile=profile, on_avatar=on_avatar)
     dialog.exec()
     return dialog.result_account()

@@ -131,6 +131,61 @@ class PlaySetupTests(unittest.TestCase):
         self.assertTrue(self.page._variant_buttons["standard"].isChecked())
         self.assertFalse(self.page._setup_body.isHidden())
 
+    def test_game_finish_emits_the_result(self):
+        results = []
+        self.page.game_finished.connect(results.append)
+        with mock.patch.object(self.page._session, "finish_if_over", return_value=True):
+            self.page._session.result_kind = "win"
+            self.assertTrue(self.page._finish_if_over())
+        self.assertEqual(results, ["win"])
+
+    def test_engine_timeout_loss_for_it_emits_a_timeout_win(self):
+        results = []
+        self.page.game_finished.connect(results.append)
+        with mock.patch.object(self.page._session, "tick", return_value=chess.BLACK):
+            self.page._on_clock_tick()
+        self.assertEqual(results, ["timeout_win"])
+
+    def test_winning_unlocks_the_stockfish_avatar_in_the_profile(self):
+        from checkpause.data import profile
+        from checkpause.gui.main_window import MainWindow
+
+        window = mock.Mock()
+        window._language = "zh-CN"
+        window.profile = {"avatar": "pawn", "unlocked_avatars": ["pawn"]}
+        with (
+            mock.patch.object(profile, "save_profile") as save,
+            mock.patch(
+                "checkpause.gui.main_window.avatar_unlocked_dialog",
+                return_value=False,
+            ) as prompt,
+        ):
+            MainWindow._on_play_finished(window, "resign")
+            self.assertEqual(window.profile["unlocked_avatars"], ["pawn"])
+            MainWindow._on_play_finished(window, "win")
+            MainWindow._on_play_finished(window, "timeout_win")
+        self.assertEqual(window.profile["unlocked_avatars"], ["pawn", "fish"])
+        self.assertEqual(save.call_count, 1)
+        prompt.assert_called_once_with(window, "zh-CN")
+
+    def test_first_win_prompts_and_equips_the_unlocked_avatar(self):
+        from checkpause.data import profile
+        from checkpause.gui.main_window import MainWindow
+
+        window = mock.Mock()
+        window._language = "zh-CN"
+        window.profile = {"avatar": "pawn", "unlocked_avatars": ["pawn"]}
+        with (
+            mock.patch.object(profile, "save_profile"),
+            mock.patch(
+                "checkpause.gui.main_window.avatar_unlocked_dialog",
+                return_value=True,
+            ) as prompt,
+        ):
+            MainWindow._on_play_finished(window, "win")
+        prompt.assert_called_once_with(window, "zh-CN")
+        window._change_avatar.assert_called_once_with("fish")
+
     def test_draw_button_sits_between_undo_and_resign_and_ends_as_draw(self):
         layout = self.page._action_row.layout()
         self.assertEqual(

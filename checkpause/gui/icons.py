@@ -11,6 +11,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from checkpause.assets import AVATARS, DEFAULT_AVATAR
 from checkpause.resources import resource_path
 
 ICON_DIR = ("assets", "icons")
@@ -94,6 +95,14 @@ def avatar_pawn(size=36):
 def avatar_fish(size=36):
     """The Stockfish avatar: a grayscale pixel fish."""
     return _avatar_pixmap("fish", size)
+
+
+@cache
+def avatar_image(name, size=36):
+    """Whatever avatar the profile picked; unknown names fall back to the pawn."""
+    if name not in AVATARS:
+        name = DEFAULT_AVATAR
+    return _avatar_pixmap(name, size)
 
 
 @cache

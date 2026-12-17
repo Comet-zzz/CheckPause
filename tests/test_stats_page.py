@@ -68,6 +68,23 @@ class StatsPageTests(unittest.TestCase):
         self.assertFalse(page._avatar_label.pixmap().isNull())
         self.assertEqual(page._username_label.text(), "Tester")
 
+    def test_profile_avatar_uses_the_selected_avatar(self):
+        from unittest import mock
+
+        from checkpause.gui.pages import stats_page as stats_module
+
+        profile_data = self._profile()
+        profile_data["avatar"] = "fish"
+        profile_data["unlocked_avatars"] = ["pawn", "fish"]
+        page = StatsPage()
+        with mock.patch.object(
+            stats_module, "avatar_image", wraps=stats_module.avatar_image
+        ) as avatar_image:
+            page.refresh(profile_data)
+
+        avatar_image.assert_any_call("fish", 48)
+        self.assertFalse(page._avatar_label.pixmap().isNull())
+
     def test_english_layout_fits_a_long_username_in_the_side_panel(self):
         from checkpause.gui.layouts import SIDE_PANEL_WIDTH
 

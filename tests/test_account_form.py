@@ -173,6 +173,121 @@ class AccountAuthFormTests(unittest.TestCase):
 
         self.assertEqual(dialog._refresh_switch.currentIndex(), 0)
 
+    def test_avatar_picker_lists_only_unlocked_avatars_and_reports_choice(self):
+        picker = account_dialog._AvatarPickerDialog(None, "zh-CN", "pawn", ("pawn", "fish"))
+        self.addCleanup(picker.close)
+
+        self.assertEqual(list(picker._avatar_buttons), ["pawn", "fish"])
+        self.assertTrue(picker._avatar_buttons["pawn"].isChecked())
+        self.assertFalse(picker._avatar_buttons["fish"].isChecked())
+
+        picker._avatar_buttons["fish"].click()
+        self.assertTrue(picker._avatar_buttons["fish"].isChecked())
+        self.assertEqual(picker.avatar_name(), "fish")
+        self.assertEqual(picker.result(), QDialog.DialogCode.Accepted)
+
+    def test_avatar_picker_hides_locked_avatars(self):
+        picker = account_dialog._AvatarPickerDialog(None, "zh-CN", "pawn", ("pawn",))
+        self.addCleanup(picker.close)
+        self.assertEqual(list(picker._avatar_buttons), ["pawn"])
+
+    def test_clicking_the_account_avatar_opens_the_picker_and_applies_the_choice(self):
+        profile = {
+            "username": "CometZZZ",
+            "avatar": "pawn",
+            "unlocked_avatars": ["pawn", "fish"],
+        }
+        chosen = []
+        config = {"account": {"token": "token", "username": "CometZZZ", "balance": 12}}
+        with mock.patch.object(
+            account_dialog._CloudAccountDialog, "_run", lambda *args, **kwargs: None
+        ):
+            dialog = account_dialog._CloudAccountDialog(
+                None, "zh-CN", config, profile=profile, on_avatar=chosen.append
+            )
+        self.addCleanup(dialog.close)
+
+        with mock.patch.object(account_dialog, "_AvatarPickerDialog") as picker_cls:
+            picker = picker_cls.return_value
+            picker.exec.return_value = QDialog.DialogCode.Accepted
+            picker.avatar_name.return_value = "fish"
+            dialog._avatar.click()
+
+        picker_cls.assert_called_once_with(dialog, "zh-CN", "pawn", ("pawn", "fish"))
+        self.assertEqual(chosen, ["fish"])
+        self.assertEqual(dialog._avatar_name, "fish")
+
+    def test_signed_out_dialog_shows_a_clickable_local_avatar(self):
+        profile = {
+            "username": "LocalPlayer",
+            "avatar": "pawn",
+            "unlocked_avatars": ["pawn", "fish"],
+        }
+        chosen = []
+        dialog = account_dialog._CloudAccountDialog(
+            None, "zh-CN", profile=profile, on_avatar=chosen.append
+        )
+        self.addCleanup(dialog.close)
+
+        self.assertFalse(dialog._local_card.isHidden())
+        self.assertEqual(dialog._local_name_label.text(), "LocalPlayer")
+        self.assertFalse(dialog._local_avatar.icon().isNull())
+        with mock.patch.object(account_dialog, "_AvatarPickerDialog") as picker_cls:
+            picker = picker_cls.return_value
+            picker.exec.return_value = QDialog.DialogCode.Accepted
+            picker.avatar_name.return_value = "fish"
+            dialog._local_avatar.click()
+
+        self.assertEqual(chosen, ["fish"])
+        self.assertEqual(dialog._avatar_name, "fish")
+
+    def test_local_identity_is_hidden_without_a_local_profile(self):
+        dialog = account_dialog._CloudAccountDialog(None, "zh-CN")
+        self.addCleanup(dialog.close)
+        self.assertTrue(dialog._local_card.isHidden())
+        self.assertFalse(dialog._avatar.isEnabled())
+
+    def test_avatar_unlocked_dialog_offers_to_equip_or_skip(self):
+        equipped = account_dialog._AvatarUnlockedDialog(None, "zh-CN")
+        self.addCleanup(equipped.close)
+        self.assertFalse(equipped.equip_requested())
+        equipped._equip_button.click()
+        self.assertTrue(equipped.equip_requested())
+        self.assertEqual(equipped.result(), QDialog.DialogCode.Accepted)
+
+        skipped = account_dialog._AvatarUnlockedDialog(None, "zh-CN")
+        self.addCleanup(skipped.close)
+        skipped._later_button.click()
+        self.assertFalse(skipped.equip_requested())
+        self.assertEqual(skipped.result(), QDialog.DialogCode.Rejected)
+
+    def test_avatar_buttons_keep_their_square_size_under_the_theme(self):
+        from checkpause.gui.theme import LIGHT_STYLESHEET
+
+        profile = {
+            "username": "CometZZZ",
+            "avatar": "pawn",
+            "unlocked_avatars": ["pawn", "fish"],
+        }
+        config = {"account": {"token": "token", "username": "CometZZZ", "balance": 12}}
+        with mock.patch.object(
+            account_dialog._CloudAccountDialog, "_run", lambda *args, **kwargs: None
+        ):
+            dialog = account_dialog._CloudAccountDialog(None, "zh-CN", config, profile=profile)
+        dialog.setStyleSheet(LIGHT_STYLESHEET)
+        dialog.show()
+        _APP.processEvents()
+        self.addCleanup(dialog.close)
+        self.assertEqual((dialog._avatar.width(), dialog._avatar.height()), (52, 52))
+
+        picker = account_dialog._AvatarPickerDialog(None, "zh-CN", "pawn", ("pawn", "fish"))
+        picker.setStyleSheet(LIGHT_STYLESHEET)
+        picker.show()
+        _APP.processEvents()
+        self.addCleanup(picker.close)
+        for button in picker._avatar_buttons.values():
+            self.assertEqual((button.width(), button.height()), (64, 64))
+
     def test_cloud_account_dialog_uses_shared_server_form(self):
         opened = []
 

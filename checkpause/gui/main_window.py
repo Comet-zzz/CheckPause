@@ -24,6 +24,7 @@ from checkpause.assets import (
     DEFAULT_SOUND_SET,
     SOUND_CHOICES,
     SOUND_OFF,
+    STOCKFISH_AVATAR,
 )
 from checkpause.config import (
     DEFAULT_ANALYSIS_DEPTH,
@@ -45,8 +46,10 @@ from checkpause.core.pgn import (
 from checkpause.core.review import classify
 from checkpause.data.profile import (
     delete_history_records,
+    get_unlocked_avatars,
     load_profile,
     open_profile,
+    set_avatar,
     set_board_theme,
     set_eval_depth,
     set_hint_enabled,
@@ -55,6 +58,7 @@ from checkpause.data.profile import (
     set_sound_set,
     set_theme,
     set_username,
+    unlock_avatar,
     update_profile,
 )
 from checkpause.data.settings import (
@@ -70,6 +74,7 @@ from checkpause.data.settings import (
 )
 from checkpause.gui.backdrop import apply_system_backdrop
 from checkpause.gui.dialogs import (
+    avatar_unlocked_dialog,
     choose_pgn_game_dialog,
     cloud_account_dialog,
     confirm_close_dialog,
@@ -290,6 +295,7 @@ class MainWindow(QMainWindow):
 
         self.play_page = PlayPage()
         self.play_page.analysis_requested.connect(self._on_play_import)
+        self.play_page.game_finished.connect(self._on_play_finished)
 
         self.puzzle_page = PuzzlePage()
         self.puzzle_page.sign_in_requested.connect(self._open_cloud_account)
@@ -1152,8 +1158,28 @@ class MainWindow(QMainWindow):
         if worker is not None:
             worker.deleteLater()
 
+    def _change_avatar(self, name):
+        if self.profile:
+            self.profile = set_avatar(self.profile, name)
+            self._refresh_stats()
+
+    def _on_play_finished(self, result):
+        if result not in ("win", "timeout_win") or not self.profile:
+            return
+        if STOCKFISH_AVATAR in get_unlocked_avatars(self.profile):
+            return
+        self.profile = unlock_avatar(self.profile, STOCKFISH_AVATAR)
+        if avatar_unlocked_dialog(self, self._language):
+            self._change_avatar(STOCKFISH_AVATAR)
+
     def _open_cloud_account(self):
-        result = cloud_account_dialog(self, self._language, get_api_config())
+        result = cloud_account_dialog(
+            self,
+            self._language,
+            get_api_config(),
+            profile=self.profile,
+            on_avatar=self._change_avatar,
+        )
         if not result:
             return
         if result.get("token"):

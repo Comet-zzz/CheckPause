@@ -32,7 +32,7 @@ OPENING_BOOK_RELATIVE = ("assets", "opening_book.bin")
 RECOGNIZER_MODEL_RELATIVE = ("assets", "recognition", "board_cnn.onnx")
 
 # Image recognition is still being finished. It stays available when the app is
-# started from source (run_gui.py) so it can be tested, but packaged release
+# started from source (main.py) so it can be tested, but packaged release
 # builds ship with the button disabled.
 IMAGE_RECOGNITION_ENABLED = not getattr(sys, "frozen", False)
 

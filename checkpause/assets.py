@@ -26,3 +26,7 @@ SOUND_SETS = ("digital",)
 DEFAULT_SOUND_SET = "digital"
 SOUND_OFF = "off"
 SOUND_CHOICES = (SOUND_OFF,) + SOUND_SETS
+
+AVATARS = ("pawn", "fish")
+DEFAULT_AVATAR = "pawn"
+STOCKFISH_AVATAR = "fish"

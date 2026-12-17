@@ -1182,6 +1182,48 @@ QMenu#variantMenu::item {
     background-color: $accent_soft;
     border: 1px solid $border;
     border-radius: 14px;
+    padding: 0px;
+    min-height: 50px;
+}
+#accountAvatar:hover {
+    border-color: $accent;
+}
+#accountAvatar:pressed {
+    background-color: $hover;
+}
+#unlockCard {
+    background-color: $surface;
+    border: 1px solid $border;
+    border-radius: 16px;
+}
+#unlockAvatar {
+    background-color: $accent_soft;
+    border: 1px solid $border;
+    border-radius: 22px;
+}
+#unlockTitle {
+    color: $text;
+    font-size: 17px;
+    font-weight: 600;
+}
+#unlockBody {
+    color: $text_muted;
+    font-size: 12px;
+}
+#avatarChoice {
+    background-color: $surface;
+    border: 2px solid $border;
+    border-radius: 16px;
+    padding: 0px;
+    min-height: 60px;
+}
+#avatarChoice:hover {
+    background-color: $hover;
+    border-color: $accent;
+}
+#avatarChoice:checked {
+    background-color: $accent_soft;
+    border-color: $accent;
 }
 #accountName {
     color: $text;

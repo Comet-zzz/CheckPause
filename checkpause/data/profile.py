@@ -4,6 +4,8 @@ from datetime import datetime
 
 from checkpause import BASE_DIR
 from checkpause.assets import (
+    AVATARS,
+    DEFAULT_AVATAR,
     DEFAULT_BOARD_THEME,
     DEFAULT_PIECE_SET,
     DEFAULT_SOUND_SET,
@@ -40,6 +42,14 @@ def _normalize(profile):
         profile["eval_depth"] = DEFAULT_EVAL_DEPTH
     if profile.get("analysis_depth") not in ANALYSIS_DEPTH_OPTIONS:
         profile["analysis_depth"] = DEFAULT_ANALYSIS_DEPTH
+    unlocked = profile.get("unlocked_avatars")
+    if not isinstance(unlocked, list):
+        unlocked = []
+    profile["unlocked_avatars"] = [
+        name for name in AVATARS if name == DEFAULT_AVATAR or name in unlocked
+    ]
+    if profile.get("avatar") not in profile["unlocked_avatars"]:
+        profile["avatar"] = DEFAULT_AVATAR
     return profile
 
 
@@ -77,6 +87,8 @@ def create_profile(username, language="zh-CN"):
         "hint_enabled": DEFAULT_HINT_ENABLED,
         "eval_depth": DEFAULT_EVAL_DEPTH,
         "analysis_depth": DEFAULT_ANALYSIS_DEPTH,
+        "avatar": DEFAULT_AVATAR,
+        "unlocked_avatars": [DEFAULT_AVATAR],
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "total_games": 0,
         "history": [],
@@ -108,6 +120,38 @@ def set_username(profile, username):
     if username:
         profile["username"] = username
         save_profile(profile)
+    return profile
+
+
+def get_unlocked_avatars(profile):
+    unlocked = (profile or {}).get("unlocked_avatars") or ()
+    return tuple(name for name in AVATARS if name == DEFAULT_AVATAR or name in unlocked)
+
+
+def get_avatar(profile):
+    name = (profile or {}).get("avatar")
+    if name in get_unlocked_avatars(profile):
+        return name
+    return DEFAULT_AVATAR
+
+
+def set_avatar(profile, name):
+    if name in get_unlocked_avatars(profile):
+        profile["avatar"] = name
+        save_profile(profile)
+    return profile
+
+
+def unlock_avatar(profile, name):
+    if name not in AVATARS or profile is None:
+        return profile
+    unlocked = get_unlocked_avatars(profile)
+    if name in unlocked:
+        return profile
+    profile["unlocked_avatars"] = [
+        candidate for candidate in AVATARS if candidate in unlocked or candidate == name
+    ]
+    save_profile(profile)
     return profile
 
 

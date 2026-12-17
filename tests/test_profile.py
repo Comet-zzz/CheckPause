@@ -4,10 +4,12 @@ import unittest
 from unittest import mock
 
 from checkpause.assets import (
+    DEFAULT_AVATAR,
     DEFAULT_BOARD_THEME,
     DEFAULT_PIECE_SET,
     DEFAULT_SOUND_SET,
     SOUND_OFF,
+    STOCKFISH_AVATAR,
 )
 from checkpause.config import DEFAULT_ANALYSIS_DEPTH, DEFAULT_EVAL_DEPTH, DEFAULT_HINT_ENABLED
 from checkpause.data import profile
@@ -55,6 +57,30 @@ class ProfileTests(unittest.TestCase):
         cloud = profile.open_profile("CloudName", "zh-CN", use_username=True)
         self.assertEqual(cloud["username"], "CloudName")
         self.assertEqual(cloud["history"], created["history"])
+
+    def test_avatar_defaults_and_legacy_profiles_get_the_pawn(self):
+        created = profile.create_profile("Tester")
+        self.assertEqual(created["avatar"], DEFAULT_AVATAR)
+        self.assertEqual(created["unlocked_avatars"], [DEFAULT_AVATAR])
+
+        legacy = os.path.join(self._tmp.name, "legacy.json")
+        with open(legacy, "w", encoding="utf-8") as handle:
+            handle.write('{"username": "Legacy"}')
+        loaded = profile.load_profile()
+        self.assertEqual(loaded["avatar"], DEFAULT_AVATAR)
+        self.assertEqual(loaded["unlocked_avatars"], [DEFAULT_AVATAR])
+
+    def test_avatar_unlock_and_selection_persist(self):
+        created = profile.create_profile("Tester")
+        profile.set_avatar(created, STOCKFISH_AVATAR)
+        self.assertEqual(profile.load_profile()["avatar"], DEFAULT_AVATAR)
+
+        profile.unlock_avatar(created, STOCKFISH_AVATAR)
+        loaded = profile.load_profile()
+        self.assertEqual(loaded["unlocked_avatars"], [DEFAULT_AVATAR, STOCKFISH_AVATAR])
+
+        profile.set_avatar(created, STOCKFISH_AVATAR)
+        self.assertEqual(profile.load_profile()["avatar"], STOCKFISH_AVATAR)
 
     def test_sound_set_can_be_changed_and_persists(self):
         created = profile.create_profile("Tester")

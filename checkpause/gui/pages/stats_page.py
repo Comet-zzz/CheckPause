@@ -14,12 +14,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from checkpause.assets import DEFAULT_AVATAR
 from checkpause.data.profile import (
+    get_avatar,
     get_avg_accuracy,
     normalize_variant,
     record_variant,
 )
-from checkpause.gui.icons import action_icon, apply_action_icon, avatar_pawn
+from checkpause.gui.icons import action_icon, apply_action_icon, avatar_image
 from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.i18n import t
 
@@ -394,14 +396,14 @@ class StatsPage(QWidget):
         self._applied_select_icon = name
         apply_action_icon(self._select_button, self._theme, name, 15)
 
-    def _sync_profile(self, username):
+    def _sync_profile(self, username, avatar=DEFAULT_AVATAR):
         username = username or ""
         self._username = username
         elided = self._username_label.fontMetrics().elidedText(
             username, Qt.TextElideMode.ElideRight, self._username_label.maximumWidth() - 2
         )
         self._username_label.setText(elided)
-        self._avatar_label.setPixmap(avatar_pawn(48))
+        self._avatar_label.setPixmap(avatar_image(avatar, 48))
 
     def refresh(self, profile, variant="standard"):
         self._selecting = False
@@ -417,7 +419,7 @@ class StatsPage(QWidget):
             self._sync_selection_mode()
             return
 
-        self._sync_profile(profile.get("username", ""))
+        self._sync_profile(profile.get("username", ""), get_avatar(profile))
         self._set_values(get_avg_accuracy(profile, self._variant))
         self._cover_card.setVisible(True)
 

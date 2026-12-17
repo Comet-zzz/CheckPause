@@ -302,6 +302,7 @@ class _ChessClock(QWidget):
 
 class PlayPage(SoundSettingsMixin, QWidget):
     analysis_requested = Signal(str)
+    game_finished = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1011,6 +1012,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
             self._clock_timer.stop()
             self.board.clear_selection()
             self._update_buttons()
+            self.game_finished.emit(self._session.result_kind)
         self._update_clock_labels()
 
     def _update_clock_labels(self):
@@ -1278,6 +1280,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._update_clock_labels()
         self.board.clear_selection()
         self._update_buttons()
+        self.game_finished.emit(self._session.result_kind)
         return True
 
     def _undo(self):
@@ -1303,6 +1306,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._update_clock_labels()
         self.board.clear_selection()
         self._update_buttons()
+        self.game_finished.emit(self._session.result_kind)
 
     def _draw(self):
         if self._session.game_over:
@@ -1313,6 +1317,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._update_clock_labels()
         self.board.clear_selection()
         self._update_buttons()
+        self.game_finished.emit(self._session.result_kind)
 
     def _import_to_analysis(self):
         if self._session.moves:
