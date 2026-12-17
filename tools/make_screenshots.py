@@ -55,7 +55,6 @@ from checkpause.data.profile import create_profile, save_profile
 from checkpause.data.puzzles import PuzzleCollection, builtin_collection
 from checkpause.data.settings import MODE_LOCAL, set_ai_mode
 from checkpause.gui.main_window import MainWindow
-from checkpause.i18n import t
 
 # Grab at the application's default window size so the README screenshots match
 # what a new user sees on first launch.
@@ -215,7 +214,6 @@ def _capture_chat(window, language):
     script = data[language]
     chat = window.chat_page
     chat.clear_history()
-    chat.append_notice(t("chat_welcome", language))
     chat.append_user(window.profile["username"], script["question"])
     chat.begin_assistant()
     chat.append_chunk(script["reply"])
@@ -276,10 +274,8 @@ def _capture_puzzle_records(window, language):
     page._profile.refresh(summary, window._language)
     page._stack.setCurrentWidget(page._profile)
     window.resize(CAPTURE_WIDTH, 900)
-    path = _folder(language) / "puzzle_records.png"
-    _grab(window, path)
-    with Image.open(path) as image:
-        image.crop((0, 0, image.width, 780)).save(path)
+    _pump(200)
+    _grab(window, _folder(language) / "puzzle_records.png")
     window.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT)
 
 
