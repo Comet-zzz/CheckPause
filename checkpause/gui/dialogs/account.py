@@ -277,9 +277,7 @@ class _CloudAccountDialog(QDialog):
         button.setObjectName("accountAvatar")
         button.setFixedSize(52, 52)
         button.setIconSize(QSize(48, 48))
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setAccessibleName(t("cloud_account_avatar_title", self._language))
-        button.setToolTip(t("cloud_account_avatar_title", self._language))
         button.clicked.connect(self._choose_avatar)
         return button
 
@@ -492,7 +490,7 @@ class _CloudAccountDialog(QDialog):
         self._local_avatar.setIcon(icon)
 
     def _choose_avatar(self):
-        if self._profile is None:
+        if self._profile is None or len(self._unlocked_avatars) <= 1:
             return
         picker = _AvatarPickerDialog(
             self, self._language, self._avatar_name, self._unlocked_avatars
@@ -514,6 +512,14 @@ class _CloudAccountDialog(QDialog):
         self._local_card.setVisible(has_profile and not logged_in)
         self._local_name_label.setText((self._profile or {}).get("username", ""))
         self._avatar.setEnabled(has_profile)
+        can_choose = has_profile and len(self._unlocked_avatars) > 1
+        for button in (self._avatar, self._local_avatar):
+            button.setProperty("clickable", can_choose)
+            button.setCursor(
+                Qt.CursorShape.PointingHandCursor if can_choose else Qt.CursorShape.ArrowCursor
+            )
+            button.style().unpolish(button)
+            button.style().polish(button)
         self._apply_avatar()
         if not logged_in:
             self._username_field.setFocus()

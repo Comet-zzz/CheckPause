@@ -1185,10 +1185,10 @@ QMenu#variantMenu::item {
     padding: 0px;
     min-height: 50px;
 }
-#accountAvatar:hover {
+#accountAvatar[clickable="true"]:hover {
     border-color: $accent;
 }
-#accountAvatar:pressed {
+#accountAvatar[clickable="true"]:pressed {
     background-color: $hover;
 }
 #unlockCard {

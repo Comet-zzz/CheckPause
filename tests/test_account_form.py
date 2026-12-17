@@ -5,7 +5,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PySide6.QtCore import QObject, Signal
+    from PySide6.QtCore import QObject, Qt, Signal
     from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
     from checkpause.gui import account_form
@@ -206,6 +206,8 @@ class AccountAuthFormTests(unittest.TestCase):
                 None, "zh-CN", config, profile=profile, on_avatar=chosen.append
             )
         self.addCleanup(dialog.close)
+        self.assertTrue(dialog._avatar.property("clickable"))
+        self.assertEqual(dialog._avatar.toolTip(), "")
 
         with mock.patch.object(account_dialog, "_AvatarPickerDialog") as picker_cls:
             picker = picker_cls.return_value
@@ -232,6 +234,7 @@ class AccountAuthFormTests(unittest.TestCase):
         self.assertFalse(dialog._local_card.isHidden())
         self.assertEqual(dialog._local_name_label.text(), "LocalPlayer")
         self.assertFalse(dialog._local_avatar.icon().isNull())
+        self.assertTrue(dialog._local_avatar.property("clickable"))
         with mock.patch.object(account_dialog, "_AvatarPickerDialog") as picker_cls:
             picker = picker_cls.return_value
             picker.exec.return_value = QDialog.DialogCode.Accepted
@@ -240,6 +243,22 @@ class AccountAuthFormTests(unittest.TestCase):
 
         self.assertEqual(chosen, ["fish"])
         self.assertEqual(dialog._avatar_name, "fish")
+
+    def test_avatar_click_does_nothing_before_another_avatar_is_unlocked(self):
+        profile = {"username": "LocalPlayer", "avatar": "pawn", "unlocked_avatars": ["pawn"]}
+        chosen = []
+        dialog = account_dialog._CloudAccountDialog(
+            None, "zh-CN", profile=profile, on_avatar=chosen.append
+        )
+        self.addCleanup(dialog.close)
+
+        self.assertFalse(dialog._local_avatar.property("clickable"))
+        self.assertEqual(dialog._local_avatar.cursor().shape(), Qt.CursorShape.ArrowCursor)
+        self.assertEqual(dialog._local_avatar.toolTip(), "")
+        with mock.patch.object(account_dialog, "_AvatarPickerDialog") as picker_cls:
+            dialog._local_avatar.click()
+        picker_cls.assert_not_called()
+        self.assertEqual(chosen, [])
 
     def test_local_identity_is_hidden_without_a_local_profile(self):
         dialog = account_dialog._CloudAccountDialog(None, "zh-CN")
