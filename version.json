@@ -6,10 +6,10 @@
     "linux-x86_64": "ab6ce2fbdb4764f95dc737af6b02ed9cb165267cca6f9cf4e286c49a1b54df46",
     "windows-x86_64": "b217b963398cfcd173c104bce3412c37edab75116036628a70511cf1afc6efa9"
   },
-  "sig": "NUhAekKY8IyaJgjdH2clDFSkBQbrQJ0oXip0dbpv2eD3Mojf4pPK7fMpOODFsTbsHMbc6Qe5P+O+Cb1jxtnKCQ==",
-  "url": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip",
+  "sig": "Td94G7e9Ptu7aBkPf5tB1ciQugxHlvEYWQLK678z9i5aDDtUJQwJFJHU7gKSNgQhGhKqft1c9QB0Y6fz5Q0cBw==",
+  "url": "https://checkpause.com/download/CheckPause_Setup_2.5.0.zip",
   "urls": {
-    "linux-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz",
-    "windows-x86_64": "https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip"
+    "linux-x86_64": "https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz",
+    "windows-x86_64": "https://checkpause.com/download/CheckPause_Setup_2.5.0.zip"
   }
 }
