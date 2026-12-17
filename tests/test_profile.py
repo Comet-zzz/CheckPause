@@ -177,6 +177,26 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(len(unchanged["history"]), 1)
         self.assertEqual(unchanged["total_games"], 1)
 
+    def test_history_and_average_are_kept_per_rule_variant(self):
+        created = profile.create_profile("Tester")
+        profile.update_profile(created, 70.0, "1. e4", "standard")
+        profile.update_profile(created, 90.0, "1. d4", "chess960")
+        profile.update_profile(created, 80.0, "1. c4")
+        self.assertEqual(
+            [record["variant"] for record in created["history"]],
+            ["standard", "chess960", "standard"],
+        )
+        self.assertAlmostEqual(profile.get_avg_accuracy(created, "standard"), 75.0)
+        self.assertAlmostEqual(profile.get_avg_accuracy(created, "chess960"), 90.0)
+        self.assertAlmostEqual(profile.get_avg_accuracy(created), 80.0)
+
+    def test_records_without_a_variant_count_as_standard(self):
+        self.assertEqual(profile.record_variant({"accuracy": 80}), "standard")
+        legacy = {"history": [{"accuracy": 60}, {"accuracy": 90}]}
+        self.assertEqual(len(profile.history_for_variant(legacy, "standard")), 2)
+        self.assertEqual(profile.history_for_variant(legacy, "chess960"), [])
+        self.assertAlmostEqual(profile.get_avg_accuracy(legacy, "standard"), 75.0)
+
     def test_legacy_profile_is_migrated(self):
         legacy = os.path.join(self._tmp.name, "legacy.json")
         with open(legacy, "w", encoding="utf-8") as handle:

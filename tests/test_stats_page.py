@@ -135,6 +135,56 @@ class StatsPageTests(unittest.TestCase):
         page._emit_delete_selected()
         self.assertEqual(received, [[2, 0]])
 
+    def test_history_is_filtered_by_rule_variant(self):
+        page = StatsPage()
+        profile = self._profile()
+        profile["history"][1]["variant"] = "chess960"
+        profile["history"][2]["variant"] = "chess960"
+
+        page.refresh(profile, "standard")
+        self.assertEqual([row.index for row in page._history_rows], [0])
+        self.assertEqual(page._avg_value.text(), "60.0%")
+        self.assertFalse(hasattr(page, "_variant_label"))
+
+        page.refresh(profile, "chess960")
+        self.assertEqual([row.index for row in page._history_rows], [2, 1])
+        self.assertEqual(page._avg_value.text(), "85.0%")
+        self.assertFalse(page._scroll.isHidden())
+
+        page.refresh({"username": "Tester", "history": profile["history"][:1]}, "chess960")
+        self.assertEqual(page._history_rows, [])
+        self.assertEqual(page._avg_value.text(), "—")
+        self.assertFalse(page._empty_box.isHidden())
+        self.assertTrue(page._scroll.isHidden())
+
+    def test_filtered_delete_keeps_global_history_indices(self):
+        page = StatsPage()
+        profile = self._profile()
+        profile["history"][0]["variant"] = "chess960"
+        page.refresh(profile, "standard")
+        page._select_button.click()
+        page._history_rows[0].set_checked(True)
+        received = []
+        page.history_delete_requested.connect(received.append)
+        page._emit_delete_selected()
+        self.assertEqual(received, [[2]])
+
+    def test_back_tab_is_attached_to_the_cover_card(self):
+        page = StatsPage()
+        page.refresh(self._profile())
+        self.assertIs(page._btn_back.parentWidget(), page._back_bar)
+        self.assertIs(page._back_bar.layout().itemAt(0).widget(), page._btn_back)
+        self.assertIsNot(page._btn_back.parentWidget(), page._cover_card)
+        page.resize(392, 600)
+        page.show()
+        _APP.processEvents()
+        self.assertEqual(page._back_bar.geometry().bottom() + 1, page._cover_card.y())
+        self.assertFalse(page._cover_card.isHidden())
+        received = []
+        page.back_requested.connect(lambda: received.append(True))
+        page._btn_back.click()
+        self.assertEqual(received, [True])
+
 
 if __name__ == "__main__":
     unittest.main()

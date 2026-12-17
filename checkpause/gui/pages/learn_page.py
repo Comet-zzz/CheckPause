@@ -260,7 +260,7 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._btn_back.setObjectName("learnBackButton")
         self._btn_back.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_back.setFixedSize(32, 32)
-        self._btn_back.setIconSize(QSize(20, 20))
+        self._btn_back.setIconSize(QSize(18, 18))
         self._btn_back.clicked.connect(self._back_to_grid)
 
         self._lesson_icon = QLabel()
@@ -281,9 +281,9 @@ class LearnPage(SoundSettingsMixin, QWidget):
         header_row = QHBoxLayout()
         header_row.setContentsMargins(0, 0, 0, 0)
         header_row.setSpacing(10)
-        header_row.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addWidget(self._lesson_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addLayout(title_box, 1)
+        header_row.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self._step_label = QLabel()
         self._step_label.setObjectName("learnStepLabel")
@@ -374,8 +374,15 @@ class LearnPage(SoundSettingsMixin, QWidget):
         self._lesson_subtitle.setText(t(lesson.subtitle_key, self._language))
 
     def _apply_icons(self):
-        self._btn_back.setIcon(action_icon(self._theme, "back", color="#f6f7f9"))
-        self._btn_back.setIconSize(QSize(20, 20))
+        self._btn_back.setIcon(
+            action_icon(
+                self._theme,
+                "exit",
+                size=18,
+                color=token_color(self._theme, "bw_tile_text"),
+            )
+        )
+        self._btn_back.setIconSize(QSize(18, 18))
 
     def set_theme(self, theme):
         self._theme = theme

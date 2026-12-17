@@ -14,7 +14,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from checkpause.data.profile import get_avg_accuracy
+from checkpause.data.profile import (
+    get_avg_accuracy,
+    normalize_variant,
+    record_variant,
+)
 from checkpause.gui.icons import action_icon, apply_action_icon, avatar_pawn
 from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.i18n import t
@@ -150,7 +154,7 @@ class _LogCard(QFrame):
         self._check.setVisible(False)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setContentsMargins(10, 8, 10, 10)
         layout.setSpacing(8)
         layout.addWidget(self._date_label, 1)
         layout.addWidget(self._accuracy_label, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -220,16 +224,24 @@ class _LogCard(QFrame):
 class StatsPage(QWidget):
     history_delete_requested = Signal(list)
     analyze_requested = Signal()
+    back_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._theme = LIGHT
         self._language = "zh-CN"
+        self._variant = "standard"
         self._history = []
         self._history_rows = []
         self._markers = []
         self._selecting = False
         self._username = ""
+
+        self._btn_back = QPushButton()
+        self._btn_back.setObjectName("statsBackTab")
+        self._btn_back.setFixedSize(32, 25)
+        self._btn_back.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_back.clicked.connect(self.back_requested.emit)
 
         self._avatar_label = QLabel()
         self._avatar_label.setObjectName("coverAvatar")
@@ -284,9 +296,18 @@ class StatsPage(QWidget):
         cover_layout.addWidget(self._ring, 0, Qt.AlignmentFlag.AlignTop)
         cover_layout.addWidget(actions, 0, Qt.AlignmentFlag.AlignTop)
 
+        self._back_bar = QWidget()
+        self._back_bar.setObjectName("statsBackBar")
+        self._back_bar.setFixedHeight(26)
+        back_layout = QHBoxLayout(self._back_bar)
+        back_layout.setContentsMargins(0, 0, 0, 0)
+        back_layout.setSpacing(0)
+        back_layout.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignBottom)
+        back_layout.addStretch(1)
+
         self._flow_container = QWidget()
         self._flow_layout = QVBoxLayout(self._flow_container)
-        self._flow_layout.setContentsMargins(0, 0, 0, 0)
+        self._flow_layout.setContentsMargins(2, 1, 2, 0)
         self._flow_layout.setSpacing(0)
 
         self._scroll = QScrollArea()
@@ -315,8 +336,9 @@ class StatsPage(QWidget):
         empty_layout.addStretch(1)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(10)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._back_bar)
         layout.addWidget(self._cover_card)
         layout.addWidget(self._scroll, 1)
         layout.addWidget(self._empty_box, 1)
@@ -344,6 +366,13 @@ class StatsPage(QWidget):
 
     def _apply_icons(self):
         tint = token_color(self._theme, "text_muted")
+        apply_action_icon(
+            self._btn_back,
+            self._theme,
+            "back",
+            15,
+            color="#f0f2f4",
+        )
         self._empty_icon.setPixmap(
             action_icon(self._theme, "analyze", size=30, color=tint).pixmap(30, 30)
         )
@@ -374,8 +403,9 @@ class StatsPage(QWidget):
         self._username_label.setText(elided)
         self._avatar_label.setPixmap(avatar_pawn(48))
 
-    def refresh(self, profile):
+    def refresh(self, profile, variant="standard"):
         self._selecting = False
+        self._variant = normalize_variant(variant)
         self._clear_rows()
         if not profile:
             self._history = []
@@ -388,21 +418,25 @@ class StatsPage(QWidget):
             return
 
         self._sync_profile(profile.get("username", ""))
-        self._set_values(get_avg_accuracy(profile))
+        self._set_values(get_avg_accuracy(profile, self._variant))
         self._cover_card.setVisible(True)
 
         history = profile.get("history", [])
-        self._history = list(history)
-        self._build_rows(history)
-        self._empty_box.setVisible(not history)
-        self._scroll.setVisible(bool(history))
+        entries = [
+            (index, record)
+            for index, record in enumerate(history)
+            if record_variant(record) == self._variant
+        ]
+        self._history = [record for _index, record in entries]
+        self._build_rows(entries)
+        self._empty_box.setVisible(not entries)
+        self._scroll.setVisible(bool(entries))
         self._sync_selection_mode()
         self._scroll.verticalScrollBar().setValue(0)
 
-    def _build_rows(self, history):
-        total = len(history)
-        for position, record in enumerate(reversed(history)):
-            history_index = total - 1 - position
+    def _build_rows(self, entries):
+        total = len(entries)
+        for position, (history_index, record) in enumerate(reversed(entries)):
             marker = _TimelineMarker(first=position == 0, last=position == total - 1)
             marker.set_theme(self._theme)
             card = _LogCard(record, history_index, self._language, self._theme)
@@ -474,6 +508,7 @@ class StatsPage(QWidget):
 
     def retranslate(self, language):
         self._language = language
+        self._btn_back.setAccessibleName(t("utility_back", language))
         self._empty_title.setText(t("stat_no_data", language))
         self._analyze_button.setText(t("stat_go_analyze", language))
         self._sync_selection_mode()

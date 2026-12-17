@@ -2,16 +2,16 @@ import random
 import subprocess
 import sys
 
-from PySide6.QtCore import QLocale, Qt, QTimer
+from PySide6.QtCore import QLocale, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QMainWindow,
     QMessageBox,
     QPushButton,
     QSizePolicy,
-    QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -89,6 +89,11 @@ from checkpause.gui.pages.puzzle import PuzzlePage
 from checkpause.gui.pages.stats_page import StatsPage
 from checkpause.gui.pages.welcome_page import WelcomePage
 from checkpause.gui.theme import LIGHT, apply_theme, token_color
+from checkpause.gui.widgets.analysis_controls import (
+    AnalysisHud,
+    DepthStepper,
+    PositionSpinBox,
+)
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.eval_bar import EvalBar
 from checkpause.gui.widgets.module_rail import ModuleRail
@@ -330,6 +335,7 @@ class MainWindow(QMainWindow):
         self.chat_page.reset_requested.connect(self._reset_chat)
         self.stats_page.history_delete_requested.connect(self._delete_history_records)
         self.stats_page.analyze_requested.connect(self._open_analysis_tab)
+        self.stats_page.back_requested.connect(self._show_analysis)
         self.analysis_page.stats_requested.connect(lambda: self._open_utility(self.stats_page))
         self.analysis_page.chat_requested.connect(lambda: self._open_utility(self.chat_page))
 
@@ -357,24 +363,32 @@ class MainWindow(QMainWindow):
         self.board.eval_ratio_changed.connect(self._eval_bar.set_ratio)
 
         self.variant_picker = VariantPicker()
-        self.variant_picker.set_dark_surface(True)
-        self.variant_picker.setFixedHeight(34)
+        self.variant_picker.set_dark_surface(False)
+        self.variant_picker.setIconSize(QSize(15, 15))
+        self.variant_picker.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         self.variant_picker.retranslate(self._language)
         self.variant_picker.set_theme(self._theme)
         self.variant_picker.set_variant("standard")
         self.variant_picker.variant_selected.connect(self._on_variant_selected)
 
-        self._setup_spin = QSpinBox()
-        self._setup_spin.setObjectName("variantSetupSpin")
-        self._setup_spin.setRange(0, 959)
-        self._setup_spin.setFixedSize(64, 32)
-        self._setup_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._setup_spin.lineEdit().returnPressed.connect(self._load_chess960_setup)
-        self._btn_load_setup = QPushButton()
-        self._btn_load_setup.setObjectName("variantLoadButton")
-        self._btn_load_setup.setFixedHeight(32)
-        self._btn_load_setup.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_load_setup.clicked.connect(self._load_chess960_setup)
+        self._setup_spin = PositionSpinBox()
+        self._setup_spin.setFixedWidth(60)
+        self._setup_spin.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        self._setup_spin.valueChanged.connect(self._on_setup_number_changed)
+
+        self._rule_divider = QFrame()
+        self._rule_divider.setObjectName("analysisRuleDivider")
+        self._rule_divider.setFixedSize(1, 20)
+
+        self._rule_tile = QFrame()
+        self._rule_tile.setObjectName("analysisRuleTile")
+        self._rule_tile.setFixedHeight(36)
+        rule_layout = QHBoxLayout(self._rule_tile)
+        rule_layout.setContentsMargins(0, 0, 0, 0)
+        rule_layout.setSpacing(0)
+        rule_layout.addWidget(self.variant_picker)
+        rule_layout.addWidget(self._rule_divider, 0, Qt.AlignmentFlag.AlignVCenter)
+        rule_layout.addWidget(self._setup_spin)
 
         controls = self.board.eval_controls()
         controls.setObjectName("evalControls")
@@ -382,30 +396,23 @@ class MainWindow(QMainWindow):
         if controls_layout is not None:
             controls_layout.setContentsMargins(0, 0, 0, 0)
             controls_layout.setSpacing(10)
-        depth_label = self.board._eval_depth_label
-        depth_combo = self.board._eval_depth_combo
-        depth_combo.setFixedHeight(34)
-        depth_combo.setMinimumWidth(62)
+        self.board._eval_depth_label.setVisible(False)
+        self._depth_stepper = DepthStepper(self.board._eval_depth_combo)
 
-        hud = QWidget()
-        hud.setObjectName("analysisHud")
-        hud.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        hud = AnalysisHud()
         hud_layout = QVBoxLayout(hud)
-        hud_layout.setContentsMargins(14, 14, 14, 14)
-        hud_layout.setSpacing(14)
+        hud_layout.setContentsMargins(14, 13, 14, 12)
+        hud_layout.setSpacing(13)
         meta = QHBoxLayout()
         meta.setContentsMargins(0, 0, 0, 0)
         meta.setSpacing(8)
-        meta.addWidget(self.variant_picker)
-        meta.addWidget(self._setup_spin)
-        meta.addWidget(self._btn_load_setup)
+        meta.addWidget(self._rule_tile)
         meta.addStretch(1)
-        meta.addWidget(depth_label)
-        meta.addWidget(depth_combo)
+        meta.addWidget(self._depth_stepper)
         hud_layout.addLayout(meta)
         hud_layout.addWidget(controls)
         self._setup_spin.setVisible(False)
-        self._btn_load_setup.setVisible(False)
+        self._rule_divider.setVisible(False)
 
         nav_host = QWidget()
         nav_host.setObjectName("analysisNavHost")
@@ -423,6 +430,7 @@ class MainWindow(QMainWindow):
         body_layout = QVBoxLayout(body_host)
         body_layout.setContentsMargins(14, 12, 14, 12)
         body_layout.setSpacing(10)
+        self._analysis_body_layout = body_layout
         body_layout.addWidget(self._sheet_header)
         body_layout.addWidget(self._panel_stack, 1)
         body_layout.addWidget(nav_host)
@@ -563,7 +571,9 @@ class MainWindow(QMainWindow):
         self._back_button.setAccessibleName(back_label)
 
         self.variant_picker.retranslate(self._language)
-        self._btn_load_setup.setText(t("variant_load_setup", self._language))
+        self._depth_stepper.retranslate(self._language)
+        self._setup_spin.setAccessibleName(t("play_variant_chess960", self._language))
+        self._setup_spin.setToolTip(t("play_variant_chess960", self._language))
         self._sync_variant_bar(
             "chess960" if self.board.chess960 else "standard",
             self._current_chess960_index,
@@ -581,7 +591,9 @@ class MainWindow(QMainWindow):
         self._refresh_stats()
 
     def _refresh_stats(self):
-        self.stats_page.refresh(self.profile)
+        board = getattr(self, "board", None)
+        variant = "chess960" if board is not None and board.chess960 else "standard"
+        self.stats_page.refresh(getattr(self, "profile", None), variant)
 
     def _sync_local_username(self):
         """When signed in, the cloud name is the local display name."""
@@ -592,12 +604,18 @@ class MainWindow(QMainWindow):
             self.profile = set_username(self.profile, username)
 
     def _show_analysis(self):
+        self._analysis_body_layout.setContentsMargins(14, 12, 14, 12)
         self._panel_stack.setCurrentWidget(self.analysis_page)
         self._sheet_header.setVisible(False)
 
     def _open_utility(self, page):
         if page is self.stats_page:
             self._refresh_stats()
+            self._analysis_body_layout.setContentsMargins(8, 8, 8, 0)
+            self._panel_stack.setCurrentWidget(page)
+            self._sheet_header.setVisible(False)
+            return
+        self._analysis_body_layout.setContentsMargins(14, 12, 14, 12)
         self._panel_stack.setCurrentWidget(page)
         self._sheet_header.setVisible(True)
 
@@ -627,6 +645,10 @@ class MainWindow(QMainWindow):
     def _load_chess960_setup(self):
         self._enter_chess960(int(self._setup_spin.value()))
 
+    def _on_setup_number_changed(self, value):
+        if self.board.chess960:
+            self._enter_chess960(int(value))
+
     def _load_variant_board(self, variant, index=None):
         """Start a fresh board for the chosen rules, discarding the old game."""
         if self._analysis_worker is not None and self._analysis_worker.isRunning():
@@ -650,11 +672,24 @@ class MainWindow(QMainWindow):
 
     def _sync_variant_bar(self, variant, index=None):
         self.variant_picker.set_variant(variant)
+        MainWindow._fit_variant_picker(self)
         is_960 = variant == "chess960"
+        self._rule_divider.setVisible(is_960)
         self._setup_spin.setVisible(is_960)
-        self._btn_load_setup.setVisible(is_960)
         if is_960 and index is not None:
+            self._setup_spin.blockSignals(True)
             self._setup_spin.setValue(int(index))
+            self._setup_spin.blockSignals(False)
+        if hasattr(self, "stats_page"):
+            self._refresh_stats()
+
+    def _fit_variant_picker(self):
+        self.variant_picker.ensurePolished()
+        metrics = self.variant_picker.fontMetrics()
+        text_width = metrics.horizontalAdvance(self.variant_picker.text())
+        icon_width = self.variant_picker.iconSize().width()
+        width = 8 + icon_width + 4 + text_width + 18 + 2
+        self.variant_picker.setFixedWidth(max(84, width))
 
     def _start_analysis(self, pgn):
         if self._analysis_worker and self._analysis_worker.isRunning():
@@ -834,7 +869,8 @@ class MainWindow(QMainWindow):
         self._show_analysis()
 
         if self.profile:
-            self.profile = update_profile(self.profile, accuracy, self._current_pgn)
+            variant = "chess960" if self.board.chess960 else "standard"
+            self.profile = update_profile(self.profile, accuracy, self._current_pgn, variant)
             self._refresh_stats()
 
         self._current_analysis = compact_analysis(annotated)
@@ -1190,6 +1226,7 @@ class MainWindow(QMainWindow):
         self.learn_page.set_board_theme(self._board_theme)
         self.board.set_hint_enabled(self._hint_enabled)
         self.board.set_eval_depth(self._eval_depth)
+        self._depth_stepper.sync()
         self._request_live_eval(self.board.current_fen())
         self._apply_sound()
 

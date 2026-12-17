@@ -8,7 +8,7 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(set(MESSAGES["zh-CN"]), set(MESSAGES["en-US"]))
 
     def test_translate_with_values(self):
-        self.assertEqual(t("puzzle_profile_rated_count", "zh-CN", count=3), "计分题 3")
+        self.assertEqual(t("puzzle_train_progress", "zh-CN", index=2, total=5), "2 / 5")
 
     def test_unknown_language_falls_back_to_chinese(self):
         self.assertEqual(t("app_title", "xx-XX"), "CheckPause")

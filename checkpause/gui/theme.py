@@ -880,6 +880,29 @@ QPushButton#linkButton:pressed {
     border: 1px solid $border_strong;
     border-radius: 12px;
 }
+#statsBackBar {
+    background: transparent;
+}
+#statsBackTab {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #181b1f, stop: 1 #0d0f12
+    );
+    border: 1px solid #0a0c0e;
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    padding: 0px;
+}
+#statsBackTab:hover {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #22262c, stop: 1 #121519
+    );
+}
+#statsBackTab:pressed {
+    background: #0a0c0e;
+}
 #coverAvatar {
     background-color: $accent_soft;
     border: 1px solid $border;
@@ -1808,31 +1831,109 @@ QWidget#puzzleMoveList QTableWidget {
     border: 1px solid $border;
     border-radius: 12px;
 }
-#puzzleRatingHero {
-    background-color: $accent_soft;
-    border: 1px solid $border_strong;
-    border-radius: 12px;
+#puzzleProfileMetrics {
+    background: $bw_paper;
+    border-bottom: 1px solid $bw_panel_border;
 }
-#puzzleRatingCaption {
-    color: $text_muted;
-    font-size: 12px;
+#puzzleProfileMetric {
+    background: transparent;
+    border: none;
+    border-right: 1px solid $bw_border;
+    border-radius: 0;
+}
+#puzzleProfileMetric[last="true"] {
+    border-right: none;
+}
+#puzzleProfileMetric[action="true"]:hover {
+    background-color: $hover;
+}
+#puzzleProfileMetric[action="true"][pressed="true"] {
+    background-color: $pressed;
+}
+#puzzleProfileMetricIcon {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+    border-bottom: 3px solid rgba(0, 0, 0, 0.65);
+    border-radius: 7px;
+}
+#puzzleProfileMetricTitle {
+    color: $bw_text;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+#puzzleProfileMetricValue {
+    color: $bw_text;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-weight: 700;
+    letter-spacing: -2px;
+}
+#puzzleProfileMetric[action="true"]:disabled #puzzleProfileMetricTitle,
+#puzzleProfileMetric[action="true"]:disabled #puzzleProfileMetricValue {
+    color: $bw_muted;
+}
+#puzzleProfileHero {
+    background: transparent;
+    border: none;
+}
+#puzzleProfileHero #puzzleBackButton {
+    background: $bw_tile_bg;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 8px;
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0px;
+}
+#puzzleProfileHero #puzzleBackButton:hover {
+    background: $bw_tile_hover;
+}
+#puzzleProfileHero #puzzleBackButton:pressed {
+    background: $bw_tile_pressed;
+}
+#puzzleProfileHero #puzzleRangeGroup {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 9px;
+}
+#puzzleProfileHero #puzzleRangeButton {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: #a8afb8;
+    font-size: 12.5px;
     font-weight: 600;
 }
-#puzzleRatingValue {
-    font-size: 32px;
+#puzzleProfileHero #puzzleRangeButton:hover {
+    color: #f0f2f5;
+}
+#puzzleProfileHero #puzzleRangeButton:checked {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #edf0f2
+    );
+    color: #0c0e11;
+    font-weight: 700;
+}
+#puzzleProfileHero #puzzleRatingCaption {
+    color: #8e959f;
+    font-size: 14px;
     font-weight: 600;
+    letter-spacing: 0.3px;
 }
-#puzzleRatingSub {
-    color: $text_muted;
-    font-size: 12px;
+#puzzleProfileHero #puzzleRatingValue {
+    color: #ffffff;
 }
-#puzzleThemesBox {
-    background-color: $surface;
-    border: 1px solid $border;
-    border-radius: 12px;
+#puzzleProfileHero #puzzleEmptyLabel {
+    color: #aab1b9;
+    font-size: 14px;
 }
-#puzzleThemesHint {
-    color: $text_muted;
+#puzzleProfileNotice {
+    color: #eef1f4;
+    background-color: rgba(10, 12, 14, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 6px 10px;
     font-size: 12px;
 }
 /* ===== shared black/white board navigation ===== */
@@ -1931,7 +2032,7 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border-radius: 8px;
 }
 #playPanel QSpinBox#variantSetupSpin {
-    padding: 4px 16px 4px 4px;
+    padding: 4px 0px 4px 4px;
     font-weight: 600;
 }
 #playPanel QSpinBox#variantSetupSpin::up-button,
@@ -2121,13 +2222,19 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border-bottom: 1px solid $bw_dark_border;
 }
 #puzzleHud #puzzleBackButton {
-    background-color: $bw_dark_soft;
-    border: 1px solid $bw_dark_soft_border;
+    background: $bw_tile_bg;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
     border-radius: 8px;
+    min-height: 28px;
+    max-height: 28px;
     padding: 0px;
 }
 #puzzleHud #puzzleBackButton:hover {
-    background-color: rgba(255, 255, 255, 0.12);
+    background: $bw_tile_hover;
+}
+#puzzleHud #puzzleBackButton:pressed {
+    background: $bw_tile_pressed;
 }
 #puzzleHud #puzzleLadderCaption {
     color: $bw_dark_muted;
@@ -2273,93 +2380,136 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     background: $bw_paper;
 }
 #analysisHud {
-    background: $bw_dark;
-    border-bottom: 1px solid $bw_dark_border;
+    background: transparent;
+    border: none;
 }
 #analysisHud #evalControls {
     background: transparent;
     border: none;
     border-radius: 0;
 }
-#analysisHud QToolButton#variantPicker {
-    background-color: rgba(255, 255, 255, 0.055);
-    color: $bw_dark_text;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 8px;
-    padding: 5px 26px 5px 10px;
-    font-size: 13px;
-    font-weight: 500;
+#analysisRuleTile {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #edf0f3
+    );
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid #aeb6bf;
+    border-radius: 10px;
 }
-#analysisHud QToolButton#variantPicker:hover {
-    background-color: rgba(255, 255, 255, 0.10);
-}
-#analysisHud QToolButton#variantPicker:pressed {
-    background-color: rgba(255, 255, 255, 0.15);
-}
-#analysisHud #variantSetupSpin {
-    background-color: rgba(255, 255, 255, 0.055);
-    color: $bw_dark_text;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 8px;
-}
-#analysisHud QPushButton#variantLoadButton {
-    background: $bw_tile_bg;
-    color: $bw_tile_text;
-    border: 1px solid $bw_tile_border;
-    border-bottom: 3px solid $bw_tile_edge;
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-weight: 600;
-}
-#analysisHud #depthLabel {
-    color: $bw_dark_muted;
-    font-size: 12px;
-    font-weight: 500;
-}
-#analysisHud QComboBox#depthCombo {
-    background-color: rgba(255, 255, 255, 0.055);
-    color: $bw_dark_text;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 8px;
-    padding: 4px 24px 4px 10px;
-    font-family: Consolas;
+#analysisRuleTile QToolButton#variantPicker {
+    background: transparent;
+    color: #0c0e11;
+    border: none;
+    border-top-left-radius: 9px;
+    border-bottom-left-radius: 9px;
+    padding: 0px 18px 0px 8px;
     font-size: 14px;
     font-weight: 700;
-    min-height: 24px;
 }
-#analysisHud QComboBox#depthCombo:hover {
-    background-color: rgba(255, 255, 255, 0.10);
+#analysisRuleTile QToolButton#variantPicker:hover {
+    background-color: rgba(12, 14, 17, 0.055);
 }
-#analysisHud QComboBox#depthCombo::drop-down {
+#analysisRuleTile QToolButton#variantPicker:pressed {
+    background-color: rgba(12, 14, 17, 0.10);
+}
+#analysisRuleTile QToolButton#variantPicker::menu-indicator {
+    image: url("$icon_chevron_down");
+    width: 11px;
+    height: 11px;
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    right: 6px;
+}
+#analysisRuleDivider {
+    background-color: rgba(12, 14, 17, 0.17);
     border: none;
-    width: 22px;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber {
+    background: transparent;
+    color: #0c0e11;
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    selection-background-color: rgba(12, 14, 17, 0.14);
+    selection-color: #0c0e11;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::up-button,
+#analysisRuleTile QSpinBox#analysisSetupNumber::down-button {
+    subcontrol-origin: border;
+    width: 12px;
+    background: transparent;
+    border: none;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::up-button {
+    subcontrol-position: top right;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::down-button {
+    subcontrol-position: bottom right;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::up-button:hover,
+#analysisRuleTile QSpinBox#analysisSetupNumber::down-button:hover {
+    background-color: rgba(12, 14, 17, 0.08);
+    border-radius: 3px;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::up-arrow {
+    image: url("$icon_chevron_up");
+    width: 7px;
+    height: 7px;
+}
+#analysisRuleTile QSpinBox#analysisSetupNumber::down-arrow {
+    image: url("$icon_chevron_down");
+    width: 7px;
+    height: 7px;
+}
+#analysisDepthStep {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+}
+#analysisDepthCaption {
+    color: #8d959e;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+#analysisDepthValue {
+    color: #ffffff;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+#analysisDepthButton {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: none;
+    border-radius: 5px;
+    padding: 0px;
+    color: #dde2e7;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+}
+#analysisDepthButton:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+#analysisDepthButton:pressed {
+    background-color: rgba(255, 255, 255, 0.17);
+}
+#analysisDepthButton:disabled {
+    background-color: rgba(255, 255, 255, 0.025);
+    color: rgba(255, 255, 255, 0.24);
 }
 #analysisHud #evalValue {
     color: #ffffff;
-    font-family: Consolas;
-    font-size: 40px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 46px;
     font-weight: 700;
+    letter-spacing: -0.6px;
     background: transparent;
     border: none;
     padding: 0px;
-}
-#analysisHud QCheckBox {
-    color: #dfe3e8;
-    font-size: 13px;
-    font-weight: 500;
-    spacing: 9px;
-}
-#analysisHud QCheckBox::indicator {
-    width: 20px;
-    height: 20px;
-    border-radius: 5px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background-color: rgba(255, 255, 255, 0.055);
-}
-#analysisHud QCheckBox::indicator:checked {
-    background-color: #ffffff;
-    border-color: #ffffff;
-    image: url("$icon_check_dark");
 }
 #analysisPage {
     background: transparent;
@@ -2499,13 +2649,19 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border-bottom: 1px solid $bw_dark_border;
 }
 #learnHud #learnBackButton {
-    background-color: $bw_dark_soft;
-    border: 1px solid $bw_dark_soft_border;
+    background: $bw_tile_bg;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
     border-radius: 8px;
+    min-height: 28px;
+    max-height: 28px;
     padding: 0px;
 }
 #learnHud #learnBackButton:hover {
-    background-color: rgba(255, 255, 255, 0.12);
+    background: $bw_tile_hover;
+}
+#learnHud #learnBackButton:pressed {
+    background: $bw_tile_pressed;
 }
 #learnHud #learnLessonTitle {
     color: $bw_dark_text;
@@ -2570,6 +2726,220 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
 }
 #learnContent QPushButton#learnPrimaryButton:pressed {
     background: $bw_primary_pressed;
+}
+/* ===== puzzle library ===== */
+#puzzleLibrary {
+    background: transparent;
+}
+#puzzleLibraryScroll {
+    background: transparent;
+    border: none;
+}
+#puzzleLibraryViewport, #puzzleLibraryContent {
+    background: $bw_paper;
+}
+#puzzleLibraryTitle {
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+#puzzleLibraryBack, #puzzleLibraryNav {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #edf0f3
+    );
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid #aeb6bf;
+    border-radius: 8px;
+    padding: 0px;
+}
+#puzzleLibraryBack:hover, #puzzleLibraryNav:hover {
+    background: #ffffff;
+}
+#puzzleLibraryBack:pressed, #puzzleLibraryNav:pressed {
+    background: #e4e8eb;
+}
+#puzzleLibraryNav:disabled {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleLibraryImport {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #edf0f3
+    );
+    color: #0c0e11;
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid #aeb6bf;
+    border-radius: 8px;
+    padding: 0px 17px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+#puzzleLibraryImport:hover {
+    background: #ffffff;
+}
+#puzzleLibraryImport:pressed {
+    background: #e4e8eb;
+}
+#puzzleLibraryImport:disabled {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.38);
+}
+#puzzleLibraryDelete {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: #e3e7eb;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 8px;
+    padding: 0px 17px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+#puzzleLibraryDelete:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleLibraryDelete:pressed {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+#puzzleLibraryDelete:disabled {
+    color: rgba(255, 255, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+#puzzleLibraryIndex {
+    color: $bw_muted;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+}
+#puzzleLibraryName {
+    color: $bw_text;
+    font-size: 20px;
+    font-weight: 700;
+}
+#puzzleLibraryMeta {
+    color: $bw_muted;
+    font-size: 12.5px;
+}
+#puzzleLibraryPercent {
+    color: $bw_text;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+#puzzleLibraryItem[selected="true"] #puzzleLibraryIndex {
+    color: rgba(255, 255, 255, 0.38);
+}
+#puzzleLibraryItem[selected="true"] #puzzleLibraryName {
+    color: #ffffff;
+    font-size: 21px;
+}
+#puzzleLibraryItem[selected="true"] #puzzleLibraryMeta {
+    color: #a1a8b0;
+}
+#puzzleLibraryItem[selected="true"] #puzzleLibraryPercent {
+    color: #ffffff;
+}
+#puzzleLibraryDetail {
+    background: transparent;
+    border: none;
+}
+#puzzleLibraryStepLabel {
+    color: #8d959e;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+#puzzleLibraryJumpEdit {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 8px;
+    padding: 0px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 27px;
+    font-weight: 700;
+    selection-background-color: rgba(255, 255, 255, 0.25);
+    selection-color: #ffffff;
+}
+#puzzleLibraryJumpEdit:focus {
+    border-color: rgba(255, 255, 255, 0.46);
+}
+#puzzleLibraryJumpEdit:disabled {
+    color: rgba(255, 255, 255, 0.35);
+}
+#puzzleLibraryJumpTotal {
+    color: #8f97a1;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+#puzzleLibraryJump {
+    background-color: rgba(255, 255, 255, 0.055);
+    color: #f1f3f5;
+    border: 1px solid rgba(255, 255, 255, 0.23);
+    border-radius: 8px;
+    padding: 0px 17px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#puzzleLibraryJump:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleLibraryJump:pressed {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+#puzzleLibraryJump:disabled {
+    color: rgba(255, 255, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.10);
+}
+#puzzleLibraryStart {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #edf0f3
+    );
+    color: #0c0e11;
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid #a6aeb8;
+    border-radius: 10px;
+    min-height: 54px;
+    max-height: 54px;
+    padding: 0px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+#puzzleLibraryStart:hover {
+    background: #ffffff;
+}
+#puzzleLibraryStart:pressed {
+    background: #e4e8eb;
+}
+#puzzleLibraryStart:disabled {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.12);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+#puzzleLibraryEmptyState {
+    background: transparent;
+    border: none;
+}
+#puzzleLibraryInfo {
+    color: $bw_text;
+    font-size: 20px;
+    font-weight: 700;
+}
+#puzzleLibraryHint {
+    color: $bw_muted;
+    font-size: 13px;
+}
+#puzzleLibraryStatusBar {
+    background: $bw_paper;
+    border-bottom: 1px solid $bw_border;
+}
+#puzzleLibraryStatus {
+    color: $bw_muted;
+    font-size: 12px;
 }
 /* ===== puzzle hub ===== */
 #puzzleScroll {

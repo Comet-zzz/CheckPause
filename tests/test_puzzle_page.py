@@ -197,10 +197,8 @@ class PuzzlePageTests(unittest.TestCase):
         _APP.processEvents()
         _APP.processEvents()
 
-        self.assertLess(
-            profile._btn_back.geometry().right(),
-            profile._inner.geometry().x(),
-        )
+        self.assertIs(profile._btn_back.parentWidget(), profile._hero)
+        self.assertTrue(profile._hero.rect().contains(profile._btn_back.geometry()))
 
     def test_local_puzzles_do_not_request_lichess_history(self):
         self._standard_collection()
@@ -508,11 +506,23 @@ class PuzzlePageTests(unittest.TestCase):
     def test_profile_drops_the_header_and_scope_copy(self):
         self.assertFalse(hasattr(self.page._profile, "_title"))
         self.assertFalse(hasattr(self.page._profile, "_scope_note"))
+        self.assertFalse(hasattr(self.page._profile, "_rating_sub"))
+        self.assertFalse(hasattr(self.page._profile, "_active_days"))
+        self.assertFalse(hasattr(self.page._profile, "_themes_label"))
+        self.assertFalse(hasattr(self.page._profile, "_themes_hint"))
+        self.assertFalse(hasattr(self.page._profile, "_themes_box"))
+        self.assertFalse(hasattr(self.page._profile, "_stats_column"))
+        self.assertFalse(hasattr(self.page._profile, "_rating_hero"))
 
-    def test_profile_moves_range_and_theme_title_into_cards(self):
+    def test_profile_splits_metrics_strip_above_dark_hero(self):
         profile = self.page._profile
-        self.assertIs(profile._range_box.parentWidget(), profile._rating_hero)
-        self.assertIs(profile._themes_label.parentWidget(), profile._themes_box)
+        self.assertIs(profile._range_box.parentWidget(), profile._hero)
+        self.assertIs(profile._radar.parentWidget(), profile._hero)
+        self.assertTrue(profile._radar._dark)
+        for card in (profile._attempted, profile._solved, profile._retryable):
+            self.assertIs(card.parentWidget(), profile._metrics_strip)
+        self.assertFalse(hasattr(profile._retryable, "arrow"))
+        self.assertEqual(profile._attempted.value.objectName(), "puzzleProfileMetricValue")
 
     def test_profile_counts_mistakes_solved(self):
         profile = self.page._profile
@@ -531,7 +541,8 @@ class PuzzlePageTests(unittest.TestCase):
 
         self.assertFalse(hasattr(profile, "_best_streak"))
         self.assertEqual(profile._solved.value.text(), "57%")
-        self.assertNotIn("连对", profile._rating_sub.text())
+        self.assertEqual(profile._attempted.value.text(), "9")
+        self.assertEqual(profile._retryable.value.text(), "0")
 
         profile.refresh({"rating": 1500, "attempts": 0}, "zh-CN")
         self.assertEqual(profile._solved.value.text(), "—")
@@ -549,13 +560,15 @@ class PuzzlePageTests(unittest.TestCase):
             },
         ]
         self.page._profile.refresh({"rating": 1500, "attempts": 3, "theme_radar": entries}, "zh-CN")
-        self.assertFalse(self.page._profile._themes_box.isHidden())
+        self.assertFalse(self.page._profile._radar.isHidden())
         self.assertFalse(self.page._profile._radar.is_placeholder())
         self.assertEqual(self.page._profile._radar._labels, ["将杀", "捉双", "车残局"])
         self.assertFalse(self.page._profile._radar.grab().isNull())
+        self.assertFalse(self.page._profile._radar.hasMouseTracking())
+        self.assertNotIn(">1400<", self.page._profile._radar._build_svg())
 
         self.page._profile.refresh({"attempts": 3, "theme_radar": entries}, "zh-CN")
-        self.assertTrue(self.page._profile._themes_box.isHidden())
+        self.assertTrue(self.page._profile._radar.isHidden())
 
     def test_profile_radar_keeps_a_placeholder_for_short_samples(self):
         entries = [
@@ -563,10 +576,9 @@ class PuzzlePageTests(unittest.TestCase):
             {"theme": "fork", "attempts": 1, "solved": 0, "accuracy": 0, "performance": 900},
         ]
         self.page._profile.refresh({"rating": 1500, "attempts": 3, "theme_radar": entries}, "zh-CN")
-        self.assertFalse(self.page._profile._themes_box.isHidden())
+        self.assertFalse(self.page._profile._radar.isHidden())
         self.assertTrue(self.page._profile._radar.is_placeholder())
         self.assertFalse(self.page._profile._radar.grab().isNull())
-        self.assertIn("3 个", self.page._profile._themes_hint.text())
 
     def test_records_card_merges_stats_and_mistake_practice(self):
         self.assertEqual(self.page._hub._records_card.title.text(), "记录")
@@ -626,6 +638,57 @@ class PuzzlePageTests(unittest.TestCase):
         self.page._hub.set_collections([], "zh-CN")
         self.assertFalse(self.page._hub._empty_card.isHidden())
         self.assertTrue(self.page._hub._btn_library.isHidden())
+
+    def test_library_expands_selected_collection_with_index_controls(self):
+        self._write_collection("alpha", [_puzzle(), _puzzle()])
+        self.page.resize(1400, 850)
+        self.page.show()
+        self.page.show_library()
+        _APP.processEvents()
+        _APP.processEvents()
+        view = self.page._library
+        block = next(item for item in view._blocks if item._id == "alpha")
+        block.clicked.emit("alpha")
+        _APP.processEvents()
+        _APP.processEvents()
+        self.assertTrue(block._selected)
+        self.assertIs(view._detail_panel.parentWidget(), block)
+        self.assertEqual(view._jump_edit.text(), "01")
+        self.assertEqual(view._jump_total.text(), "/ 2")
+        self.assertEqual(view._btn_start.height(), 58)
+
+        view._jump_edit.setText("2")
+        view._btn_jump.click()
+        _APP.processEvents()
+        self.assertEqual(view._jump_edit.text(), "02")
+
+    def test_library_moves_expanded_panel_to_clicked_collection(self):
+        self._write_collection("alpha", [_puzzle()])
+        self._write_collection("beta", [_puzzle(), _puzzle()])
+        self.page.resize(1400, 850)
+        self.page.show()
+        self.page.show_library()
+        _APP.processEvents()
+        view = self.page._library
+        blocks = {block._id: block for block in view._blocks}
+        alpha, beta = blocks["alpha"], blocks["beta"]
+        alpha.clicked.emit("alpha")
+        _APP.processEvents()
+        _APP.processEvents()
+        self.assertTrue(alpha._selected)
+        self.assertIs(view._detail_panel.parentWidget(), alpha)
+        self.assertEqual(view._jump_total.text(), "/ 1")
+
+        beta.clicked.emit("beta")
+        _APP.processEvents()
+        _APP.processEvents()
+        self.assertEqual(view._selected_id, "beta")
+        self.assertTrue(beta._selected)
+        self.assertFalse(alpha._selected)
+        self.assertIs(view._detail_panel.parentWidget(), beta)
+        self.assertGreater(beta.height(), alpha.height())
+        self.assertEqual(view._jump_edit.text(), "01")
+        self.assertEqual(view._jump_total.text(), "/ 2")
 
     def test_retry_card_waits_for_retryable_mistakes(self):
         self.page._profile.refresh({"attempts": 1, "retryable": 0}, "zh-CN")

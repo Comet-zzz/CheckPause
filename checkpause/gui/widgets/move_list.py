@@ -14,18 +14,17 @@ from PySide6.QtWidgets import (
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.pgn import parse_single_game
 from checkpause.core.pieces import BLACK, WHITE
-from checkpause.gui.icons import action_icon
 from checkpause.gui.theme import (
     LIGHT,
-    MOVE_LABEL_COLORS,
-    MOVE_LABEL_ICONS,
     MOVE_ROW_COLORS,
     accent_color,
     muted_color,
 )
+from checkpause.gui.widgets.rating_marks import MARK_SIZE, paint_rating_mark
 
-_MARK_PIXELS = 16
-_MARK_GAP = 14
+_MARK_PIXELS = MARK_SIZE
+_MARK_SLOT = 24
+_MARK_RIGHT = 3
 _NUMBER_MARGIN = 6
 _MOVE_MARGIN = 12
 _ROW_HEIGHT = 34
@@ -90,16 +89,21 @@ class _MoveDelegate(QStyledItemDelegate):
             else:
                 painter.setPen(option.palette.color(QPalette.ColorRole.Text))
             indent = index.data(INDENT_ROLE) or 0
-            text_rect = rect.adjusted(_MOVE_MARGIN + indent * _INDENT_PIXELS, 0, -2, 0)
+            text_rect = rect.adjusted(_MOVE_MARGIN + indent * _INDENT_PIXELS, 0, -_MARK_SLOT, 0)
             align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        if column != 0 and metrics.horizontalAdvance(text) > text_rect.width():
+            text = metrics.elidedText(text, Qt.TextElideMode.ElideRight, text_rect.width())
         painter.drawText(text_rect, align, text)
 
         if mark:
-            icon = owner.label_icon(mark)
-            if icon is not None:
-                x = rect.left() + _MOVE_MARGIN + metrics.horizontalAdvance(text) + _MARK_GAP
-                y = rect.center().y() - _MARK_PIXELS // 2
-                icon.paint(painter, QRect(x, y, _MARK_PIXELS, _MARK_PIXELS))
+            mark_rect = QRect(
+                rect.x() + rect.width() - _MARK_RIGHT - _MARK_PIXELS,
+                rect.y() + (rect.height() - _MARK_PIXELS) // 2,
+                _MARK_PIXELS,
+                _MARK_PIXELS,
+            )
+            dark_surface = light_theme == bool(current_row)
+            paint_rating_mark(painter, mark, mark_rect, dark_surface)
         painter.restore()
 
 
@@ -363,12 +367,6 @@ class MoveListWidget(QWidget):
                 item.setData(Qt.ItemDataRole.UserRole, None)
                 item.setToolTip("")
         self._table.viewport().update()
-
-    def label_icon(self, label):
-        name = MOVE_LABEL_ICONS.get(label)
-        if not name:
-            return None
-        return action_icon(self._theme, name, size=_MARK_PIXELS, color=MOVE_LABEL_COLORS.get(label))
 
     def row_color(self, kind):
         values = MOVE_ROW_COLORS.get(self._theme, MOVE_ROW_COLORS[LIGHT])[kind]

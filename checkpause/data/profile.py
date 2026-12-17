@@ -159,13 +159,33 @@ def set_analysis_depth(profile, depth):
     return profile
 
 
-def update_profile(profile, accuracy, pgn):
+VARIANT_STANDARD = "standard"
+VARIANT_CHESS960 = "chess960"
+
+
+def normalize_variant(variant):
+    return VARIANT_CHESS960 if str(variant or "").lower() == "chess960" else VARIANT_STANDARD
+
+
+def record_variant(record):
+    return normalize_variant((record or {}).get("variant"))
+
+
+def history_for_variant(profile, variant):
+    wanted = normalize_variant(variant)
+    return [
+        record for record in (profile or {}).get("history", []) if record_variant(record) == wanted
+    ]
+
+
+def update_profile(profile, accuracy, pgn, variant=VARIANT_STANDARD):
     profile["total_games"] += 1
     profile["history"].append(
         {
             "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "accuracy": accuracy,
             "pgn": pgn[:200] + "..." if len(pgn) > 200 else pgn,
+            "variant": normalize_variant(variant),
         }
     )
     if len(profile["history"]) > 20:
@@ -207,8 +227,9 @@ def clear_history(profile):
     return profile
 
 
-def get_avg_accuracy(profile):
-    if not profile["history"]:
+def get_avg_accuracy(profile, variant=None):
+    records = profile["history"] if variant is None else history_for_variant(profile, variant)
+    if not records:
         return None
-    total = sum(h["accuracy"] for h in profile["history"])
-    return total / len(profile["history"])
+    total = sum(h["accuracy"] for h in records)
+    return total / len(records)

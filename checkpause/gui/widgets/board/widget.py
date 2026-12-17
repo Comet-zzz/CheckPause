@@ -57,6 +57,7 @@ from checkpause.core.pieces import (
 from checkpause.gui.icons import nav_icon
 from checkpause.gui.sound import SoundPlayer, move_sound_kind
 from checkpause.gui.theme import DARK
+from checkpause.gui.widgets.analysis_controls import ToggleCheckBox
 from checkpause.gui.widgets.board.canvas import _BoardCanvas
 from checkpause.gui.widgets.board.constants import ANIMATION_MS, FRAME_MS
 from checkpause.gui.widgets.board.promo import _PromotionPopup
@@ -215,7 +216,7 @@ class BoardWidget(QWidget):
         row.setContentsMargins(10, 3, 8, 3)
         row.setSpacing(8)
 
-        self._eval_check = QCheckBox()
+        self._eval_check = ToggleCheckBox()
         self._eval_check.toggled.connect(self._on_hint_check)
         self._eval_value_label = QLabel()
         self._eval_value_label.setObjectName("evalValue")
@@ -230,7 +231,7 @@ class BoardWidget(QWidget):
 
         row.addWidget(self._eval_value_label)
         row.addStretch(1)
-        row.addWidget(self._eval_check)
+        row.addWidget(self._eval_check, 0, Qt.AlignmentFlag.AlignVCenter)
         controls.setVisible(False)
         return controls
 
@@ -1573,6 +1574,7 @@ class BoardWidget(QWidget):
         self._btn_flip.setAccessibleName(t("btn_flip", language))
         self._btn_edit.setAccessibleName(t("btn_edit_board", language))
         self._eval_check.setText(t("hint_toggle", language))
+        self._eval_check.updateGeometry()
         self._eval_depth_label.setText(t("eval_depth", language))
         self._retranslate_edit_bar(language)
         self.render()

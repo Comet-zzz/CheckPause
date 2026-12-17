@@ -251,6 +251,7 @@ class _ThemeRadar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._theme = LIGHT
+        self._dark = False
         self._language = "zh-CN"
         self._entries = []
         self._labels = []
@@ -268,6 +269,14 @@ class _ThemeRadar(QWidget):
     def set_theme(self, theme):
         self._theme = theme
         self._svg_cache = None
+        self.update()
+
+    def set_dark(self, dark):
+        self._dark = bool(dark)
+        self._svg_cache = None
+        self.setMouseTracking(not self._dark)
+        if self._dark:
+            self.setToolTip("")
         self.update()
 
     def set_entries(self, entries, labels, language):
@@ -300,7 +309,10 @@ class _ThemeRadar(QWidget):
         width = self.width()
         height = self.height()
         center = (width / 2, height / 2)
-        radius = max(60.0, min(width / 2 - 105, height / 2 - 44))
+        if self._dark:
+            radius = max(40.0, min(width / 2 - 106, height / 2 - 84))
+        else:
+            radius = max(60.0, min(width / 2 - 105, height / 2 - 44))
         return center, radius
 
     @staticmethod
@@ -330,29 +342,174 @@ class _ThemeRadar(QWidget):
             f"{escape(value)}</text>"
         )
 
+    def _svg_palette(self):
+        if self._dark:
+            return {
+                "dark": True,
+                "accent": "#ffffff",
+                "border": "#ffffff",
+                "border_alpha": 0.08,
+                "muted": "#8d959e",
+                "text": "#f0f2f5",
+                "surface": "#14171b",
+                "surface_alpha": 1.0,
+            }
+        border, border_alpha = _svg_color(token_color(self._theme, "border"))
+        surface, surface_alpha = _svg_color(token_color(self._theme, "surface"))
+        return {
+            "dark": False,
+            "accent": token_color(self._theme, "accent"),
+            "border": border,
+            "border_alpha": border_alpha,
+            "muted": token_color(self._theme, "text_muted"),
+            "text": token_color(self._theme, "text"),
+            "surface": surface,
+            "surface_alpha": surface_alpha,
+        }
+
+    def _radar_grid_parts(self, center, radius, count, palette):
+        dark = palette["dark"]
+        accent = palette["accent"]
+        border = palette["border"]
+        border_alpha = palette["border_alpha"]
+        parts = []
+        for ring in range(_RADAR_RINGS, 0, -1):
+            points = self._points(center, radius, count, [ring / _RADAR_RINGS] * count)
+            parts.append(f'<polygon points="{points}" fill="{accent}" fill-opacity="0.012"/>')
+        for ring in range(1, _RADAR_RINGS + 1):
+            points = self._points(center, radius, count, [ring / _RADAR_RINGS] * count)
+            outer = ring == _RADAR_RINGS
+            if dark:
+                ring_alpha = 0.26 if outer else 0.115
+            else:
+                ring_alpha = border_alpha * (2.0 if outer else 1.5)
+            stroke_width = 1.4 if outer else 1.0
+            parts.append(
+                f'<polygon points="{points}" fill="none" stroke="{border}"'
+                f' stroke-opacity="{min(1.0, ring_alpha):.2f}" stroke-width="{stroke_width}"/>'
+            )
+        spoke_alpha = 0.075 if dark else min(1.0, border_alpha * 1.2)
+        parts.append(f'<g stroke="{border}" stroke-opacity="{spoke_alpha:.2f}" stroke-width="1">')
+        for index in range(count):
+            x, y = self._vertex(center, radius, index, count)
+            parts.append(
+                f'<line x1="{center[0]:.1f}" y1="{center[1]:.1f}"' f' x2="{x:.1f}" y2="{y:.1f}"/>'
+            )
+        parts.append("</g>")
+        return parts
+
+    def _radar_data_parts(self, center, radius, count, fractions, lower, step, palette):
+        dark = palette["dark"]
+        accent = palette["accent"]
+        muted = palette["muted"]
+        surface = palette["surface"]
+        surface_alpha = palette["surface_alpha"]
+        points = self._points(center, radius, count, fractions)
+        parts = []
+        if dark:
+            parts.append(
+                f'<polygon points="{points}" fill="none" stroke="{accent}"'
+                ' stroke-opacity="0.18" stroke-width="9" stroke-linejoin="round"/>'
+            )
+            parts.append(
+                f'<polygon points="{points}" fill="url(#area)" stroke="{accent}"'
+                ' stroke-width="2.8" stroke-linejoin="round"/>'
+            )
+        else:
+            parts.append(
+                f'<g transform="translate(0, 4)">'
+                f'<polygon points="{points}" fill="{accent}" fill-opacity="0.10"/></g>'
+            )
+            parts.append(
+                f'<polygon points="{points}" fill="none" stroke="{accent}"'
+                ' stroke-opacity="0.14" stroke-width="9" stroke-linejoin="round"/>'
+            )
+            parts.append(
+                f'<polygon points="{points}" fill="url(#area)" stroke="{accent}"'
+                ' stroke-width="2.4" stroke-linejoin="round"/>'
+            )
+        for index, fraction in enumerate(fractions):
+            if fraction <= 0:
+                continue
+            x, y = self._vertex(center, radius, index, count, fraction)
+            if dark:
+                parts.append(
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8.5" fill="#ffffff"'
+                    ' fill-opacity="0.16"/>'
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" fill="#ffffff"'
+                    f' stroke="{surface}" stroke-opacity="1" stroke-width="1.4"/>'
+                )
+            else:
+                parts.append(
+                    f'<circle cx="{x:.1f}" cy="{y + 1.4:.1f}" r="4.6"'
+                    f' fill="{accent}" fill-opacity="0.16"/>'
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{accent}"'
+                    f' stroke="{surface}" stroke-opacity="{surface_alpha:.2f}"'
+                    ' stroke-width="1.6"/>'
+                )
+        if dark:
+            return parts
+        for ring in range(1, _RADAR_RINGS + 1):
+            x, y = self._vertex(center, radius, 0, count, ring / _RADAR_RINGS)
+            parts.append(self._text(x + 6, y + 3, str(lower + ring * step), muted, 10, "start"))
+        return parts
+
+    def _radar_label_parts(self, center, radius, count, palette):
+        dark = palette["dark"]
+        text = palette["text"]
+        muted = palette["muted"]
+        parts = []
+        label_radius = radius + (26 if dark else 20)
+        for index, label in enumerate(self._labels):
+            x, y = self._vertex(center, label_radius, index, count)
+            cosine = math.cos(-math.pi / 2 + 2 * math.pi * index / count)
+            if cosine > 0.25:
+                anchor, x = "start", x + 6
+            elif cosine < -0.25:
+                anchor, x = "end", x - 6
+            else:
+                anchor = "middle"
+            if not dark:
+                parts.append(self._text(x, y + 4.5, label, text, 13, anchor, 500))
+                continue
+            parts.append(self._text(x, y + 4.5, label, text, 13, anchor, 600))
+            value = self._entries[index].get("performance")
+            if value is not None:
+                parts.append(
+                    self._text(
+                        x,
+                        y + 18.5,
+                        str(round(float(value))),
+                        muted,
+                        10.5,
+                        anchor,
+                        500,
+                    )
+                )
+        return parts
+
     def _build_svg(self):
         width = max(1, self.width())
         height = max(1, self.height())
         count = len(self._entries)
         center, radius = self._geometry()
-        accent = token_color(self._theme, "accent")
-        border, border_alpha = _svg_color(token_color(self._theme, "border"))
-        muted = token_color(self._theme, "text_muted")
-        text = token_color(self._theme, "text")
-        surface, surface_alpha = _svg_color(token_color(self._theme, "surface"))
+        palette = self._svg_palette()
+        dark = palette["dark"]
+        accent = palette["accent"]
+        muted = palette["muted"]
         placeholder = self.is_placeholder()
-        lower, step = 0, 100
-        if not placeholder:
-            lower, step = self._scale()
+        lower, step = (0, 100) if placeholder else self._scale()
         span = _RADAR_RINGS * step
         fractions = [0.0] * count
+        area_top = "0.20" if dark else "0.42"
+        area_bottom = "0.045" if dark else "0.10"
         parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"',
             f' viewBox="0 0 {width} {height}">',
             "<defs>",
             '<linearGradient id="area" x1="0" y1="0" x2="0" y2="1">',
-            f'<stop offset="0" stop-color="{accent}" stop-opacity="0.42"/>',
-            f'<stop offset="1" stop-color="{accent}" stop-opacity="0.10"/>',
+            f'<stop offset="0" stop-color="{accent}" stop-opacity="{area_top}"/>',
+            f'<stop offset="1" stop-color="{accent}" stop-opacity="{area_bottom}"/>',
             "</linearGradient>",
             '<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">',
             f'<stop offset="0" stop-color="{accent}" stop-opacity="0.06"/>',
@@ -363,27 +520,7 @@ class _ThemeRadar(QWidget):
             f'<circle cx="{center[0]:.1f}" cy="{center[1]:.1f}" r="{radius:.1f}"'
             ' fill="url(#glow)"/>',
         ]
-        for ring in range(_RADAR_RINGS, 0, -1):
-            points = self._points(center, radius, count, [ring / _RADAR_RINGS] * count)
-            parts.append(f'<polygon points="{points}" fill="{accent}" fill-opacity="0.012"/>')
-        for ring in range(1, _RADAR_RINGS + 1):
-            points = self._points(center, radius, count, [ring / _RADAR_RINGS] * count)
-            ring_alpha = border_alpha * (2.0 if ring == _RADAR_RINGS else 1.5)
-            width = 1.4 if ring == _RADAR_RINGS else 1.0
-            parts.append(
-                f'<polygon points="{points}" fill="none" stroke="{border}"'
-                f' stroke-opacity="{min(1.0, ring_alpha):.2f}" stroke-width="{width}"/>'
-            )
-        parts.append(
-            f'<g stroke="{border}" stroke-opacity="{min(1.0, border_alpha * 1.2):.2f}"'
-            ' stroke-width="1">'
-        )
-        for index in range(count):
-            x, y = self._vertex(center, radius, index, count)
-            parts.append(
-                f'<line x1="{center[0]:.1f}" y1="{center[1]:.1f}" x2="{x:.1f}" y2="{y:.1f}"/>'
-            )
-        parts.append("</g>")
+        parts.extend(self._radar_grid_parts(center, radius, count, palette))
         if placeholder:
             points = self._points(
                 center,
@@ -408,44 +545,10 @@ class _ThemeRadar(QWidget):
         else:
             for index, entry in enumerate(self._entries):
                 fractions[index] = min(1.0, max(0.0, (float(entry["performance"]) - lower) / span))
-            points = self._points(center, radius, count, fractions)
-            parts.append(
-                f'<g transform="translate(0, 4)">'
-                f'<polygon points="{points}" fill="{accent}" fill-opacity="0.10"/></g>'
+            parts.extend(
+                self._radar_data_parts(center, radius, count, fractions, lower, step, palette)
             )
-            parts.append(
-                f'<polygon points="{points}" fill="none" stroke="{accent}"'
-                ' stroke-opacity="0.14" stroke-width="9" stroke-linejoin="round"/>'
-            )
-            parts.append(
-                f'<polygon points="{points}" fill="url(#area)" stroke="{accent}"'
-                ' stroke-width="2.4" stroke-linejoin="round"/>'
-            )
-            for index, fraction in enumerate(fractions):
-                if fraction <= 0:
-                    continue
-                x, y = self._vertex(center, radius, index, count, fraction)
-                parts.append(
-                    f'<circle cx="{x:.1f}" cy="{y + 1.4:.1f}" r="4.6"'
-                    f' fill="{accent}" fill-opacity="0.16"/>'
-                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{accent}"'
-                    f' stroke="{surface}" stroke-opacity="{surface_alpha:.2f}"'
-                    ' stroke-width="1.6"/>'
-                )
-            for ring in range(1, _RADAR_RINGS + 1):
-                x, y = self._vertex(center, radius, 0, count, ring / _RADAR_RINGS)
-                parts.append(self._text(x + 6, y + 3, str(lower + ring * step), muted, 10, "start"))
-        if not placeholder:
-            for index, label in enumerate(self._labels):
-                x, y = self._vertex(center, radius + 20, index, count)
-                cosine = math.cos(-math.pi / 2 + 2 * math.pi * index / count)
-                if cosine > 0.25:
-                    anchor, x = "start", x + 6
-                elif cosine < -0.25:
-                    anchor, x = "end", x - 6
-                else:
-                    anchor = "middle"
-                parts.append(self._text(x, y + 4.5, label, text, 13, anchor, 500))
+            parts.extend(self._radar_label_parts(center, radius, count, palette))
         parts.append("</svg>")
         return "".join(parts)
 
@@ -462,7 +565,7 @@ class _ThemeRadar(QWidget):
 
     def mouseMoveEvent(self, event):
         count = len(self._entries)
-        if count < 3 or self.is_placeholder():
+        if self._dark or count < 3 or self.is_placeholder():
             self.setToolTip("")
             return
         center, _radius = self._geometry()

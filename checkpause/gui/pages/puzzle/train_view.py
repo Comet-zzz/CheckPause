@@ -126,13 +126,20 @@ class _TrainView(_NoticeMixin, QWidget):
         self._btn_reveal.setObjectName("puzzleSecondaryButton")
         self._btn_reveal.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_reveal.clicked.connect(self.reveal_requested.emit)
+        self._solve_buttons = QWidget()
+        solve_buttons_layout = QHBoxLayout(self._solve_buttons)
+        solve_buttons_layout.setContentsMargins(0, 0, 0, 0)
+        solve_buttons_layout.setSpacing(8)
+        solve_buttons_layout.addWidget(self._btn_hint)
+        solve_buttons_layout.addWidget(self._btn_reveal)
+        solve_buttons_layout.addStretch(1)
         self._solve_actions = QWidget()
         solve_layout = QHBoxLayout(self._solve_actions)
         solve_layout.setContentsMargins(0, 0, 0, 0)
         solve_layout.setSpacing(8)
-        solve_layout.addWidget(self._btn_hint)
-        solve_layout.addWidget(self._btn_reveal)
+        solve_layout.addWidget(self._solve_buttons, 0)
         solve_layout.addStretch(1)
+        solve_layout.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self._btn_next = QPushButton()
         self._btn_next.setObjectName("puzzlePrimaryButton")
@@ -231,15 +238,17 @@ class _TrainView(_NoticeMixin, QWidget):
         hud_layout = QVBoxLayout(hud)
         hud_layout.setContentsMargins(14, 12, 14, 12)
         hud_layout.setSpacing(10)
-        header_row = QHBoxLayout()
+        self._hud_header = QWidget()
+        header_row = QHBoxLayout(self._hud_header)
+        header_row.setContentsMargins(0, 0, 0, 0)
         header_row.setSpacing(8)
-        header_row.addWidget(self._btn_back, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addWidget(self._rating_chip, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addWidget(self._retry_count, 0, Qt.AlignmentFlag.AlignVCenter)
         header_row.addStretch(1)
         header_row.addWidget(self._counter_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        hud_layout.addLayout(header_row)
+        hud_layout.addWidget(self._hud_header)
         hud_layout.addWidget(self._play_card)
+        self._update_hud_header()
 
         self._panel_nav = QFrame()
         self._panel_nav.setObjectName("puzzleNavHost")
@@ -270,6 +279,12 @@ class _TrainView(_NoticeMixin, QWidget):
         workspace = BoardWorkspace(self.board, panel, fill_height=True)
         layout.addWidget(workspace, 1)
 
+    def _update_hud_header(self):
+        has_rating = not self._rating_chip.isHidden()
+        has_retry = not self._retry_count.isHidden()
+        has_counter = bool(self._counter_label.text().strip())
+        self._hud_header.setVisible(has_rating or has_retry or has_counter)
+
     def set_rating(self, rating, delta=None):
         self._rating = rating
         self._rating_delta_value = delta
@@ -277,6 +292,7 @@ class _TrainView(_NoticeMixin, QWidget):
             self._rating_chip.setVisible(False)
             self._rating_value.setVisible(False)
             self._rating_delta.setVisible(False)
+            self._update_hud_header()
             return
         self._rating_value.setText(str(round(float(rating))))
         self._rating_value.setVisible(True)
@@ -290,6 +306,7 @@ class _TrainView(_NoticeMixin, QWidget):
             self._rating_delta.style().polish(self._rating_delta)
             self._rating_delta.setVisible(True)
         self._rating_chip.setVisible(True)
+        self._update_hud_header()
 
     def set_online_info(self, mode, rating):
         self._counter_label.clear()
@@ -302,9 +319,11 @@ class _TrainView(_NoticeMixin, QWidget):
         self._rating_chip.setVisible(False)
         self._retry_count.setText(f"{index} / {total}")
         self._retry_count.setVisible(True)
+        self._update_hud_header()
 
     def clear_retry_session(self):
         self._retry_count.setVisible(False)
+        self._update_hud_header()
 
     def set_session_info(self, mode, index, total, human_color):
         self.clear_retry_session()
@@ -317,6 +336,7 @@ class _TrainView(_NoticeMixin, QWidget):
                 total=total,
             )
         )
+        self._update_hud_header()
         self.set_turn(human_color)
 
     def _status_pixmap(self, kind):
@@ -361,7 +381,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._turn_text = ""
         self._result_detail.setVisible(False)
         self._notice.setVisible(False)
-        self._solve_actions.setVisible(True)
+        self._solve_buttons.setVisible(True)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
         self._vote_choice = 0
@@ -376,7 +396,7 @@ class _TrainView(_NoticeMixin, QWidget):
             "check",
         )
         self._result_detail.setVisible(False)
-        self._solve_actions.setVisible(True)
+        self._solve_buttons.setVisible(True)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
 
@@ -388,7 +408,7 @@ class _TrainView(_NoticeMixin, QWidget):
             "x",
         )
         self._result_detail.setVisible(False)
-        self._solve_actions.setVisible(True)
+        self._solve_buttons.setVisible(True)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
 
@@ -400,7 +420,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._status_icon.setVisible(False)
         self._prompt.setText(self._turn_text)
         self._prompt.setVisible(bool(self._turn_text))
-        self._solve_actions.setVisible(False)
+        self._solve_buttons.setVisible(False)
         self._result_detail.setVisible(False)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
@@ -430,6 +450,7 @@ class _TrainView(_NoticeMixin, QWidget):
 
     def set_counter(self, text):
         self._counter_label.setText(text or "")
+        self._update_hud_header()
 
     def set_solving(self, solving):
         self._btn_hint.setEnabled(solving)
@@ -441,7 +462,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._set_status(state, title, "", icon)
         self._result_detail.setText(detail if state == "challenge" else "")
         self._result_detail.setVisible(state == "challenge" and bool(detail))
-        self._solve_actions.setVisible(False)
+        self._solve_buttons.setVisible(False)
         self._btn_next.setVisible(True)
         show_tools = state == "solved"
         self._vote_row.setVisible(show_tools)
@@ -460,7 +481,7 @@ class _TrainView(_NoticeMixin, QWidget):
         self._result_detail.clear()
         self._result_detail.setVisible(False)
         self._notice.setVisible(False)
-        self._solve_actions.setVisible(True)
+        self._solve_buttons.setVisible(True)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
         self._vote_choice = 0
@@ -498,7 +519,15 @@ class _TrainView(_NoticeMixin, QWidget):
 
     def apply_icons(self, theme):
         self._theme = theme
-        self._btn_back.apply_icons(theme, color="#f6f7f9")
+        self._btn_back.setIcon(
+            action_icon(
+                theme,
+                "exit",
+                size=18,
+                color=token_color(theme, "bw_tile_text"),
+            )
+        )
+        self._btn_back.setIconSize(QSize(18, 18))
         self._btn_analyze.setIcon(action_icon(theme, "rail_analysis", color="#dfe3e8"))
         self._btn_analyze.setIconSize(QSize(18, 18))
         self._btn_next.setIcon(action_icon(theme, "play", on_accent=True))
