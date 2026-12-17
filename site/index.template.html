@@ -475,7 +475,7 @@
           </div>
           <p class="dl-note"><span class="only-zh">Windows 10 / 11 · 解压后运行安装程序</span><span class="only-en">Windows 10 / 11 · Extract, then run the installer</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip" data-mirror-href="https://checkpause.com/download/CheckPause_Setup_2.5.0.zip">
               <span>Windows x64</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
@@ -488,7 +488,7 @@
           </div>
           <p class="dl-note"><span class="only-zh">Ubuntu 22.04+ / glibc 2.35+ · 解压后运行目录中的 CheckPause</span><span class="only-en">Ubuntu 22.04+ / glibc 2.35+ · Extract, then run CheckPause</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz" data-mirror-href="https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz">
               <span>Linux x64</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
@@ -567,6 +567,43 @@
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
     targets.forEach(function (el) { observer.observe(el); });
+  })();
+</script>
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.dl-btn[data-mirror-href]'));
+    if (!links.length || !window.fetch || !window.AbortController) return;
+    var primary = links[0].getAttribute('href');
+    var mirror = links[0].getAttribute('data-mirror-href');
+    var finished = false;
+
+    function choose(name) {
+      if (finished) return;
+      finished = true;
+      if (name !== 'mirror') return;
+      links.forEach(function (link) {
+        link.setAttribute('href', link.getAttribute('data-mirror-href'));
+      });
+    }
+
+    function probe(url, name) {
+      var controller = new AbortController();
+      var timer = setTimeout(function () {
+        controller.abort();
+        if (name === 'r2') choose('mirror');
+      }, 1000);
+      fetch(url, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', signal: controller.signal })
+        .then(function () {
+          clearTimeout(timer);
+          choose(name);
+        }, function () {
+          clearTimeout(timer);
+          if (name === 'r2') choose('mirror');
+        });
+    }
+
+    probe(primary, 'r2');
+    probe(mirror, 'mirror');
   })();
 </script>
 </body>
