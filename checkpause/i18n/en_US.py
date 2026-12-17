@@ -198,10 +198,8 @@ MESSAGES = {
     "piece_pawn": "Pawn",
     "chat_placeholder": "Type your question...",
     "btn_send": "Send",
-    "btn_reset_chat": "Reset chat",
     "chat_thinking": "Thinking... ({seconds:.1f}s)",
     "chat_error": "Error: {error}",
-    "chat_welcome": "Analysis complete. You can start asking questions.",
     "chat_no_analysis": "Please analyze a game first.",
     "play_side_label": "Play as",
     "play_side_white": "White",
@@ -512,7 +510,6 @@ MESSAGES = {
     "puzzle_mode_start": "Start",
     "puzzle_daily_start": "START",
     "puzzle_challenge_start": "GO ！",
-    "puzzle_mode_view": "View",
     "puzzle_train_analyze": "Open in analysis",
     "puzzle_train_no_moves": "No moves yet",
 }

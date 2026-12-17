@@ -89,6 +89,23 @@ class ImageRecognitionGateTests(unittest.TestCase):
         page.set_review([])
         self.assertTrue(page._btn_chat.isHidden())
 
+    def test_review_tally_uses_the_new_rating_marks(self):
+        page = AnalysisPage()
+        page.set_review(
+            [
+                {"side": "white", "label": "Best"},
+                {"side": "white", "label": "Blunder"},
+            ]
+        )
+
+        best_item, best_icon, best_count = page._tally._items["Best"]
+        self.assertIsInstance(best_icon, analysis_page._RatingMark)
+        self.assertEqual(best_icon._label, "Best")
+        self.assertEqual(best_count.text(), "1")
+        self.assertFalse(best_item.isHidden())
+        self.assertTrue(page._tally._items["Good"][0].isHidden())
+        self.assertFalse(best_icon.grab().isNull())
+
     def test_error_status_uses_the_alert_style(self):
         page = AnalysisPage()
         page.set_status("boom", error=True)

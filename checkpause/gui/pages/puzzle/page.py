@@ -837,9 +837,11 @@ class PuzzlePage(
         self._loading.set_theme(theme)
 
     def set_piece_set(self, name):
+        self._hub.set_piece_set(name)
         self._train.set_piece_set(name)
 
     def set_board_theme(self, name):
+        self._hub.set_board_theme(name)
         self._train.set_board_theme(name)
 
     def shutdown(self):

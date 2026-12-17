@@ -19,7 +19,6 @@ from checkpause.i18n import t
 
 class ChatPage(QWidget):
     send_requested = Signal(str)
-    reset_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -53,11 +52,6 @@ class ChatPage(QWidget):
         self._btn_send.setFixedSize(30, 30)
         self._btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_send.clicked.connect(self._on_send)
-        self._btn_reset = QPushButton()
-        self._btn_reset.setObjectName("iconButton")
-        self._btn_reset.setFixedSize(30, 30)
-        self._btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_reset.clicked.connect(self.reset_requested.emit)
 
         self._status = QLabel()
         self._status.setObjectName("mutedLabel")
@@ -71,11 +65,6 @@ class ChatPage(QWidget):
         composer_row.addWidget(self._input, 1)
         composer_row.addWidget(self._btn_send)
 
-        top_row = QHBoxLayout()
-        top_row.setContentsMargins(0, 0, 0, 0)
-        top_row.addStretch(1)
-        top_row.addWidget(self._btn_reset)
-
         composer_col = QVBoxLayout()
         composer_col.setContentsMargins(2, 0, 2, 0)
         composer_col.setSpacing(4)
@@ -83,7 +72,6 @@ class ChatPage(QWidget):
         composer_col.addWidget(composer)
 
         layout = QVBoxLayout(self)
-        layout.addLayout(top_row)
         layout.addWidget(self._scroll, 1)
         layout.addLayout(composer_col)
 
@@ -107,7 +95,6 @@ class ChatPage(QWidget):
 
     def _apply_icons(self):
         apply_action_icon(self._btn_send, self._theme, "send", on_accent=True)
-        apply_action_icon(self._btn_reset, self._theme, "reset")
 
     def _max_bubble_width(self):
         width = self._scroll.viewport().width()
@@ -240,7 +227,4 @@ class ChatPage(QWidget):
         send_label = t("btn_send", language)
         self._btn_send.setText("")
         self._btn_send.setAccessibleName(send_label)
-        reset_label = t("btn_reset_chat", language)
-        self._btn_reset.setText("")
-        self._btn_reset.setAccessibleName(reset_label)
         self._status.setText(t("chat_thinking", language, seconds=0.0))

@@ -559,7 +559,6 @@ class _TrainView(_NoticeMixin, QWidget):
             (self._btn_vote_down, "puzzle_vote_down"),
         ):
             label = t(key, language)
-            button.setToolTip(label)
             button.setAccessibleName(label)
         self._btn_analyze.setAccessibleName(t("puzzle_train_analyze", language))
         self._rating_caption.setText(t("puzzle_hub_rating", language))

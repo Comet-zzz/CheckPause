@@ -50,11 +50,9 @@ class MarkdownBubbleTests(unittest.TestCase):
 
     def test_the_composer_uses_icon_buttons_without_tooltips(self):
         self.assertEqual(self.page._btn_send.text(), "")
-        self.assertEqual(self.page._btn_reset.text(), "")
         self.assertFalse(self.page._btn_send.icon().isNull())
-        self.assertFalse(self.page._btn_reset.icon().isNull())
         self.assertEqual(self.page._btn_send.toolTip(), "")
-        self.assertEqual(self.page._btn_reset.toolTip(), "")
+        self.assertFalse(hasattr(self.page, "_btn_reset"))
 
 
 if __name__ == "__main__":

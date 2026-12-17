@@ -18,7 +18,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from checkpause.assets import DEFAULT_PIECE_SET
+from checkpause.assets import (
+    BOARD_THEMES,
+    DEFAULT_BOARD_THEME,
+    DEFAULT_PIECE_SET,
+    PIECE_SETS,
+)
 from checkpause.gui.icons import action_icon, piece_pixmap
 from checkpause.gui.layouts import SIDE_PANEL_WIDTH
 from checkpause.gui.pages.puzzle.shared import (
@@ -84,8 +89,18 @@ class _MiniBoardArt(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._piece_set = DEFAULT_PIECE_SET
+        self._board_theme = DEFAULT_BOARD_THEME
         self.setFixedSize(104, 104)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def set_piece_set(self, name):
+        self._piece_set = name if name in PIECE_SETS else DEFAULT_PIECE_SET
+        self.update()
+
+    def set_board_theme(self, name):
+        self._board_theme = name if name in BOARD_THEMES else DEFAULT_BOARD_THEME
+        self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -99,13 +114,14 @@ class _MiniBoardArt(QWidget):
         painter.setBrush(QColor("#101215"))
         painter.drawRoundedRect(QRectF(x0 - 5, y0 - 5, size + 10, size + 10), 7, 7)
         square = size / 4.0
-        light = QColor("#dee3e6")
-        dark = QColor("#8ca2ad")
+        light_color, dark_color = BOARD_THEMES[self._board_theme]
+        light = QColor(light_color)
+        dark = QColor(dark_color)
         for row in range(4):
             for col in range(4):
                 painter.setBrush(light if (row + col) % 2 == 0 else dark)
                 painter.drawRect(QRectF(x0 + col * square, y0 + row * square, square, square))
-        pixmap = piece_pixmap(DEFAULT_PIECE_SET, "wN", 64)
+        pixmap = piece_pixmap(self._piece_set, "wN", 64)
         painter.drawPixmap(
             int(-pixmap.width() / 2.0),
             int(-pixmap.height() / 2.0) - 1,
@@ -118,8 +134,13 @@ class _QueenArt(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._piece_set = DEFAULT_PIECE_SET
         self.setFixedSize(230, 240)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def set_piece_set(self, name):
+        self._piece_set = name if name in PIECE_SETS else DEFAULT_PIECE_SET
+        self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -131,7 +152,7 @@ class _QueenArt(QWidget):
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(QRectF(24.0, 30.0, 182.0, 182.0))
-        pixmap = piece_pixmap(DEFAULT_PIECE_SET, "wQ", 204)
+        pixmap = piece_pixmap(self._piece_set, "wQ", 204)
         painter.translate(self.width() / 2.0, self.height() / 2.0 + 2.0)
         painter.rotate(-6.0)
         painter.drawPixmap(int(-pixmap.width() / 2.0), int(-pixmap.height() / 2.0), pixmap)
@@ -381,7 +402,10 @@ class _HubView(_NoticeMixin, QWidget):
         main.setContentsMargins(0, 0, 0, 0)
         main.setSpacing(18)
         main.addLayout(left, 1)
-        main.addWidget(_QueenArt(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._queen_art = _QueenArt()
+        main.addWidget(
+            self._queen_art, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         layout.addStretch(1)
         layout.addLayout(main)
         layout.addStretch(1)
@@ -458,9 +482,9 @@ class _HubView(_NoticeMixin, QWidget):
     def _build_cards(self):
         self._records_card = _ModeCard(
             "puzzle_home_records",
-            "puzzle_mode_view",
-            "list",
+            icon_name="list",
             layout_mode="row",
+            show_button=False,
         )
         self._records_card.setObjectName("puzzleRecordsCard")
         self._records_card.clicked.connect(self.profile_requested.emit)
@@ -473,7 +497,8 @@ class _HubView(_NoticeMixin, QWidget):
         )
         self._daily_card.setObjectName("puzzleDailyCard")
         self._daily_card.button.setProperty("primary", True)
-        self._daily_card.add_control(_MiniBoardArt())
+        self._daily_art = _MiniBoardArt()
+        self._daily_card.add_control(self._daily_art)
         self._daily_card.clicked.connect(self.daily_requested.emit)
 
         self._challenge_card = _ModeCard(
@@ -598,6 +623,13 @@ class _HubView(_NoticeMixin, QWidget):
     def set_train_enabled(self, enabled):
         self._btn_train.setEnabled(bool(enabled))
 
+    def set_piece_set(self, name):
+        self._daily_art.set_piece_set(name)
+        self._queen_art.set_piece_set(name)
+
+    def set_board_theme(self, name):
+        self._daily_art.set_board_theme(name)
+
     def set_collections(self, collections, language):
         self._language = language
         while self._collection_grid.count():
@@ -650,7 +682,6 @@ class _HubView(_NoticeMixin, QWidget):
         self._rating_caption.setText(t("puzzle_hub_rating", language))
         self._btn_signin.setText(t("puzzle_home_sign_in", language))
         self._btn_library.setText(t("puzzle_home_library", language))
-        self._btn_settings.setToolTip(t("puzzle_home_settings", language))
         self._btn_settings.setAccessibleName(t("puzzle_home_settings", language))
         self._difficulty_label.setText(t("puzzle_home_difficulty", language))
         self._theme_label.setText(t("puzzle_home_theme", language))

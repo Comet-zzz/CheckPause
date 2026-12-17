@@ -272,7 +272,6 @@ class OpeningPicker(QDialog):
             item = QTreeWidgetItem([label])
             item.setData(0, ROLE_INDEX, index)
             item.setData(0, ROLE_SEARCH, self._search_text(opening))
-            item.setToolTip(0, opening["name"])
             parent.addChild(item)
             self._leaf_items.append(item)
             self._items_by_index[index] = item

@@ -31,7 +31,6 @@ class _PgnGameDialog(QDialog):
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         for index, game in enumerate(self._games, start=1):
             item = QListWidgetItem(_pgn_game_label(index, game.headers))
-            item.setToolTip(item.text())
             self._list.addItem(item)
         self._list.setCurrentRow(0)
         self._list.itemDoubleClicked.connect(lambda _item: self.accept())

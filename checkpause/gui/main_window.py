@@ -68,6 +68,7 @@ from checkpause.data.settings import (
     save_balance,
     set_ai_mode,
 )
+from checkpause.gui.backdrop import apply_system_backdrop
 from checkpause.gui.dialogs import (
     choose_pgn_game_dialog,
     cloud_account_dialog,
@@ -332,7 +333,6 @@ class MainWindow(QMainWindow):
         self.analysis_page.node_selected.connect(self._on_tree_node_selected)
         self.board.index_changed.connect(self._on_board_index_changed)
         self.chat_page.send_requested.connect(self._send_chat)
-        self.chat_page.reset_requested.connect(self._reset_chat)
         self.stats_page.history_delete_requested.connect(self._delete_history_records)
         self.stats_page.analyze_requested.connect(self._open_analysis_tab)
         self.stats_page.back_requested.connect(self._show_analysis)
@@ -573,7 +573,6 @@ class MainWindow(QMainWindow):
         self.variant_picker.retranslate(self._language)
         self._depth_stepper.retranslate(self._language)
         self._setup_spin.setAccessibleName(t("play_variant_chess960", self._language))
-        self._setup_spin.setToolTip(t("play_variant_chess960", self._language))
         self._sync_variant_bar(
             "chess960" if self.board.chess960 else "standard",
             self._current_chess960_index,
@@ -885,7 +884,6 @@ class MainWindow(QMainWindow):
             },
         ]
         self.chat_page.clear_history()
-        self.chat_page.append_notice(t("chat_welcome", self._language))
 
     def _on_analysis_failed(self, error):
         if self._current_pgn != self._analysis_pgn:
@@ -1189,11 +1187,6 @@ class MainWindow(QMainWindow):
         if hasattr(self, "puzzle_page"):
             self.puzzle_page.refresh_account()
 
-    def _reset_chat(self):
-        self._messages = self._messages[:2]
-        self.chat_page.clear_history()
-        self.chat_page.append_notice(t("chat_welcome", self._language))
-
     def _apply_theme(self):
         app = QApplication.instance()
         if app is not None:
@@ -1211,6 +1204,10 @@ class MainWindow(QMainWindow):
         self.puzzle_page.set_theme(self._theme)
         self.learn_page.set_theme(self._theme)
         self._apply_utility_icons()
+        self._apply_window_backdrop()
+
+    def _apply_window_backdrop(self):
+        apply_system_backdrop(int(self.winId()), self._theme != LIGHT)
 
     def _apply_utility_icons(self):
         apply_action_icon(self._back_button, self._theme, "back", 16)

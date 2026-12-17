@@ -10,7 +10,7 @@ import chess
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PySide6.QtCore import QThread
+    from PySide6.QtCore import Qt, QThread
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
@@ -373,6 +373,14 @@ class PuzzlePageTests(unittest.TestCase):
         self.page._train.set_rating(None)
         self.assertTrue(self.page._train._rating_value.isHidden())
 
+    def test_hub_art_follows_board_and_piece_preferences(self):
+        self.page.set_piece_set("merida")
+        self.page.set_board_theme("green")
+
+        self.assertEqual(self.page._hub._queen_art._piece_set, "merida")
+        self.assertEqual(self.page._hub._daily_art._piece_set, "merida")
+        self.assertEqual(self.page._hub._daily_art._board_theme, "green")
+
     def test_hub_offers_ladder_and_practice_when_online(self):
         self.page._hub.set_online(True, 1000)
         self.assertEqual(self.page._hub._btn_train.text(), "天梯模式")
@@ -581,24 +589,37 @@ class PuzzlePageTests(unittest.TestCase):
         self.assertFalse(self.page._profile._radar.grab().isNull())
 
     def test_records_card_merges_stats_and_mistake_practice(self):
-        self.assertEqual(self.page._hub._records_card.title.text(), "记录")
-        self.assertEqual(self.page._hub._records_card.button.text(), "查看")
+        card = self.page._hub._records_card
+        self.assertEqual(card.title.text(), "记录")
+        self.assertIsNone(card.button)
 
     def test_records_card_opens_the_profile_when_signed_in(self):
         self.page._token = "token"
         self.page._server_url = "https://server"
         self.page._auth_expired = False
+        card = self.page._hub._records_card
         with (
             mock.patch.object(self.page, "_refresh_account"),
             mock.patch.object(self.page, "_fetch_online_stats"),
         ):
-            self.page._hub._records_card.button.click()
+            QTest.mouseClick(
+                card,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+                card.rect().center(),
+            )
 
         self.assertIs(self.page._stack.currentWidget(), self.page._profile)
 
     def test_records_cannot_be_opened_offline(self):
         self.page.show_hub()
-        self.page._hub._records_card.button.click()
+        card = self.page._hub._records_card
+        QTest.mouseClick(
+            card,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            card.rect().center(),
+        )
 
         self.assertIs(self.page._stack.currentWidget(), self.page._hub)
 
@@ -693,7 +714,7 @@ class PuzzlePageTests(unittest.TestCase):
     def test_retry_card_waits_for_retryable_mistakes(self):
         self.page._profile.refresh({"attempts": 1, "retryable": 0}, "zh-CN")
         self.assertFalse(self.page._profile._retryable.isEnabled())
-        self.assertIn("没有可重练", self.page._profile._retryable.toolTip())
+        self.assertEqual(self.page._profile._retryable.toolTip(), "")
 
         self.page._profile.refresh({"attempts": 1, "retryable": 2}, "zh-CN")
         self.assertTrue(self.page._profile._retryable.isEnabled())

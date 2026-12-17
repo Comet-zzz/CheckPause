@@ -333,14 +333,12 @@ class MoveListWidget(QWidget):
         if self._tree_mode:
             for item in self._node_cells.values():
                 item.setData(Qt.ItemDataRole.UserRole, None)
-                item.setToolTip("")
             for ply, node in enumerate(self._mainline_nodes, start=1):
                 label = self._labels[ply - 1] if ply - 1 < len(self._labels) else None
                 item = self._node_cells.get(node)
                 if item is None:
                     continue
                 item.setData(Qt.ItemDataRole.UserRole, label)
-                item.setToolTip(label or "")
             self._table.viewport().update()
             return
         for ply, san in enumerate(self._sans, start=1):
@@ -350,7 +348,6 @@ class MoveListWidget(QWidget):
             label = self._labels[ply - 1] if ply - 1 < len(self._labels) else None
             item.setText(san)
             item.setData(Qt.ItemDataRole.UserRole, label)
-            item.setToolTip(label or "")
         self._table.viewport().update()
 
     def clear_labels(self):
@@ -358,14 +355,12 @@ class MoveListWidget(QWidget):
         if self._tree_mode:
             for item in self._node_cells.values():
                 item.setData(Qt.ItemDataRole.UserRole, None)
-                item.setToolTip("")
         else:
             for ply in range(1, len(self._sans) + 1):
                 item = self._item_for_ply(ply)
                 if item is None:
                     continue
                 item.setData(Qt.ItemDataRole.UserRole, None)
-                item.setToolTip("")
         self._table.viewport().update()
 
     def row_color(self, kind):

@@ -808,14 +808,11 @@ class _LibraryView(QWidget):
     def retranslate(self, language):
         self._language = language
         self._btn_back.setAccessibleName(t("puzzle_train_back", language))
-        self._btn_back.setToolTip(t("puzzle_train_back", language))
         self._title.setText(t("puzzle_library_title", language))
         self._btn_import.setText(t("puzzle_import", language))
         self._btn_delete.setText(t("puzzle_delete", language))
         self._btn_prev.setAccessibleName(t("puzzle_prev", language))
-        self._btn_prev.setToolTip(t("puzzle_prev", language))
         self._btn_next.setAccessibleName(t("puzzle_next", language))
-        self._btn_next.setToolTip(t("puzzle_next", language))
         self._btn_jump.setText(t("puzzle_jump", language))
         self._btn_start.setText(f"{t('puzzle_library_start', language)}  →")
         self._detail_panel.step_label.setText(t("puzzle_library_start_at", language))

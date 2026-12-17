@@ -416,9 +416,6 @@ class _ProfileView(_NoticeMixin, QWidget):
     def _sync_retry_card(self):
         enabled = self._retryable_count > 0 and not self._retry_busy
         self._retryable.setEnabled(enabled)
-        self._retryable.setToolTip(
-            "" if enabled else t("puzzle_profile_retry_empty", self._language)
-        )
 
     def set_retry_busy(self, busy):
         self._retry_busy = bool(busy)

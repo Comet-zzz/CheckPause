@@ -196,10 +196,8 @@ MESSAGES = {
     "piece_pawn": "兵",
     "chat_placeholder": "输入你的问题...",
     "btn_send": "发送",
-    "btn_reset_chat": "重置对话",
     "chat_thinking": "思考中... ({seconds:.1f}s)",
     "chat_error": "错误：{error}",
-    "chat_welcome": "分析已完成，你可以开始提问。",
     "chat_no_analysis": "请先完成一次棋谱分析。",
     "play_side_label": "我方",
     "play_side_white": "执白",
@@ -510,7 +508,6 @@ MESSAGES = {
     "puzzle_mode_start": "开始",
     "puzzle_daily_start": "START",
     "puzzle_challenge_start": "GO ！",
-    "puzzle_mode_view": "查看",
     "puzzle_train_analyze": "导入分析",
     "puzzle_train_no_moves": "暂无着法",
 }

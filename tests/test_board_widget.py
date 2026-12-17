@@ -634,6 +634,15 @@ class MoveListWidgetTests(unittest.TestCase):
         self.assertFalse(widget.is_current_cell(0, 2))
         self.assertEqual(widget._table.item(1, 1).data(NODE_ROLE), variation)
 
+    def test_review_labels_do_not_set_tooltips(self):
+        widget = MoveListWidget()
+        self.assertTrue(widget.set_moves("1. e4 e5 *"))
+
+        widget.set_labels(["Excellent", "Best"])
+
+        self.assertEqual(widget._table.item(0, 1).toolTip(), "")
+        self.assertEqual(widget._table.item(0, 2).toolTip(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

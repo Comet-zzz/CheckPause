@@ -1,4 +1,5 @@
 from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -18,21 +19,37 @@ from checkpause.core.review import MOVE_LABELS, labels_for, summary_for
 from checkpause.gui.icons import action_icon, apply_action_icon
 from checkpause.gui.theme import (
     LIGHT,
-    MOVE_LABEL_COLORS,
-    MOVE_LABEL_ICONS,
     danger_color,
 )
 from checkpause.gui.widgets.move_list import MoveListWidget
+from checkpause.gui.widgets.rating_marks import MARK_SIZE, paint_rating_mark
 from checkpause.i18n import t
 
 REVIEW_SIDES = ("all", "white", "black")
 
 _TOOL_SIZE = 40
-_TALLY_ICON = 12
+_TALLY_ICON = MARK_SIZE
+
+
+class _RatingMark(QWidget):
+    def __init__(self, label, size, parent=None):
+        super().__init__(parent)
+        self._label = label
+        self._on_dark = False
+        self.setFixedSize(size, size)
+
+    def set_on_dark(self, on_dark):
+        self._on_dark = bool(on_dark)
+        self.update()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        paint_rating_mark(painter, self._label, self.rect(), self._on_dark)
+        painter.end()
 
 
 class _ReviewTally(QWidget):
-    """The review result as one icon and a count per move label."""
+    """The review result as one mark and a count per move label."""
 
     def __init__(self, columns=4, icon_size=_TALLY_ICON, parent=None):
         super().__init__(parent)
@@ -49,8 +66,7 @@ class _ReviewTally(QWidget):
             row = QHBoxLayout(item)
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(2)
-            icon = QLabel(item)
-            icon.setFixedSize(self._icon_size, self._icon_size)
+            icon = _RatingMark(label, self._icon_size, item)
             count = QLabel(item)
             count.setObjectName("tallyCount")
             row.addWidget(icon)
@@ -62,12 +78,9 @@ class _ReviewTally(QWidget):
 
     def set_theme(self, theme):
         self._theme = theme
-        for label, (_, icon, _) in self._items.items():
-            tint = MOVE_LABEL_COLORS.get(label)
-            pixmap = action_icon(
-                self._theme, MOVE_LABEL_ICONS[label], self._icon_size, color=tint
-            ).pixmap(self._icon_size, self._icon_size)
-            icon.setPixmap(pixmap)
+        on_dark = self._theme != LIGHT
+        for _, icon, _ in self._items.values():
+            icon.set_on_dark(on_dark)
 
     def set_summary(self, summary):
         counts = (summary or {}).get("counts") or {}

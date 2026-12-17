@@ -105,18 +105,28 @@ def _solid_square():
     return mask
 
 
-def _dotted_ring():
-    ring = _ring(7.0, 6.0)
+def _filled_rects(*rects):
     mask = _blank()
-    for step in range(8):
-        angle = math.radians(step * 45 + 22.5)
-        cx = 7.5 + 6.45 * math.cos(angle)
-        cy = 7.5 + 6.45 * math.sin(angle)
-        for y in range(GRID):
-            for x in range(GRID):
-                if ring[y][x] and math.hypot(x - cx, y - cy) <= 1.05:
-                    mask[y][x] = 1
+    for x0, y0, x1, y1 in rects:
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                mask[y][x] = 1
     return mask
+
+
+def _closed_book():
+    cover = _filled_rects(
+        (3, 2, 11, 2),
+        (3, 12, 11, 12),
+        (3, 2, 3, 12),
+        (11, 2, 11, 12),
+        (4, 2, 4, 12),
+        (12, 4, 12, 12),
+        (4, 13, 12, 13),
+    )
+    lines = _filled_rects((6, 5, 8, 5), (6, 7, 9, 7))
+    ribbon = _filled_rects((6, 13, 8, 14), (6, 15, 6, 15), (8, 15, 8, 15))
+    return cover, lines, ribbon
 
 
 def _dashed_ring():
@@ -187,13 +197,7 @@ def _build_layers():
     equals = [
         [1 if 4 <= x <= 11 and y in (5, 6, 9, 10) else 0 for x in range(GRID)] for y in range(GRID)
     ]
-    pages = [
-        [
-            1 if (5 <= x <= 10 and y in (4, 5, 10, 11)) or (5 <= x <= 8 and y in (7, 8)) else 0
-            for x in range(GRID)
-        ]
-        for y in range(GRID)
-    ]
+    book_cover, book_lines, book_ribbon = _closed_book()
     two_bang = _merge(_bang(5, 3, 8, 11), _bang(9, 3, 8, 11))
     one_bang = _bang(7, 4, 8, 10)
     inq = _merge(
@@ -207,7 +211,7 @@ def _build_layers():
         "best": [(ring_h, "ink"), (check, "ink")],
         "excellent": [(ring_m, "ink"), (check, "ink")],
         "good": [(ring_l, "muted"), (_dot(7.5, 7.5, 2.6), "ink")],
-        "book": [(_dotted_ring(), "muted"), (pages, "soft")],
+        "book": [(book_cover, "ink"), (book_lines, "ink"), (book_ribbon, "soft")],
         "forced": [(ring_l, "muted"), (equals, "soft")],
         "only_move": [(ring_l, "muted"), (diamond, "soft")],
         "inaccuracy": [(_dashed_ring(), "muted"), (inq, "soft")],

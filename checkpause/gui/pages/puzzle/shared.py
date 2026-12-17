@@ -260,7 +260,6 @@ class _ThemeRadar(QWidget):
         self.setMinimumWidth(420)
         self.setFixedHeight(430)
         self.setMaximumWidth(680)
-        self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
     def sizeHint(self):
@@ -274,9 +273,6 @@ class _ThemeRadar(QWidget):
     def set_dark(self, dark):
         self._dark = bool(dark)
         self._svg_cache = None
-        self.setMouseTracking(not self._dark)
-        if self._dark:
-            self.setToolTip("")
         self.update()
 
     def set_entries(self, entries, labels, language):
@@ -563,36 +559,6 @@ class _ThemeRadar(QWidget):
         renderer.render(painter)
         painter.end()
 
-    def mouseMoveEvent(self, event):
-        count = len(self._entries)
-        if self._dark or count < 3 or self.is_placeholder():
-            self.setToolTip("")
-            return
-        center, _radius = self._geometry()
-        delta_x = event.position().x() - center[0]
-        delta_y = event.position().y() - center[1]
-        if abs(delta_x) < 1 and abs(delta_y) < 1:
-            return
-        turn = 2 * math.pi / count
-        angle = (math.atan2(delta_y, delta_x) + math.pi / 2) % (2 * math.pi)
-        index = int(round(angle / turn)) % count
-        entry = self._entries[index]
-        text = t(
-            "puzzle_profile_theme_tip",
-            self._language,
-            axis=self._labels[index],
-            performance=entry.get("performance"),
-            attempts=entry.get("attempts", 0),
-            accuracy=entry.get("accuracy", 0),
-        )
-        if entry.get("unclear"):
-            text = f"{text}\n{t('puzzle_profile_theme_tip_unclear', self._language)}"
-        self.setToolTip(text)
-
-    def leaveEvent(self, event):
-        self.setToolTip("")
-        super().leaveEvent(event)
-
 
 class _CollectionCard(QPushButton):
     clicked_id = Signal(str)
@@ -662,6 +628,7 @@ class _ModeCard(QFrame):
         action_key="puzzle_mode_start",
         icon_name="",
         layout_mode="row",
+        show_button=True,
         parent=None,
     ):
         super().__init__(parent)
@@ -670,6 +637,7 @@ class _ModeCard(QFrame):
         self._icon_name = icon_name
         self._theme = LIGHT
         self._layout_mode = layout_mode
+        self._card_clickable = not show_button
         self.setObjectName("puzzleModeCard")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
@@ -687,11 +655,16 @@ class _ModeCard(QFrame):
         title_row.addWidget(self.title)
         title_row.addStretch(1)
 
-        self.button = QPushButton()
-        self.button.setObjectName("puzzleModeButton")
-        self.button.setFixedHeight(40)
-        self.button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.button.clicked.connect(self.clicked.emit)
+        self.button = None
+        if show_button:
+            self.button = QPushButton()
+            self.button.setObjectName("puzzleModeButton")
+            self.button.setFixedHeight(40)
+            self.button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.button.clicked.connect(self.clicked.emit)
+        else:
+            self.title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self._extra = QWidget()
         self._extra_layout = QVBoxLayout(self._extra)
@@ -703,7 +676,8 @@ class _ModeCard(QFrame):
             layout.setContentsMargins(20, 0, 20, 0)
             layout.setSpacing(10)
             layout.addLayout(title_row, 1)
-            layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignVCenter)
+            if self.button is not None:
+                layout.addWidget(self.button, 0, Qt.AlignmentFlag.AlignVCenter)
         else:
             layout = QVBoxLayout(self)
             layout.setContentsMargins(20, 16, 20, 16)
@@ -724,6 +698,17 @@ class _ModeCard(QFrame):
                 body.addWidget(self.button, 0)
             layout.addLayout(body, 1)
 
+    def mouseReleaseEvent(self, event):
+        if (
+            self._card_clickable
+            and event.button() == Qt.MouseButton.LeftButton
+            and self.rect().contains(event.position().toPoint())
+        ):
+            self.clicked.emit()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
     def add_control(self, widget):
         self._extra_layout.addWidget(widget)
 
@@ -738,7 +723,8 @@ class _ModeCard(QFrame):
 
     def retranslate(self, language):
         self.title.setText(t(self._title_key, language))
-        self.button.setText(t(self._action_key, language))
+        if self.button is not None:
+            self.button.setText(t(self._action_key, language))
 
 
 class _BoardColumn(QWidget):
