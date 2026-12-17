@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-<a href="https://checkpause.com/download/CheckPause_Setup_2.5.0.zip"><img alt="Скачать для Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
-<a href="https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Скачать для Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip"><img alt="Скачать для Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Скачать для Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
   <a href="https://checkpause.com"><img alt="Сайт" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
 </p>
 
@@ -219,15 +219,15 @@
 <tr>
 <td width="50%" valign="top">
 <h3>🪟 Windows x64</h3>
-<p><sub>Рекомендуем скачивать напрямую с checkpause.com</sub></p>
-<p><a href="https://checkpause.com/download/CheckPause_Setup_2.5.0.zip"><img alt="checkpause.com: скачать для Windows (рекомендуется)" src="https://img.shields.io/badge/checkpause.com-Download%20Windows%20x64-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a></p>
+<p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip"><img alt="R2 CDN: скачать для Windows (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
 <p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip">Скачать с GitHub</a></p>
 <p>Распакуйте архив, чтобы получить <code>CheckPause_Setup_2.5.0.exe</code>, затем запустите установщик и откройте CheckPause с рабочего стола или из меню «Пуск». Сборка не подписана; если появится SmartScreen, выберите «Подробнее → Выполнить в любом случае».</p>
 </td>
 <td width="50%" valign="top">
 <h3>🐧 Linux x64</h3>
-<p><sub>Рекомендуем скачивать напрямую с checkpause.com</sub></p>
-<p><a href="https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="checkpause.com: скачать для Linux (рекомендуется)" src="https://img.shields.io/badge/checkpause.com-Download%20Linux%20x64-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a></p>
+<p><sub>Рекомендуем скачивать через глобальный CDN R2 — это быстрее</sub></p>
+<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="R2 CDN: скачать для Linux (рекомендуется)" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
 <p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz">Скачать с GitHub</a></p>
 <p>Распакуйте архив и запустите <code>./CheckPause-2.5.0-linux-x64/CheckPause</code> (если нужно, сначала <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code>). Требуется 64-битный Linux-десктоп с glibc 2.35+ (Ubuntu 22.04 или новее) и X11 или Wayland.</p>
 </td>
