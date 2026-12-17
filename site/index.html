@@ -9,7 +9,7 @@
 <meta property="og:title" content="CheckPause">
 <meta property="og:description" content="从棋谱到下一盘，复盘、对弈、训练不用换工具。">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRpbGUiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzEzNTNjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE2MTgxYyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjdGlsZSkiLz4KICA8cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSI0OTIiIGhlaWdodD0iNDkyIiByeD0iMTA4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjA3IiBzdHJva2Utd2lkdGg9IjgiLz4KICA8ZyBmaWxsPSIjZjZmN2Y5Ij4KICAgIDxwYXRoIGQ9Ik0xNTcgMjA2IEwxNTcgMTUzIEExMCAxMCAwIDAgMSAxNzcgMTUzIEwxODYgMTkyIEwxOTUgMTE4IEExMiAxMiAwIDAgMSAyMTkgMTE4IEwyMzEgMTc4IEwyNDEgODQgQTE1IDE1IDAgMCAxIDI3MSA4NCBMMjgxIDE3OCBMMjkzIDExOCBBMTIgMTIgMCAwIDEgMzE3IDExOCBMMzI2IDE5MiBMMzM1IDE1MyBBMTAgMTAgMCAwIDEgMzU1IDE1MyBMMzU1IDIwNiBaIiBzdHJva2U9IiNmNmY3ZjkiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPHJlY3QgeD0iMTU2IiB5PSIyMDYiIHdpZHRoPSIyMDAiIGhlaWdodD0iMzAiIHJ4PSIxMSIvPgogICAgPHBhdGggZD0iTTIwOCAyNDQgQyAyMDQgMzAwIDIwOCAzNDYgMTQ1IDM5MCBMMzY3IDM5MCBDIDMwNCAzNDYgMzA4IDMwMCAzMDQgMjQ0IFoiIHN0cm9rZT0iI2Y2ZjdmOSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8cmVjdCB4PSIxMzkiIHk9IjM4NiIgd2lkdGg9IjIzNCIgaGVpZ2h0PSIyNiIgcng9IjgiLz4KICAgIDxyZWN0IHg9IjEzMyIgeT0iNDE4IiB3aWR0aD0iMjQ2IiBoZWlnaHQ9IjI2IiByeD0iMTAiLz4KICA8L2c+Cjwvc3ZnPgo=">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzEzNTNjIi8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNjE4MWMiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjQ5MiIgaGVpZ2h0PSI0OTIiIHJ4PSIxMDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLW9wYWNpdHk9IjAuMDciIHN0cm9rZS13aWR0aD0iOCIvPg0KICA8ZyBmaWxsPSIjZjZmN2Y5Ij4NCiAgICA8cGF0aCBkPSJNMTU3IDIwNiBMMTU3IDE1MyBBMTAgMTAgMCAwIDEgMTc3IDE1MyBMMTg2IDE5MiBMMTk1IDExOCBBMTIgMTIgMCAwIDEgMjE5IDExOCBMMjMxIDE3OCBMMjQxIDg0IEExNSAxNSAwIDAgMSAyNzEgODQgTDI4MSAxNzggTDI5MyAxMTggQTEyIDEyIDAgMCAxIDMxNyAxMTggTDMyNiAxOTIgTDMzNSAxNTMgQTEwIDEwIDAgMCAxIDM1NSAxNTMgTDM1NSAyMDYgWiIgc3Ryb2tlPSIjZjZmN2Y5IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4NCiAgICA8cmVjdCB4PSIxNTYiIHk9IjIwNiIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIzMCIgcng9IjExIi8+DQogICAgPHBhdGggZD0iTTIwOCAyNDQgQyAyMDQgMzAwIDIwOCAzNDYgMTQ1IDM5MCBMMzY3IDM5MCBDIDMwNCAzNDYgMzA4IDMwMCAzMDQgMjQ0IFoiIHN0cm9rZT0iI2Y2ZjdmOSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+DQogICAgPHJlY3QgeD0iMTM5IiB5PSIzODYiIHdpZHRoPSIyMzQiIGhlaWdodD0iMjYiIHJ4PSI4Ii8+DQogICAgPHJlY3QgeD0iMTMzIiB5PSI0MTgiIHdpZHRoPSIyNDYiIGhlaWdodD0iMjYiIHJ4PSIxMCIvPg0KICA8L2c+DQo8L3N2Zz4NCg==">
 <script>
   (function () {
     var saved = null;
@@ -328,14 +328,14 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <span class="kicker">Latest update // v2.4.0 · 2026-12-15</span>
+        <span class="kicker">Latest update // v2.5.0 · 2026-12-18</span>
         <h1 class="hero-title">
-          <span class="only-zh">界面<span class="hi">焕新</span></span>
-          <span class="only-en">A fresh <span class="hi">look</span></span>
+          <span class="only-zh">界面<span class="hi">重构</span></span>
+          <span class="only-en">A monochrome <span class="hi">refactor</span></span>
         </h1>
         <p class="hero-lede">
-          <span class="only-zh">优化了 UI 设计和整体布局：对弈面板、分析工作区与账号界面重新设计，各模块布局更加统一。</span>
-          <span class="only-en">Refreshed interface design and layouts: a redesigned Play panel, analysis workspace and account dialog, with more consistent modules throughout.</span>
+          <span class="only-zh">重构了 UI 设计和整体视觉风格。</span>
+          <span class="only-en">Refactored the UI design and overall visual style.</span>
         </p>
         <div class="actions">
           <a class="btn btn-primary" href="#download">
@@ -348,8 +348,8 @@
           </a>
         </div>
         <p class="micro">
-          <span class="only-zh">Windows 10 / 11 · Linux x64 · v2.4.0 · 安装无需管理员权限</span>
-          <span class="only-en">Windows 10 / 11 · Linux x64 · v2.4.0 · No admin rights needed</span>
+          <span class="only-zh">Windows 10 / 11 · Linux x64 · v2.5.0 · 安装无需管理员权限</span>
+          <span class="only-en">Windows 10 / 11 · Linux x64 · v2.5.0 · No admin rights needed</span>
           <br>
           <span class="only-zh">客服邮箱 · <a href="mailto:support@checkpause.com">support@checkpause.com</a></span>
           <span class="only-en">Support · <a href="mailto:support@checkpause.com">support@checkpause.com</a></span>
@@ -465,7 +465,7 @@
             <span class="only-en">For Windows 10 / 11 and Linux (x64); no admin rights needed.</span>
           </p>
         </div>
-        <span class="version">v2.4.0</span>
+        <span class="version">v2.5.0</span>
       </div>
       <div class="dl-grid reveal">
         <div class="dl-card">
@@ -475,7 +475,7 @@
           </div>
           <p class="dl-note"><span class="only-zh">Windows 10 / 11 · 解压后运行安装程序</span><span class="only-en">Windows 10 / 11 · Extract, then run the installer</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.4.0.zip">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip">
               <span>Windows x64</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
@@ -488,7 +488,7 @@
           </div>
           <p class="dl-note"><span class="only-zh">Ubuntu 22.04+ / glibc 2.35+ · 解压后运行目录中的 CheckPause</span><span class="only-en">Ubuntu 22.04+ / glibc 2.35+ · Extract, then run CheckPause</span></p>
           <div class="dl-btn-row">
-            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.4.0-linux-x64.tar.gz">
+            <a class="dl-btn" href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz">
               <span>Linux x64</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 9 6 6 6-6"/><path d="M5 21h14"/></svg>
             </a>
