@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
+<a href="https://checkpause.com/download/CheckPause_Setup_2.5.0.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white"></a>
+<a href="https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux%20x64-FCC624?style=for-the-badge&logo=linux&logoColor=black"></a>
   <a href="https://checkpause.com"><img alt="Website" src="https://img.shields.io/badge/Website-checkpause.com-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
 </p>
 
@@ -219,15 +219,15 @@ Requirements: Windows 10/11 (x64) or Linux (x64, glibc 2.35+ / Ubuntu 22.04 or n
 <tr>
 <td width="50%" valign="top">
 <h3>🪟 Windows x64</h3>
-<p><sub>Recommended: R2 global CDN for faster downloads</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause_Setup_2.5.0.zip"><img alt="R2 CDN download for Windows (recommended)" src="https://img.shields.io/badge/R2%20CDN-Download%20Windows%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p><sub>Recommended: direct download from checkpause.com</sub></p>
+<p><a href="https://checkpause.com/download/CheckPause_Setup_2.5.0.zip"><img alt="Direct download for Windows (recommended)" src="https://img.shields.io/badge/checkpause.com-Download%20Windows%20x64-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a></p>
 <p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause_Setup_2.5.0.zip">Download from GitHub</a></p>
 <p>Extract the zip to get <code>CheckPause_Setup_2.5.0.exe</code>, then run the installer and launch CheckPause from the desktop or Start Menu. The build is unsigned; if SmartScreen appears, choose More info → Run anyway.</p>
 </td>
 <td width="50%" valign="top">
 <h3>🐧 Linux x64</h3>
-<p><sub>Recommended: R2 global CDN for faster downloads</sub></p>
-<p><a href="https://pub-d4ecc17f7295423188e5f8da52a4c89f.r2.dev/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="R2 CDN download for Linux (recommended)" src="https://img.shields.io/badge/R2%20CDN-Download%20Linux%20x64-F38020?style=for-the-badge&logo=cloudflare&logoColor=white"></a></p>
+<p><sub>Recommended: direct download from checkpause.com</sub></p>
+<p><a href="https://checkpause.com/download/CheckPause-2.5.0-linux-x64.tar.gz"><img alt="Direct download for Linux (recommended)" src="https://img.shields.io/badge/checkpause.com-Download%20Linux%20x64-0891b2?style=for-the-badge&logo=googlechrome&logoColor=white"></a></p>
 <p>📦 <a href="https://github.com/Comet-zzz/CheckPause/releases/download/v2.5.0/CheckPause-2.5.0-linux-x64.tar.gz">Download from GitHub</a></p>
 <p>Extract the archive, then run <code>./CheckPause-2.5.0-linux-x64/CheckPause</code> (run <code>chmod +x CheckPause-2.5.0-linux-x64/CheckPause</code> first if needed). Requires a 64-bit desktop with glibc 2.35+ (Ubuntu 22.04 or newer) and X11 or Wayland.</p>
 </td>
