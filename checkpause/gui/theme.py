@@ -9,7 +9,14 @@ hairline borders, and a neutral ink accent (no saturated blue).
 
 from string import Template
 
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtGui import (
+    QColor,
+    QLinearGradient,
+    QPalette,
+    QPen,
+    QRadialGradient,
+)
 
 from checkpause.resources import resource_path
 
@@ -41,41 +48,6 @@ CHAT_COLORS = {
 MOVE_ROW_COLORS = {
     LIGHT: {"current": (16, 20, 26, 30), "hover": (16, 20, 26, 14)},
     DARK: {"current": (255, 255, 255, 38), "hover": (255, 255, 255, 18)},
-}
-
-# Colours for the game-review move labels shown after each move. The label text
-# is English in every language, so these are plain hex values, not tokens.
-MOVE_LABEL_COLORS = {
-    "Brilliant": "#26c2a3",
-    "Great": "#5c8bb0",
-    "Best": "#81b64c",
-    "Excellent": "#81b64c",
-    "Good": "#95b776",
-    "Book": "#a88865",
-    "Forced": "#9aa7b0",
-    "Only move": "#9aa7b0",
-    "Inaccuracy": "#f7c631",
-    "Mistake": "#ffa459",
-    "Miss": "#ee6b55",
-    "Blunder": "#ca3431",
-}
-
-# The vector mark drawn after each move (see assets/icons). Every label uses a
-# drawn SVG, tinted with the colour above, so the list never relies on colour
-# alone.
-MOVE_LABEL_ICONS = {
-    "Brilliant": "review_brilliant",
-    "Great": "review_great",
-    "Best": "review_best",
-    "Excellent": "review_excellent",
-    "Good": "review_good",
-    "Book": "book",
-    "Forced": "review_forced",
-    "Only move": "review_only_move",
-    "Inaccuracy": "review_inaccuracy",
-    "Mistake": "review_mistake",
-    "Miss": "review_miss",
-    "Blunder": "review_blunder",
 }
 
 _TOKENS = {
@@ -1637,44 +1609,6 @@ QMenu#variantMenu::item {
     font-weight: 600;
     padding: 8px 2px 2px 2px;
 }
-#puzzleStatCard {
-    background-color: $surface;
-    border: 1px solid $border;
-    border-radius: 12px;
-}
-#puzzleStatValue {
-    font-size: 20px;
-    font-weight: 600;
-}
-#puzzleStatCaption {
-    color: $text_muted;
-    font-size: 12px;
-}
-#puzzleActionCard {
-    background-color: $surface;
-    border: 1px solid $border;
-    border-radius: 12px;
-    padding: 0;
-    text-align: left;
-}
-#puzzleActionCard:hover {
-    background-color: $surface_alt;
-    border-color: $border_strong;
-}
-#puzzleActionCard:pressed {
-    background-color: $surface_alt;
-    border-color: $border_strong;
-}
-#puzzleActionCard:disabled {
-    background-color: $surface_alt;
-}
-#puzzleActionCard:disabled QLabel {
-    color: $text_disabled;
-}
-#puzzleActionArrow {
-    color: $text_muted;
-    font-size: 14px;
-}
 #puzzleCollectionCard {
     background-color: transparent;
     border: none;
@@ -1918,7 +1852,9 @@ QWidget#puzzleMoveList QTableWidget {
     background: transparent;
     border: none;
 }
-#puzzleProfileHero #puzzleBackButton {
+#puzzleProfileHero #puzzleBackButton,
+#puzzleHud #puzzleBackButton,
+#learnHud #learnBackButton {
     background: $bw_tile_bg;
     border: 1px solid $bw_tile_border;
     border-bottom: 3px solid $bw_tile_edge;
@@ -1927,10 +1863,14 @@ QWidget#puzzleMoveList QTableWidget {
     max-height: 28px;
     padding: 0px;
 }
-#puzzleProfileHero #puzzleBackButton:hover {
+#puzzleProfileHero #puzzleBackButton:hover,
+#puzzleHud #puzzleBackButton:hover,
+#learnHud #learnBackButton:hover {
     background: $bw_tile_hover;
 }
-#puzzleProfileHero #puzzleBackButton:pressed {
+#puzzleProfileHero #puzzleBackButton:pressed,
+#puzzleHud #puzzleBackButton:pressed,
+#learnHud #learnBackButton:pressed {
     background: $bw_tile_pressed;
 }
 #puzzleProfileHero #puzzleRangeGroup {
@@ -2263,21 +2203,6 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     background: $bw_dark;
     border-bottom: 1px solid $bw_dark_border;
 }
-#puzzleHud #puzzleBackButton {
-    background: $bw_tile_bg;
-    border: 1px solid $bw_tile_border;
-    border-bottom: 3px solid $bw_tile_edge;
-    border-radius: 8px;
-    min-height: 28px;
-    max-height: 28px;
-    padding: 0px;
-}
-#puzzleHud #puzzleBackButton:hover {
-    background: $bw_tile_hover;
-}
-#puzzleHud #puzzleBackButton:pressed {
-    background: $bw_tile_pressed;
-}
 #puzzleHud #puzzleLadderCaption {
     color: $bw_dark_muted;
     font-size: 11px;
@@ -2580,7 +2505,8 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     border: 1px solid $bw_border_soft;
     border-radius: 8px;
 }
-#analysisActionBar QPushButton#primaryButton {
+#analysisActionBar QPushButton#primaryButton,
+#learnContent QPushButton#learnPrimaryButton {
     background: $bw_primary_bg;
     color: $bw_primary_text;
     border: 1px solid $bw_primary_border;
@@ -2590,10 +2516,12 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     font-size: 14px;
     font-weight: 700;
 }
-#analysisActionBar QPushButton#primaryButton:hover {
+#analysisActionBar QPushButton#primaryButton:hover,
+#learnContent QPushButton#learnPrimaryButton:hover {
     background: $bw_primary_hover;
 }
-#analysisActionBar QPushButton#primaryButton:pressed {
+#analysisActionBar QPushButton#primaryButton:pressed,
+#learnContent QPushButton#learnPrimaryButton:pressed {
     background: $bw_primary_pressed;
 }
 #analysisActionBar QPushButton#primaryButton:disabled {
@@ -2690,21 +2618,6 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
     background: $bw_dark;
     border-bottom: 1px solid $bw_dark_border;
 }
-#learnHud #learnBackButton {
-    background: $bw_tile_bg;
-    border: 1px solid $bw_tile_border;
-    border-bottom: 3px solid $bw_tile_edge;
-    border-radius: 8px;
-    min-height: 28px;
-    max-height: 28px;
-    padding: 0px;
-}
-#learnHud #learnBackButton:hover {
-    background: $bw_tile_hover;
-}
-#learnHud #learnBackButton:pressed {
-    background: $bw_tile_pressed;
-}
 #learnHud #learnLessonTitle {
     color: $bw_dark_text;
     font-size: 18px;
@@ -2752,22 +2665,6 @@ QPushButton#boardNavButton[emphasized="true"]:enabled {
 #learnContent #learnFeedback[state="success"] {
     color: $success;
     font-weight: 600;
-}
-#learnContent QPushButton#learnPrimaryButton {
-    background: $bw_primary_bg;
-    color: $bw_primary_text;
-    border: 1px solid $bw_primary_border;
-    border-bottom: 3px solid $bw_primary_edge;
-    border-radius: 8px;
-    padding: 10px 16px;
-    font-size: 14px;
-    font-weight: 700;
-}
-#learnContent QPushButton#learnPrimaryButton:hover {
-    background: $bw_primary_hover;
-}
-#learnContent QPushButton#learnPrimaryButton:pressed {
-    background: $bw_primary_pressed;
 }
 /* ===== puzzle library ===== */
 #puzzleLibrary {
@@ -3155,19 +3052,7 @@ QListWidget#puzzleSettingsList::item:selected {
 #puzzleSheet #puzzleModeButton:pressed {
     background: $bw_tile_pressed;
 }
-#puzzleSheet #puzzleModeButton[primary="true"] {
-    background: $bw_primary_bg;
-    color: $bw_primary_text;
-    border: 1px solid $bw_primary_border;
-    border-bottom: 3px solid $bw_primary_edge;
-    font-weight: 700;
-}
-#puzzleSheet #puzzleModeButton[primary="true"]:hover {
-    background: $bw_primary_hover;
-}
-#puzzleSheet #puzzleModeButton[primary="true"]:pressed {
-    background: $bw_primary_pressed;
-}
+#puzzleSheet #puzzleModeButton[primary="true"],
 #puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton {
     background: $bw_primary_bg;
     color: $bw_primary_text;
@@ -3175,9 +3060,11 @@ QListWidget#puzzleSettingsList::item:selected {
     border-bottom: 3px solid $bw_primary_edge;
     font-weight: 700;
 }
+#puzzleSheet #puzzleModeButton[primary="true"]:hover,
 #puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton:hover {
     background: $bw_primary_hover;
 }
+#puzzleSheet #puzzleModeButton[primary="true"]:pressed,
 #puzzleSheet #puzzleChallengeCard QPushButton#puzzleModeButton:pressed {
     background: $bw_primary_pressed;
 }
@@ -3296,3 +3183,43 @@ def muted_color(theme):
 def accent_color(theme):
     """The selected/accent tint used by lists and current-row marks."""
     return _TOKENS.get(theme, _TOKENS[LIGHT])["history_selected_text"]
+
+
+def paint_dark_backdrop(
+    painter,
+    width,
+    height,
+    *,
+    gradient_end=None,
+    stops=((0.0, "#17191d"), (0.55, "#0d0f12"), (1.0, "#0a0c0e")),
+    glow_center=(0.84, 0.28),
+    glow_radius=None,
+    glow_stops=((0.0, 12), (0.7, 0)),
+    streak_alpha=7,
+    border_alpha=0,
+):
+    """Fill a dark panel with the shared gradient, glow and diagonal texture."""
+    width = max(1, width)
+    height = max(1, height)
+    rect = QRectF(0, 0, width, height)
+    end = gradient_end or (width, height)
+    base = QLinearGradient(0, 0, end[0], end[1])
+    for position, color in stops:
+        base.setColorAt(position, QColor(color))
+    painter.fillRect(rect, base)
+    radius = glow_radius if glow_radius is not None else width * 0.42
+    glow = QRadialGradient(
+        QPointF(width * glow_center[0], height * glow_center[1]),
+        radius,
+    )
+    for position, alpha in glow_stops:
+        glow.setColorAt(position, QColor(255, 255, 255, alpha))
+    painter.fillRect(rect, glow)
+    pen = QPen(QColor(255, 255, 255, streak_alpha))
+    pen.setWidth(1)
+    painter.setPen(pen)
+    for offset in range(0, width + height + 1, 9):
+        painter.drawLine(offset, 0, offset - height, height)
+    if border_alpha:
+        painter.setPen(QPen(QColor(255, 255, 255, border_alpha)))
+        painter.drawLine(0, height - 1, width, height - 1)

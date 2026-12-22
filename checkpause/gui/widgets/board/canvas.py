@@ -418,7 +418,7 @@ class _BoardCanvas(QWidget):
 
                 piece = board.piece_at(sq)
                 if piece is not None and sq not in hidden:
-                    self._draw_piece(painter, piece, rect, square)
+                    self._draw_piece_at(painter, piece, rect.center(), square)
 
                 if sq in owner._targets:
                     self._draw_target(painter, rect, square, piece)
@@ -510,22 +510,6 @@ class _BoardCanvas(QWidget):
                 flags = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
             painter.drawText(rect, flags, text)
         painter.restore()
-
-    def _draw_piece(self, painter, piece, rect, square, scale=1.0):
-        renderer = self._owner._piece_renderer(piece)
-        if renderer is None:
-            return
-        size = (square * (1 - 2 * 0.06)) * scale
-        center = rect.center()
-        renderer.render(
-            painter,
-            QRectF(
-                center.x() - size / 2,
-                center.y() - size / 2,
-                size,
-                size,
-            ),
-        )
 
     def _draw_piece_at(self, painter, piece, center, square, scale=1.0):
         renderer = self._owner._piece_renderer(piece)

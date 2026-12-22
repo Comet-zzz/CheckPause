@@ -17,7 +17,6 @@ minute or a server restart cannot silently remove a finished review. Nothing new
 travels - the queued copy is exactly what an upload would have sent.
 """
 
-import json
 import os
 import re
 import threading
@@ -25,7 +24,7 @@ import uuid
 
 import httpx
 
-from checkpause.data.jsonio import read_jsonl
+from checkpause.data.jsonio import read_jsonl, write_jsonl_atomic
 from checkpause.data.paths import DATA_DIR
 from checkpause.data.settings import get_install_id, get_share_reviews
 
@@ -143,14 +142,7 @@ def load_sample_outbox(base_dir=None):
 
 
 def _write_sample_outbox(entries, base_dir=None):
-    path = samples_outbox_path(base_dir)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    temp = path + ".tmp"
-    with open(temp, "w", encoding="utf-8") as handle:
-        for entry in entries:
-            handle.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
-            handle.write("\n")
-    os.replace(temp, path)
+    write_jsonl_atomic(samples_outbox_path(base_dir), entries)
 
 
 def append_sample_outbox(sample, base_dir=None):

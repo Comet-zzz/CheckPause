@@ -14,6 +14,19 @@ from checkpause.core.pgn import parse_pgn_game, pgn_game_text, scan_pgn_games
 from checkpause.i18n import t
 
 
+def _pgn_dialog_buttons(dialog, language, accept):
+    buttons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+    )
+    load = buttons.button(QDialogButtonBox.StandardButton.Ok)
+    load.setText(t("pgn_games_load", language))
+    load.setObjectName("primaryButton")
+    buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(t("btn_no", language))
+    buttons.accepted.connect(accept)
+    buttons.rejected.connect(dialog.reject)
+    return buttons
+
+
 class _PgnGameDialog(QDialog):
     def __init__(self, parent, language, games):
         super().__init__(parent)
@@ -35,15 +48,7 @@ class _PgnGameDialog(QDialog):
         self._list.setCurrentRow(0)
         self._list.itemDoubleClicked.connect(lambda _item: self.accept())
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        load = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        load.setText(t("pgn_games_load", language))
-        load.setObjectName("primaryButton")
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(t("btn_no", language))
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        buttons = _pgn_dialog_buttons(self, language, self.accept)
 
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
@@ -116,15 +121,7 @@ class _PgnPasteDialog(QDialog):
         self._error.setWordWrap(True)
         self._error.setVisible(False)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        load = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        load.setText(t("pgn_games_load", language))
-        load.setObjectName("primaryButton")
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(t("btn_no", language))
-        buttons.accepted.connect(self._accept)
-        buttons.rejected.connect(self.reject)
+        buttons = _pgn_dialog_buttons(self, language, self._accept)
 
         self._shortcut = QShortcut(QKeySequence("Ctrl+Return"), self)
         self._shortcut.activated.connect(self._accept)

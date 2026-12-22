@@ -114,17 +114,7 @@ class MoveListWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._theme = LIGHT
-        self._ply_count = 0
-        self._current = 0
-        self._offset = 0
-        self._first_number = 1
-        self._sans = []
-        self._labels = []
-        self._tree_mode = False
-        self._tree_root = None
-        self._current_node = None
-        self._node_cells = {}
-        self._mainline_nodes = []
+        self._reset_state()
 
         self._table = QTableWidget(0, 3)
         self._table.setObjectName("moveTable")
@@ -151,6 +141,19 @@ class MoveListWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._table)
+
+    def _reset_state(self):
+        self._ply_count = 0
+        self._current = 0
+        self._offset = 0
+        self._first_number = 1
+        self._sans = []
+        self._labels = []
+        self._tree_mode = False
+        self._tree_root = None
+        self._current_node = None
+        self._node_cells = {}
+        self._mainline_nodes = []
 
     def set_moves(self, pgn_text):
         game = parse_single_game(pgn_text)
@@ -315,17 +318,7 @@ class MoveListWidget(QWidget):
     def clear(self):
         self._table.clearContents()
         self._table.setRowCount(0)
-        self._ply_count = 0
-        self._current = 0
-        self._offset = 0
-        self._first_number = 1
-        self._sans = []
-        self._labels = []
-        self._tree_mode = False
-        self._tree_root = None
-        self._current_node = None
-        self._node_cells = {}
-        self._mainline_nodes = []
+        self._reset_state()
 
     def set_labels(self, labels):
         """Attach a review label to each move; the delegate draws its mark."""

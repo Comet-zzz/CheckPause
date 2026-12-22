@@ -60,6 +60,7 @@ from checkpause.gui.sound import SoundSettingsMixin
 from checkpause.gui.theme import LIGHT, danger_color, token_color
 from checkpause.gui.widgets.board import BoardWidget
 from checkpause.gui.widgets.move_list import MoveListWidget
+from checkpause.gui.widgets.variant_picker import VARIANT_ICONS, VARIANTS
 from checkpause.gui.workers import PlayEngineWorker
 from checkpause.i18n import t
 
@@ -68,7 +69,6 @@ CONTROL_HEIGHT = 40
 CLOCK_LOW_SECONDS = 20
 
 START_MODES = ("standard", "opening", "endgame")
-VARIANTS = ("standard", "chess960")
 CHESS960_COUNT = 960
 SIDE_ORDER = (WHITE, BLACK)
 
@@ -378,9 +378,8 @@ class PlayPage(SoundSettingsMixin, QWidget):
         )
 
     def _refresh_setup_icons(self):
-        variant_icons = {"standard": "learn_king", "chess960": "learn_backrank"}
         for variant, button in self._variant_buttons.items():
-            button.setIcon(action_icon(self._theme, variant_icons[variant], size=16))
+            button.setIcon(action_icon(self._theme, VARIANT_ICONS[variant], size=16))
             button.setIconSize(QSize(16, 16))
         for color, code in ((WHITE, "wK"), (BLACK, "bK")):
             button = self._side_buttons[color]
@@ -1276,12 +1275,15 @@ class PlayPage(SoundSettingsMixin, QWidget):
     def _finish_if_over(self):
         if not self._session.finish_if_over():
             return False
+        self._after_game_end()
+        return True
+
+    def _after_game_end(self):
         self._clock_timer.stop()
         self._update_clock_labels()
         self.board.clear_selection()
         self._update_buttons()
         self.game_finished.emit(self._session.result_kind)
-        return True
 
     def _undo(self):
         session = self._session
@@ -1297,27 +1299,18 @@ class PlayPage(SoundSettingsMixin, QWidget):
         if session.board.turn != session.human_color:
             self._start_engine()
 
-    def _resign(self):
+    def _end_game(self, finish):
         if self._session.game_over:
             return
         self._cancel_engine()
-        self._session.resign()
-        self._clock_timer.stop()
-        self._update_clock_labels()
-        self.board.clear_selection()
-        self._update_buttons()
-        self.game_finished.emit(self._session.result_kind)
+        finish()
+        self._after_game_end()
+
+    def _resign(self):
+        self._end_game(self._session.resign)
 
     def _draw(self):
-        if self._session.game_over:
-            return
-        self._cancel_engine()
-        self._session.draw()
-        self._clock_timer.stop()
-        self._update_clock_labels()
-        self.board.clear_selection()
-        self._update_buttons()
-        self.game_finished.emit(self._session.result_kind)
+        self._end_game(self._session.draw)
 
     def _import_to_analysis(self):
         if self._session.moves:

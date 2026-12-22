@@ -20,14 +20,13 @@ import os
 import sys
 import urllib.request
 
-import chess
 import zstandard
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from checkpause.core.puzzle import PuzzleSession  # noqa: E402
+from checkpause.core.puzzle import validate_puzzle  # noqa: E402
 
 SOURCE_URL = "https://database.lichess.org/lichess_db_puzzle.csv.zst"
 OUT_PATH = os.path.join(ROOT, "assets", "puzzles", "lichess_sample.jsonl")
@@ -75,33 +74,6 @@ def _decompress(data):
     finally:
         reader.close()
     return bytes(buffer)
-
-
-def _is_valid(fen, moves):
-    try:
-        session = PuzzleSession(fen, moves, opponent_first=True)
-    except Exception:
-        return False
-    guards = 0
-    while not session.solved:
-        guards += 1
-        if guards > 40:
-            return False
-        if session.is_human_turn:
-            uci = session.expected_move
-            if not uci:
-                return False
-            try:
-                move = chess.Move.from_uci(uci)
-            except ValueError:
-                return False
-            if move not in session.board.legal_moves:
-                return False
-            if session.play(move) == "wrong":
-                return False
-        elif session.opponent_reply() is None:
-            return False
-    return True
 
 
 def _collect(buffer):
@@ -167,7 +139,11 @@ def build():
     candidates = _select(buckets)
     print(f"scanned {seen} rows, sampled {len(candidates)} candidates")
 
-    valid = [puzzle for puzzle in candidates if _is_valid(puzzle["fen"], puzzle["moves"])]
+    valid = [
+        puzzle
+        for puzzle in candidates
+        if validate_puzzle(puzzle["fen"], puzzle["moves"], opponent_first=True, max_plies=40)
+    ]
     valid.sort(key=lambda item: item["rating"])
     print(f"validated {len(valid)} puzzles")
 

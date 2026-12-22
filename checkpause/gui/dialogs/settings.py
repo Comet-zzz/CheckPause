@@ -339,53 +339,48 @@ class _SettingsDialog(QDialog):
         box.addLayout(row)
 
     def _piece_picker(self, box):
-        row = QHBoxLayout()
-        row.setSpacing(10)
-        row.addWidget(self._row_label(t("menu_pieces", self._language)))
-        row.addStretch(1)
-        combo = QComboBox()
-        combo.setMinimumWidth(140)
-        for name in PIECE_SETS:
-            combo.addItem(_piece_label(name), name)
-        index = combo.findData(self._current.get("piece_set"))
-        if index >= 0:
-            combo.setCurrentIndex(index)
-        preview = QLabel()
-        preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview.setPixmap(_pieces_preview(self._current.get("piece_set", PIECE_SETS[0])))
-        preview.setFixedSize(preview.pixmap().size())
-
-        def on_change(_index):
-            value = combo.currentData()
-            preview.setPixmap(_pieces_preview(value))
-            self._choose("piece_set", value)
-
-        combo.currentIndexChanged.connect(on_change)
-        row.addWidget(combo)
-        row.addWidget(preview)
-        box.addLayout(row)
+        options = [(name, _piece_label(name)) for name in PIECE_SETS]
+        self._preview_picker(
+            box,
+            "menu_pieces",
+            options,
+            "piece_set",
+            PIECE_SETS[0],
+            _pieces_preview,
+        )
 
     def _board_picker(self, box):
+        options = [(name, t("board_theme_" + name, self._language)) for name in BOARD_THEMES]
+        self._preview_picker(
+            box,
+            "menu_board",
+            options,
+            "board_theme",
+            "blue",
+            _board_preview,
+        )
+
+    def _preview_picker(self, box, label_key, options, key, default, preview_fn):
         row = QHBoxLayout()
         row.setSpacing(10)
-        row.addWidget(self._row_label(t("menu_board", self._language)))
+        row.addWidget(self._row_label(t(label_key, self._language)))
         row.addStretch(1)
         combo = QComboBox()
         combo.setMinimumWidth(140)
-        for name in BOARD_THEMES:
-            combo.addItem(t("board_theme_" + name, self._language), name)
-        index = combo.findData(self._current.get("board_theme"))
+        for value, label in options:
+            combo.addItem(label, value)
+        index = combo.findData(self._current.get(key))
         if index >= 0:
             combo.setCurrentIndex(index)
         preview = QLabel()
         preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview.setPixmap(_board_preview(self._current.get("board_theme", "blue")))
+        preview.setPixmap(preview_fn(self._current.get(key, default)))
         preview.setFixedSize(preview.pixmap().size())
 
         def on_change(_index):
             value = combo.currentData()
-            preview.setPixmap(_board_preview(value))
-            self._choose("board_theme", value)
+            preview.setPixmap(preview_fn(value))
+            self._choose(key, value)
 
         combo.currentIndexChanged.connect(on_change)
         row.addWidget(combo)

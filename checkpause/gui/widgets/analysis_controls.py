@@ -3,10 +3,8 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
-    QLinearGradient,
     QPainter,
     QPen,
-    QRadialGradient,
     QValidator,
 )
 from PySide6.QtWidgets import (
@@ -20,6 +18,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
 )
 
+from checkpause.gui.theme import paint_dark_backdrop
 from checkpause.i18n import t
 
 
@@ -31,25 +30,12 @@ class AnalysisHud(QFrame):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        width = max(1, self.width())
-        height = max(1, self.height())
-        rect = self.rect()
-        base = QLinearGradient(0, 0, width, height)
-        base.setColorAt(0.0, QColor("#17191d"))
-        base.setColorAt(0.55, QColor("#0d0f12"))
-        base.setColorAt(1.0, QColor("#0a0c0e"))
-        painter.fillRect(rect, base)
-        glow = QRadialGradient(QPointF(width * 0.84, height * 0.28), width * 0.42)
-        glow.setColorAt(0.0, QColor(255, 255, 255, 12))
-        glow.setColorAt(0.7, QColor(255, 255, 255, 0))
-        painter.fillRect(rect, glow)
-        pen = QPen(QColor(255, 255, 255, 7))
-        pen.setWidth(1)
-        painter.setPen(pen)
-        for offset in range(0, width + height + 1, 9):
-            painter.drawLine(offset, 0, offset - height, height)
-        painter.setPen(QPen(QColor(255, 255, 255, 20)))
-        painter.drawLine(0, height - 1, width, height - 1)
+        paint_dark_backdrop(
+            painter,
+            max(1, self.width()),
+            max(1, self.height()),
+            border_alpha=20,
+        )
         painter.end()
 
 

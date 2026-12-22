@@ -1,14 +1,11 @@
 import math
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
-    QLinearGradient,
     QPainter,
-    QPen,
-    QRadialGradient,
 )
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -28,7 +25,7 @@ from checkpause.gui.pages.puzzle.shared import (
     _theme_name,
     _ThemeRadar,
 )
-from checkpause.gui.theme import LIGHT, token_color
+from checkpause.gui.theme import LIGHT, paint_dark_backdrop, token_color
 from checkpause.i18n import t
 
 
@@ -136,24 +133,17 @@ class _ProfileHero(QFrame):
         w = max(1, self.width())
         h = max(1, self.height())
         rect = self.rect()
-
-        base = QLinearGradient(0, 0, w * 0.55, h)
-        base.setColorAt(0.0, QColor("#16181c"))
-        base.setColorAt(0.55, QColor("#0d0f12"))
-        base.setColorAt(1.0, QColor("#0a0c0e"))
-        painter.fillRect(rect, base)
-
-        glow = QRadialGradient(QPointF(w * 0.72, h * 0.9), max(w, h) * 0.62)
-        glow.setColorAt(0.0, QColor(255, 255, 255, 12))
-        glow.setColorAt(0.64, QColor(255, 255, 255, 0))
-        glow.setColorAt(1.0, QColor(255, 255, 255, 0))
-        painter.fillRect(rect, glow)
-
-        pen = QPen(QColor(255, 255, 255, 9))
-        pen.setWidth(1)
-        painter.setPen(pen)
-        for offset in range(0, w + h + 1, 9):
-            painter.drawLine(offset, 0, offset - h, h)
+        paint_dark_backdrop(
+            painter,
+            w,
+            h,
+            gradient_end=(w * 0.55, h),
+            stops=((0.0, "#16181c"), (0.55, "#0d0f12"), (1.0, "#0a0c0e")),
+            glow_center=(0.72, 0.9),
+            glow_radius=max(w, h) * 0.62,
+            glow_stops=((0.0, 12), (0.64, 0), (1.0, 0)),
+            streak_alpha=9,
+        )
 
         painter.save()
         painter.setClipRect(rect)

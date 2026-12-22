@@ -42,14 +42,9 @@ def _renderer(name):
     return renderer if renderer.isValid() else None
 
 
-def _pixmap(name, pixels, color=None):
-    renderer = _renderer(name)
-    if renderer is None:
-        return None
-
+def _render_pixmap(renderer, pixels, color=None):
     pixmap = QPixmap(pixels, pixels)
     pixmap.fill(Qt.GlobalColor.transparent)
-
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
@@ -61,25 +56,25 @@ def _pixmap(name, pixels, color=None):
     return pixmap
 
 
+def _pixmap(name, pixels, color=None):
+    renderer = _renderer(name)
+    if renderer is None:
+        return None
+    return _render_pixmap(renderer, pixels, color)
+
+
 @cache
-def _piece_renderer(piece_set, code):
+def piece_renderer(piece_set, code):
     renderer = QSvgRenderer(resource_path("assets", "pieces", piece_set, code + ".svg"))
     return renderer if renderer.isValid() else None
 
 
 def piece_pixmap(piece_set, code, size):
     """A piece SVG drawn at one size, for buttons and avatars."""
-    renderer = _piece_renderer(piece_set, code)
+    renderer = piece_renderer(piece_set, code)
     if renderer is None:
         return QPixmap()
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    renderer.render(painter, QRectF(0, 0, size, size))
-    painter.end()
-    return pixmap
+    return _render_pixmap(renderer, size)
 
 
 _AVATAR_DIR = ("assets", "avatars")
@@ -122,23 +117,31 @@ def _avatar_pixmap(name, size):
     )
 
 
-@cache
-def nav_icon(theme, name, size=16):
-    """Icon for the board navigation buttons, including a disabled state."""
-    colors = NAV_COLORS.get(theme, NAV_COLORS["light"])
+def _scaled_icon(name, size, entries):
     icon = QIcon()
     for scale in _SCALES:
         pixels = max(1, int(round(size * scale)))
-        for mode, tint in (
-            (QIcon.Mode.Normal, colors["normal"]),
-            (QIcon.Mode.Disabled, colors["disabled"]),
-        ):
+        for mode, state, tint in entries:
             pixmap = _pixmap(name, pixels, tint)
             if pixmap is None:
                 continue
             pixmap.setDevicePixelRatio(scale)
-            icon.addPixmap(pixmap, mode)
+            icon.addPixmap(pixmap, mode, state)
     return icon
+
+
+@cache
+def nav_icon(theme, name, size=16):
+    """Icon for the board navigation buttons, including a disabled state."""
+    colors = NAV_COLORS.get(theme, NAV_COLORS["light"])
+    return _scaled_icon(
+        name,
+        size,
+        (
+            (QIcon.Mode.Normal, QIcon.State.Off, colors["normal"]),
+            (QIcon.Mode.Disabled, QIcon.State.Off, colors["disabled"]),
+        ),
+    )
 
 
 @cache
@@ -187,19 +190,14 @@ def rail_icon(theme, name, size=20):
     carries both states: pale on the rail, dark on the white tile.
     """
     colors = RAIL_COLORS.get(theme, RAIL_COLORS["light"])
-    icon = QIcon()
-    for scale in _SCALES:
-        pixels = max(1, int(round(size * scale)))
-        for state, tint in (
-            (QIcon.State.Off, colors["normal"]),
-            (QIcon.State.On, colors["active"]),
-        ):
-            pixmap = _pixmap(name, pixels, tint)
-            if pixmap is None:
-                continue
-            pixmap.setDevicePixelRatio(scale)
-            icon.addPixmap(pixmap, QIcon.Mode.Normal, state)
-    return icon
+    return _scaled_icon(
+        name,
+        size,
+        (
+            (QIcon.Mode.Normal, QIcon.State.Off, colors["normal"]),
+            (QIcon.Mode.Normal, QIcon.State.On, colors["active"]),
+        ),
+    )
 
 
 @cache

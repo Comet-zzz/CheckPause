@@ -5,20 +5,9 @@ use std::io::{BufWriter, Write};
 use cozy_chess::Square;
 use pyo3::exceptions::{PyIOError, PyRuntimeError};
 use pyo3::prelude::*;
-use serde::Serialize;
 
 use crate::pgn::{self, Ply};
-use crate::{parse_rating, scan_headers};
-
-#[derive(Serialize)]
-struct Puzzle {
-    id: String,
-    fen: String,
-    moves: Vec<String>,
-    rating: Option<i64>,
-    themes: Vec<String>,
-    opponent_first: bool,
-}
+use crate::{parse_rating, scan_headers, Puzzle};
 
 fn header_value<'a>(headers: &'a [(String, String)], key: &str) -> Option<&'a str> {
     headers

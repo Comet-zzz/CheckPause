@@ -129,37 +129,39 @@ def _error(response, language):
     return CloudRequestError(t("cloud_server_error", language, code=response.status_code), code)
 
 
-def _post(server_url, path, payload, language, token="", timeout=ACCOUNT_TIMEOUT):
+def _request(call, language):
     try:
-        response = httpx.post(
+        response = call()
+    except httpx.TimeoutException as exc:
+        raise CloudRequestError(t("cloud_timeout", language)) from exc
+    except httpx.RequestError as exc:
+        raise CloudRequestError(t("cloud_unreachable", language)) from exc
+    if response.status_code >= 400:
+        raise _error(response, language)
+    return response.json()
+
+
+def _post(server_url, path, payload, language, token="", timeout=ACCOUNT_TIMEOUT):
+    return _request(
+        lambda: httpx.post(
             _url(server_url, path),
             json=payload,
             headers=headers(token),
             timeout=timeout,
-        )
-    except httpx.TimeoutException as exc:
-        raise CloudRequestError(t("cloud_timeout", language)) from exc
-    except httpx.RequestError as exc:
-        raise CloudRequestError(t("cloud_unreachable", language)) from exc
-    if response.status_code >= 400:
-        raise _error(response, language)
-    return response.json()
+        ),
+        language,
+    )
 
 
 def _get(server_url, path, token="", language="zh-CN", timeout=ACCOUNT_TIMEOUT):
-    try:
-        response = httpx.get(
+    return _request(
+        lambda: httpx.get(
             _url(server_url, path),
             headers=headers(token),
             timeout=timeout,
-        )
-    except httpx.TimeoutException as exc:
-        raise CloudRequestError(t("cloud_timeout", language)) from exc
-    except httpx.RequestError as exc:
-        raise CloudRequestError(t("cloud_unreachable", language)) from exc
-    if response.status_code >= 400:
-        raise _error(response, language)
-    return response.json()
+        ),
+        language,
+    )
 
 
 def register(server_url, username, password, language="zh-CN"):
@@ -200,19 +202,14 @@ def fetch_account(server_url, token, language="zh-CN", timeout=ACCOUNT_TIMEOUT):
 
 def close_account(server_url, token, language="zh-CN"):
     """Delete the account and its practice history. Irreversible."""
-    try:
-        response = httpx.delete(
+    return _request(
+        lambda: httpx.delete(
             _url(server_url, CLOSE_ACCOUNT_ENDPOINT),
             headers=headers(token),
             timeout=ACCOUNT_TIMEOUT,
-        )
-    except httpx.TimeoutException as exc:
-        raise CloudRequestError(t("cloud_timeout", language)) from exc
-    except httpx.RequestError as exc:
-        raise CloudRequestError(t("cloud_unreachable", language)) from exc
-    if response.status_code >= 400:
-        raise _error(response, language)
-    return response.json()
+        ),
+        language,
+    )
 
 
 def rename(server_url, token, username, language="zh-CN"):

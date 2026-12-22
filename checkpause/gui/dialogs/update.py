@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from checkpause import APP_VERSION
+from checkpause.gui.dialogs.confirm import _confirm_box
 from checkpause.gui.workers import UpdateDownloadWorker
 from checkpause.i18n import t
 
@@ -112,18 +113,12 @@ def download_update_dialog(parent, language, info):
 
 
 def confirm_update_install(parent, language):
-    box = QMessageBox(parent)
-    box.setWindowTitle(t("update_title", language))
-    box.setIcon(QMessageBox.Icon.Question)
-    box.setText(t("update_install_prompt", language))
-    install = box.addButton(
-        t("update_install_now", language),
-        QMessageBox.ButtonRole.AcceptRole,
+    return _confirm_box(
+        parent,
+        language,
+        title_key="update_title",
+        text_key="update_install_prompt",
+        icon=QMessageBox.Icon.Question,
+        yes_text_key="update_install_now",
+        no_text_key="update_install_later",
     )
-    install.setObjectName("primaryButton")
-    box.addButton(
-        t("update_install_later", language),
-        QMessageBox.ButtonRole.RejectRole,
-    )
-    box.exec()
-    return box.clickedButton() is install

@@ -1,11 +1,9 @@
 """Searchable opening picker with a grouped tree and a board preview."""
 
-import os
 from collections import Counter
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialog,
@@ -28,9 +26,9 @@ from checkpause.assets import (
 from checkpause.core.chess_board import Board as RulesBoard
 from checkpause.core.openings import opening_display_name, opening_san
 from checkpause.core.pieces import WHITE, square
+from checkpause.gui.icons import piece_renderer
 from checkpause.gui.widgets.board.constants import LAST_MOVE_RGBA
 from checkpause.i18n import t
-from checkpause.resources import resource_path
 
 PREVIEW_SIZE = 300
 ROLE_INDEX = int(Qt.ItemDataRole.UserRole)
@@ -46,7 +44,6 @@ class _OpeningPreview(QWidget):
         self._board_theme = board_theme if board_theme in BOARD_THEMES else DEFAULT_BOARD_THEME
         self._board = RulesBoard()
         self._last_move = None
-        self._renderers = {}
         self.setFixedSize(PREVIEW_SIZE, PREVIEW_SIZE)
 
     def set_position(self, board, last_move=None):
@@ -56,15 +53,7 @@ class _OpeningPreview(QWidget):
 
     def _piece_renderer(self, piece):
         code = ("w" if piece.color == WHITE else "b") + piece.symbol().upper()
-        if code not in self._renderers:
-            path = resource_path("assets", "pieces", self._piece_set, code + ".svg")
-            renderer = None
-            if os.path.isfile(path):
-                renderer = QSvgRenderer(path)
-                if not renderer.isValid():
-                    renderer = None
-            self._renderers[code] = renderer
-        return self._renderers[code]
+        return piece_renderer(self._piece_set, code)
 
     def paintEvent(self, event):
         painter = QPainter(self)

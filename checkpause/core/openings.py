@@ -94,12 +94,6 @@ OPENING_NAMES_ZH = {
     "Ruy Lopez: Exchange Variation": "西班牙开局：交换变例",
     "Scotch Game: Classical": "苏格兰开局：古典变例",
     "Scotch Game: Mieses": "苏格兰开局：米泽斯变例",
-    "Petrov Defense": "彼得罗夫防御",
-    "Philidor Defense": "菲利多尔防御",
-    "Four Knights Game": "四马开局",
-    "Bishop's Opening": "飞象开局",
-    "Vienna Game": "维也纳开局",
-    "King's Gambit Accepted": "王翼弃兵接受",
     "Sicilian Defense: Najdorf": "西西里防御：纳伊多夫变例",
     "Sicilian Defense: Dragon": "西西里防御：龙式变例",
     "Sicilian Defense: Classical": "西西里防御：古典变例",
@@ -114,32 +108,11 @@ OPENING_NAMES_ZH = {
     "Caro-Kann Defense: Advance": "卡罗-卡恩防御：前进变例",
     "Caro-Kann Defense: Classical": "卡罗-卡恩防御：古典变例",
     "Caro-Kann Defense: Panov Attack": "卡罗-卡恩防御：帕诺夫攻击",
-    "Scandinavian Defense": "斯堪的纳维亚防御",
-    "Alekhine Defense": "阿廖欣防御",
-    "Pirc Defense": "皮尔茨防御",
-    "Modern Defense": "现代防御",
-    "Queen's Gambit Declined": "后翼弃兵拒绝",
     "Queen's Gambit Declined: Exchange": "后翼弃兵拒绝：交换变例",
-    "Slav Defense": "斯拉夫防御",
     "Semi-Slav Defense: Meran": "半斯拉夫防御：梅兰变例",
-    "Queen's Gambit Accepted": "后翼弃兵接受",
-    "Catalan Opening": "加泰罗尼亚开局",
-    "Nimzo-Indian Defense": "尼姆佐-印度防御",
-    "Queen's Indian Defense": "后翼印度防御",
-    "Bogo-Indian Defense": "博戈-印度防御",
     "King's Indian Defense: Classical": "王翼印度防御：古典变例",
     "King's Indian Defense: Fianchetto": "王翼印度防御：侧翼象变例",
-    "Grunfeld Defense": "格林菲尔德防御",
-    "Modern Benoni": "现代别诺尼",
-    "Benko Gambit": "本柯弃兵",
-    "Dutch Defense": "荷兰防御",
-    "London System": "伦敦体系",
-    "Trompowsky Attack": "特龙波夫斯基攻击",
-    "English Opening": "英国式开局",
     "English Opening: Symmetrical": "英国式开局：对称变例",
-    "Reti Opening": "列蒂开局",
-    "King's Indian Attack": "王翼印度攻击",
-    "Bird Opening": "伯德开局",
 }
 
 
@@ -156,7 +129,9 @@ def _opening_meta(name):
     variation = variation.strip()
     category = OPENING_FAMILY_CATEGORY.get(family, "other")
     family_zh = OPENING_FAMILY_NAMES_ZH.get(family, family)
-    name_zh = OPENING_NAMES_ZH.get(name, name)
+    name_zh = OPENING_NAMES_ZH.get(name)
+    if name_zh is None:
+        name_zh = OPENING_FAMILY_NAMES_ZH.get(name, name)
     if "：" in name_zh:
         variation_zh = name_zh.split("：", 1)[1]
     elif name_zh != family_zh:

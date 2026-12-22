@@ -88,13 +88,6 @@ def _merge(*masks):
     return merged
 
 
-def _spark(limit):
-    return [
-        [1 if abs(x - 7.5) ** 0.5 + abs(y - 7.5) ** 0.5 <= limit else 0 for x in range(GRID)]
-        for y in range(GRID)
-    ]
-
-
 def _solid_square():
     mask = _blank()
     corners = {(1, 1), (14, 1), (1, 14), (14, 14)}

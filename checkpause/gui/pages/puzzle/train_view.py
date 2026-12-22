@@ -366,6 +366,16 @@ class _TrainView(_NoticeMixin, QWidget):
             self._status_icon.clear()
             self._status_icon.setVisible(False)
 
+    def _reset_solving_controls(self):
+        self._result_detail.setVisible(False)
+        self._notice.setVisible(False)
+        self._solve_buttons.setVisible(True)
+        self._btn_next.setVisible(False)
+        self._vote_row.setVisible(False)
+        self._vote_choice = 0
+        self._sync_vote_icons()
+        self.set_solving(True)
+
     def set_turn(self, human_color):
         self._turn_color = human_color
         color = t(
@@ -379,38 +389,35 @@ class _TrainView(_NoticeMixin, QWidget):
             "turn",
         )
         self._turn_text = ""
+        self._reset_solving_controls()
+
+    def _show_feedback(self, state, title_key, sub_key, icon_kind):
+        self._set_status(
+            state,
+            t(title_key, self._language),
+            t(sub_key, self._language),
+            icon_kind,
+        )
         self._result_detail.setVisible(False)
-        self._notice.setVisible(False)
         self._solve_buttons.setVisible(True)
         self._btn_next.setVisible(False)
         self._vote_row.setVisible(False)
-        self._vote_choice = 0
-        self._sync_vote_icons()
-        self.set_solving(True)
 
     def show_correct(self):
-        self._set_status(
+        self._show_feedback(
             "correct",
-            t("puzzle_train_best_move", self._language),
-            t("puzzle_train_keep_going", self._language),
+            "puzzle_train_best_move",
+            "puzzle_train_keep_going",
             "check",
         )
-        self._result_detail.setVisible(False)
-        self._solve_buttons.setVisible(True)
-        self._btn_next.setVisible(False)
-        self._vote_row.setVisible(False)
 
     def show_wrong(self):
-        self._set_status(
+        self._show_feedback(
             "wrong",
-            t("puzzle_train_not_best", self._language),
-            t("puzzle_train_try_again", self._language),
+            "puzzle_train_not_best",
+            "puzzle_train_try_again",
             "x",
         )
-        self._result_detail.setVisible(False)
-        self._solve_buttons.setVisible(True)
-        self._btn_next.setVisible(False)
-        self._vote_row.setVisible(False)
 
     def set_prompt(self, text):
         self._turn_text = text or ""
@@ -477,18 +484,12 @@ class _TrainView(_NoticeMixin, QWidget):
 
     def hide_result(self):
         self._turn_text = ""
-        self._set_status("playing", "", "")
         self._result_detail.clear()
-        self._result_detail.setVisible(False)
-        self._notice.setVisible(False)
-        self._solve_buttons.setVisible(True)
-        self._btn_next.setVisible(False)
-        self._vote_row.setVisible(False)
-        self._vote_choice = 0
-        self._sync_vote_icons()
-        self.set_solving(True)
         if self._turn_color is not None:
             self.set_turn(self._turn_color)
+            return
+        self._set_status("playing", "", "")
+        self._reset_solving_controls()
 
     def set_next_enabled(self, enabled):
         self._btn_next.setEnabled(enabled)

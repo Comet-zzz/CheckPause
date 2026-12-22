@@ -160,70 +160,6 @@ class _NoticeMixin:
         self._notice.setVisible(bool(text))
 
 
-class _CardBase(QFrame):
-    def __init__(self, caption_key, parent=None):
-        super().__init__(parent)
-        self._caption_key = caption_key
-        self.value = QLabel("—")
-        self.value.setObjectName("puzzleStatValue")
-        self.caption = QLabel()
-        self.caption.setObjectName("puzzleStatCaption")
-
-    def set_value(self, value):
-        self.value.setText("—" if value is None else str(value))
-
-    def retranslate(self, language):
-        self.caption.setText(t(self._caption_key, language))
-
-
-class _StatCard(_CardBase):
-    def __init__(self, caption_key, parent=None):
-        super().__init__(caption_key, parent)
-        self.setObjectName("puzzleStatCard")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(2)
-        layout.addWidget(self.value)
-        layout.addWidget(self.caption)
-
-
-class _ActionCard(_CardBase):
-    clicked = Signal()
-
-    def __init__(self, caption_key, parent=None):
-        super().__init__(caption_key, parent)
-        self.setObjectName("puzzleActionCard")
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.value.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.caption.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        arrow = QLabel("→")
-        arrow.setObjectName("puzzleActionArrow")
-        arrow.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        meta = QHBoxLayout()
-        meta.setContentsMargins(0, 0, 0, 0)
-        meta.setSpacing(6)
-        meta.addWidget(self.caption)
-        meta.addStretch(1)
-        meta.addWidget(arrow)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(2)
-        layout.addWidget(self.value)
-        layout.addLayout(meta)
-
-    def mouseReleaseEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
-            self.clicked.emit()
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event):
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-            self.clicked.emit()
-            return
-        super().keyPressEvent(event)
-
-
 _RADAR_RINGS = 6
 
 
@@ -725,20 +661,6 @@ class _ModeCard(QFrame):
         self.title.setText(t(self._title_key, language))
         if self.button is not None:
             self.button.setText(t(self._action_key, language))
-
-
-class _BoardColumn(QWidget):
-    def __init__(self, board, parent=None):
-        super().__init__(parent)
-        self._board = board
-        self._board.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self._board, 1)
-
-    def natural_height(self):
-        return self._board.natural_height()
 
 
 class _FloatingBackButton(QPushButton):

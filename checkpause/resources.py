@@ -51,24 +51,21 @@ def get_stockfish_path(language="zh-CN"):
     raise RuntimeError(t("stockfish_missing", language))
 
 
-def get_opening_book_path():
-    candidates = [resource_path(*OPENING_BOOK_RELATIVE)]
+def _bundled_file(*relative):
+    candidates = [resource_path(*relative)]
     if getattr(sys, "frozen", False):
-        candidates.append(os.path.join(os.path.dirname(sys.executable), *OPENING_BOOK_RELATIVE))
-    candidates.append(os.path.join(BASE_DIR, *OPENING_BOOK_RELATIVE))
+        candidates.append(os.path.join(os.path.dirname(sys.executable), *relative))
+    candidates.append(os.path.join(BASE_DIR, *relative))
     for path in candidates:
         if path and os.path.isfile(path):
             return path
     return None
+
+
+def get_opening_book_path():
+    return _bundled_file(*OPENING_BOOK_RELATIVE)
 
 
 def get_recognizer_model_path():
     """The bundled board classifier, or None when it was never trained."""
-    candidates = [resource_path(*RECOGNIZER_MODEL_RELATIVE)]
-    if getattr(sys, "frozen", False):
-        candidates.append(os.path.join(os.path.dirname(sys.executable), *RECOGNIZER_MODEL_RELATIVE))
-    candidates.append(os.path.join(BASE_DIR, *RECOGNIZER_MODEL_RELATIVE))
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    return None
+    return _bundled_file(*RECOGNIZER_MODEL_RELATIVE)

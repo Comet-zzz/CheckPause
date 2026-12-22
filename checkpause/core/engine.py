@@ -23,6 +23,17 @@ def read_score(info):
     return info.get("cp"), info.get("mate")
 
 
+def _extract_lines(infos, score_key):
+    lines = []
+    for info in infos:
+        pv = info.get("pv") if info else None
+        if not pv:
+            continue
+        margin, mate = read_score(info)
+        lines.append({"uci": pv[0].uci(), score_key: margin, "mate": mate})
+    return lines
+
+
 def read_lines(infos):
     """Turn the latest info dict per MultiPV index into ranked arrow lines.
 
@@ -31,15 +42,7 @@ def read_lines(infos):
     lines that actually carry a continuation, so it is safe to feed straight
     into the board's arrow renderer.
     """
-    lines = []
-    for index in sorted(infos):
-        info = infos[index]
-        pv = info.get("pv") if info else None
-        if not pv:
-            continue
-        margin, mate = read_score(info)
-        lines.append({"uci": pv[0].uci(), "margin": margin, "mate": mate})
-    return lines
+    return _extract_lines((infos[index] for index in sorted(infos)), "margin")
 
 
 def _candidate_lines(infos):
@@ -49,14 +52,7 @@ def _candidate_lines(infos):
     position it leads to (white point of view), best line first, so the review
     can compare the played move against the runner-up.
     """
-    lines = []
-    for info in infos:
-        pv = info.get("pv") if info else None
-        if not pv:
-            continue
-        margin, mate = read_score(info)
-        lines.append({"uci": pv[0].uci(), "cp": margin, "mate": mate})
-    return lines
+    return _extract_lines(infos, "cp")
 
 
 def eval_ratio(margin, mate=None):

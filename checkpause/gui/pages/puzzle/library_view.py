@@ -5,10 +5,8 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
-    QLinearGradient,
     QPainter,
     QPen,
-    QRadialGradient,
 )
 from PySide6.QtWidgets import (
     QFrame,
@@ -25,7 +23,7 @@ from PySide6.QtWidgets import (
 from checkpause.data.puzzles import solved_keys
 from checkpause.gui.icons import action_icon
 from checkpause.gui.pages.puzzle.shared import _collection_name
-from checkpause.gui.theme import LIGHT, token_color
+from checkpause.gui.theme import LIGHT, paint_dark_backdrop, token_color
 from checkpause.i18n import t
 
 
@@ -156,22 +154,17 @@ class _LibraryHeader(QFrame):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         w = max(1, self.width())
         h = max(1, self.height())
-        rect = self.rect()
-        base = QLinearGradient(0, 0, w, h)
-        base.setColorAt(0.0, QColor("#17191d"))
-        base.setColorAt(1.0, QColor("#0c0e10"))
-        painter.fillRect(rect, base)
-        glow = QRadialGradient(QPointF(w * 0.82, h * 0.5), w * 0.4)
-        glow.setColorAt(0.0, QColor(255, 255, 255, 11))
-        glow.setColorAt(1.0, QColor(255, 255, 255, 0))
-        painter.fillRect(rect, glow)
-        pen = QPen(QColor(255, 255, 255, 8))
-        pen.setWidth(1)
-        painter.setPen(pen)
-        for offset in range(0, w + h + 1, 9):
-            painter.drawLine(offset, 0, offset - h, h)
-        painter.setPen(QPen(QColor(255, 255, 255, 28)))
-        painter.drawLine(0, h - 1, w, h - 1)
+        paint_dark_backdrop(
+            painter,
+            w,
+            h,
+            stops=((0.0, "#17191d"), (1.0, "#0c0e10")),
+            glow_center=(0.82, 0.5),
+            glow_radius=w * 0.4,
+            glow_stops=((0.0, 11), (1.0, 0)),
+            streak_alpha=8,
+            border_alpha=28,
+        )
         painter.end()
 
 
@@ -350,20 +343,15 @@ class _CollectionBlock(QFrame):
         h = max(1, self.height())
         rect = self.rect()
         if self._selected:
-            base = QLinearGradient(0, 0, w, h)
-            base.setColorAt(0.0, QColor("#17191d"))
-            base.setColorAt(0.58, QColor("#0d0f12"))
-            base.setColorAt(1.0, QColor("#0a0c0e"))
-            painter.fillRect(rect, base)
-            glow = QRadialGradient(QPointF(w * 0.86, h * 0.78), w * 0.42)
-            glow.setColorAt(0.0, QColor(255, 255, 255, 14))
-            glow.setColorAt(0.7, QColor(255, 255, 255, 0))
-            painter.fillRect(rect, glow)
-            pen = QPen(QColor(255, 255, 255, 7))
-            pen.setWidth(1)
-            painter.setPen(pen)
-            for offset in range(0, w + h + 1, 9):
-                painter.drawLine(offset, 0, offset - h, h)
+            paint_dark_backdrop(
+                painter,
+                w,
+                h,
+                stops=((0.0, "#17191d"), (0.58, "#0d0f12"), (1.0, "#0a0c0e")),
+                glow_center=(0.86, 0.78),
+                glow_radius=w * 0.42,
+                glow_stops=((0.0, 14), (0.7, 0)),
+            )
             self._paint_checker(painter, w, h)
         elif self._hover:
             tint = QColor(15, 19, 24, 10) if self._theme == LIGHT else QColor(255, 255, 255, 14)

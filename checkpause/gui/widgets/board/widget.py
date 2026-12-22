@@ -1,10 +1,8 @@
 import contextlib
-import os
 import time
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -54,7 +52,7 @@ from checkpause.core.pieces import (
     square_name,
     square_rank,
 )
-from checkpause.gui.icons import nav_icon
+from checkpause.gui.icons import nav_icon, piece_pixmap, piece_renderer
 from checkpause.gui.sound import SoundPlayer, move_sound_kind
 from checkpause.gui.theme import DARK
 from checkpause.gui.widgets.analysis_controls import ToggleCheckBox
@@ -62,7 +60,6 @@ from checkpause.gui.widgets.board.canvas import _BoardCanvas
 from checkpause.gui.widgets.board.constants import ANIMATION_MS, FRAME_MS
 from checkpause.gui.widgets.board.promo import _PromotionPopup
 from checkpause.i18n import t
-from checkpause.resources import resource_path
 
 
 class BoardWidget(QWidget):
@@ -87,7 +84,6 @@ class BoardWidget(QWidget):
         self._last_move = None
         self._index = 0
         self._flipped = False
-        self._piece_cache = {}
         self._interactive = False
         self._free_line = False
         self._paused = False
@@ -138,13 +134,8 @@ class BoardWidget(QWidget):
         self._btn_last = QPushButton()
         self._btn_undo = QPushButton()
         self._btn_flip = QPushButton()
-        for button in (
-            self._btn_first,
-            self._btn_prev,
-            self._btn_next,
-            self._btn_last,
-            self._btn_undo,
-        ):
+        self._btn_edit = QPushButton()
+        for button, _name in self._nav_button_items()[:5]:
             button.setEnabled(False)
             button.setMinimumWidth(44)
         self._btn_first.clicked.connect(self.first)
@@ -155,21 +146,12 @@ class BoardWidget(QWidget):
         self._btn_undo.setVisible(False)
         self._btn_flip.clicked.connect(self.flip)
         self._btn_flip.setEnabled(False)
-        self._btn_edit = QPushButton()
         self._btn_edit.setCheckable(True)
         self._btn_edit.setProperty("emphasized", True)
         self._btn_edit.setMinimumWidth(44)
         self._btn_edit.clicked.connect(self._on_edit_clicked)
         self._btn_edit.setVisible(False)
-        for button in (
-            self._btn_first,
-            self._btn_prev,
-            self._btn_next,
-            self._btn_last,
-            self._btn_undo,
-            self._btn_edit,
-            self._btn_flip,
-        ):
+        for button, _name in self._nav_button_items():
             button.setObjectName("boardNavButton")
         self._apply_nav_icons()
 
@@ -487,29 +469,15 @@ class BoardWidget(QWidget):
         """
         self._external_nav = True
         nav_layout = self._nav.layout()
-        for button in (
-            self._btn_first,
-            self._btn_prev,
-            self._btn_next,
-            self._btn_last,
-            self._btn_undo,
-        ):
+        for button, _name in self._nav_button_items()[:5]:
             if nav_layout is not None:
                 nav_layout.removeWidget(button)
-        for button in (self._btn_edit, self._btn_flip):
+        for button, _name in self._nav_button_items()[5:]:
             if self._nav_row is not None:
                 self._nav_row.removeWidget(button)
         self._nav_host.setVisible(False)
         self._nav_host.setMaximumHeight(0)
-        for button in (
-            self._btn_first,
-            self._btn_prev,
-            self._btn_next,
-            self._btn_last,
-            self._btn_undo,
-            self._btn_edit,
-            self._btn_flip,
-        ):
+        for button, _name in self._nav_button_items():
             button.setMinimumWidth(0)
             button.setFixedHeight(40)
             button.setIconSize(QSize(18, 18))
@@ -1446,32 +1414,17 @@ class BoardWidget(QWidget):
             palette["margin"] = self._frame_color
         return palette
 
-    def _piece_renderer(self, piece):
+    @staticmethod
+    def _piece_code(piece):
         color = "w" if piece.color == WHITE else "b"
-        code = color + piece.symbol().upper()
-        cache_key = self._piece_set + ":" + code
-        if cache_key not in self._piece_cache:
-            path = resource_path("assets", "pieces", self._piece_set, code + ".svg")
-            renderer = None
-            if os.path.isfile(path):
-                renderer = QSvgRenderer(path)
-                if not renderer.isValid():
-                    renderer = None
-            self._piece_cache[cache_key] = renderer
-        return self._piece_cache[cache_key]
+        return color + piece.symbol().upper()
+
+    def _piece_renderer(self, piece):
+        return piece_renderer(self._piece_set, self._piece_code(piece))
 
     def _piece_pixmap(self, piece, size):
-        renderer = self._piece_renderer(piece)
-        if renderer is None:
-            return None
-        pixmap = QPixmap(size, size)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(pixmap)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-        renderer.render(painter, QRectF(0, 0, size, size))
-        painter.end()
-        return pixmap
+        pixmap = piece_pixmap(self._piece_set, self._piece_code(piece), size)
+        return None if pixmap.isNull() else pixmap
 
     def promotion_choice(self, to_square, color):
         popup = _PromotionPopup(self, to_square, color)
@@ -1482,8 +1435,8 @@ class BoardWidget(QWidget):
     def _square_colors(self):
         return BOARD_THEMES.get(self._board_theme, BOARD_THEMES[DEFAULT_BOARD_THEME])
 
-    def _apply_nav_icons(self):
-        for button, name in (
+    def _nav_button_items(self):
+        return (
             (self._btn_first, "nav_first"),
             (self._btn_prev, "nav_prev"),
             (self._btn_next, "nav_next"),
@@ -1491,7 +1444,10 @@ class BoardWidget(QWidget):
             (self._btn_undo, "undo"),
             (self._btn_flip, "nav_flip"),
             (self._btn_edit, "edit"),
-        ):
+        )
+
+    def _apply_nav_icons(self):
+        for button, name in self._nav_button_items():
             button.setIcon(nav_icon(self._theme, name))
             button.setIconSize(QSize(18, 18))
 

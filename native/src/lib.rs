@@ -24,7 +24,7 @@ pub(crate) const JSONL_NEWLINE: &[u8] = b"\r\n";
 pub(crate) const JSONL_NEWLINE: &[u8] = b"\n";
 
 #[derive(Serialize)]
-struct Puzzle {
+pub(crate) struct Puzzle {
     id: String,
     fen: String,
     moves: Vec<String>,
