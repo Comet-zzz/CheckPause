@@ -44,6 +44,8 @@ from checkpause.core.pgn import (
     scan_pgn_games,
 )
 from checkpause.core.review import classify
+from checkpause.data.chat_history import append_chat_exchange, load_chat_history
+from checkpause.data.game_records import load_game_records
 from checkpause.data.profile import (
     delete_history_records,
     get_unlocked_avatars,
@@ -72,9 +74,11 @@ from checkpause.data.settings import (
     save_balance,
     set_ai_mode,
 )
+from checkpause.data.unfinished_game import load_unfinished_game
 from checkpause.gui.backdrop import apply_system_backdrop
 from checkpause.gui.dialogs import (
     avatar_unlocked_dialog,
+    chat_history_dialog,
     choose_pgn_game_dialog,
     cloud_account_dialog,
     confirm_close_dialog,
@@ -89,6 +93,7 @@ from checkpause.gui.icons import app_icon, apply_action_icon
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.pages.analysis_page import AnalysisPage
 from checkpause.gui.pages.chat_page import ChatPage
+from checkpause.gui.pages.home_page import HomePage
 from checkpause.gui.pages.learn_page import LearnPage
 from checkpause.gui.pages.play_page import PlayPage
 from checkpause.gui.pages.puzzle import PuzzlePage
@@ -115,6 +120,7 @@ from checkpause.gui.workers import (
 from checkpause.i18n import t
 
 MODULES = (
+    {"id": "home", "label_key": "nav_home", "icon": "rail_home"},
     {"id": "play", "label_key": "nav_play", "icon": "rail_play"},
     {"id": "puzzle", "label_key": "nav_puzzle", "icon": "rail_puzzle"},
     {"id": "learn", "label_key": "nav_learn", "icon": "rail_learn"},
@@ -157,6 +163,8 @@ class MainWindow(QMainWindow):
         self._eval_token = 0
         self._eval_failed = False
         self._messages = []
+        self._chat_session_id = None
+        self._pending_chat_question = ""
         self._results = []
         self._current_pgn = ""
         self._current_game = None
@@ -181,7 +189,7 @@ class MainWindow(QMainWindow):
         self._update_manual = False
         self._skipped_update = ""
         self._installing_update = False
-        self._module = "analysis"
+        self._module = "home"
 
         self._stack = QStackedWidget()
 
@@ -189,6 +197,8 @@ class MainWindow(QMainWindow):
         self._welcome.started.connect(self._on_welcome_started)
 
         self._main_view = self._build_main_view()
+        self._restore_unfinished_game()
+        self._restore_unfinished_puzzle()
 
         self._stack.addWidget(self._welcome)
         self._stack.addWidget(self._main_view)
@@ -293,9 +303,20 @@ class MainWindow(QMainWindow):
     def _build_main_view(self):
         self._analysis_view = self._build_analysis_view()
 
+        self.home_page = HomePage()
+        self.home_page.account_requested.connect(self._open_cloud_account)
+        self.home_page.settings_requested.connect(self._open_settings)
+        self.home_page.update_requested.connect(self._on_home_update_requested)
+        self.home_page.game_continue_requested.connect(self._on_home_continue_game)
+        self.home_page.game_discard_requested.connect(self._on_home_discard_game)
+        self.home_page.game_replay_requested.connect(self._on_play_import)
+        self.home_page.chat_history_requested.connect(self._open_chat_history)
+        self.home_page.puzzle_continue_requested.connect(self._on_home_continue_puzzle)
+        self.home_page.puzzle_discard_requested.connect(self._on_home_discard_puzzle)
         self.play_page = PlayPage()
         self.play_page.analysis_requested.connect(self._on_play_import)
         self.play_page.game_finished.connect(self._on_play_finished)
+        self.play_page.leave_requested.connect(self._on_play_leave_requested)
 
         self.puzzle_page = PuzzlePage()
         self.puzzle_page.sign_in_requested.connect(self._open_cloud_account)
@@ -303,6 +324,7 @@ class MainWindow(QMainWindow):
         self.learn_page = LearnPage()
 
         main_stack = QStackedWidget()
+        main_stack.addWidget(self.home_page)
         main_stack.addWidget(self._analysis_view)
         main_stack.addWidget(self.play_page)
         main_stack.addWidget(self.puzzle_page)
@@ -466,14 +488,11 @@ class MainWindow(QMainWindow):
         for module in MODULES:
             rail.add_module(module["id"], module["label_key"], module["icon"])
         rail.module_selected.connect(self._on_module_selected)
-        rail.account_clicked.connect(self._open_cloud_account)
-        rail.settings_clicked.connect(self._open_settings)
         rail.retranslate(self._language)
-        rail.set_account_name(self._account_button_text())
         return rail
 
     def _on_module_selected(self, module_id):
-        if module_id not in ("analysis", "play", "puzzle", "learn"):
+        if module_id not in ("home", "analysis", "play", "puzzle", "learn"):
             return
         self._module = module_id
         if self._stack.currentWidget() is not self._main_view:
@@ -482,7 +501,10 @@ class MainWindow(QMainWindow):
             self._show_module()
 
     def _show_module(self):
-        if self._module == "play":
+        if self._module == "home":
+            self._main_stack.setCurrentWidget(self.home_page)
+            self._refresh_home()
+        elif self._module == "play":
             self._main_stack.setCurrentWidget(self.play_page)
         elif self._module == "puzzle":
             self._main_stack.setCurrentWidget(self.puzzle_page)
@@ -540,6 +562,9 @@ class MainWindow(QMainWindow):
         self._rail.set_active(None)
 
     def _on_welcome_started(self, result):
+        self._chat_session_id = None
+        self._pending_chat_question = ""
+        self._module = "home"
         username = result.get("username") or "player"
         language = result.get("language", "zh-CN")
         mode = result.get("mode", MODE_LOCAL)
@@ -564,14 +589,13 @@ class MainWindow(QMainWindow):
                 account.get("id"),
             )
         self._account = get_account()
-        self._refresh_account_button()
+        self._restore_unfinished_puzzle()
         self._apply_theme()
         self._apply_board_preferences()
         self._enter_main()
 
     def _retranslate(self):
         self.setWindowTitle(t("app_title", self._language))
-        self._refresh_account_button()
 
         back_label = t("utility_back", self._language)
         self._back_button.setAccessibleName(back_label)
@@ -591,6 +615,7 @@ class MainWindow(QMainWindow):
         self.play_page.retranslate(self._language)
         self.puzzle_page.retranslate(self._language)
         self.learn_page.retranslate(self._language)
+        self.home_page.retranslate(self._language)
         self.chat_page.retranslate(self._language)
         self.stats_page.retranslate(self._language)
         self._refresh_stats()
@@ -599,6 +624,28 @@ class MainWindow(QMainWindow):
         board = getattr(self, "board", None)
         variant = "chess960" if board is not None and board.chess960 else "standard"
         self.stats_page.refresh(getattr(self, "profile", None), variant)
+        self._refresh_home()
+
+    def _refresh_home(self):
+        self.home_page.refresh(
+            getattr(self, "profile", None),
+            getattr(self, "_account", {}),
+            saved_game=self.play_page.unfinished_snapshot(),
+            game_records=load_game_records(),
+            chat_history=load_chat_history(),
+            saved_puzzle=self.puzzle_page.pending_unfinished_puzzle_snapshot(),
+        )
+
+    def _restore_unfinished_game(self):
+        snapshot = load_unfinished_game()
+        if snapshot is None or self.play_page.has_unfinished_game():
+            return False
+        return self.play_page.restore_unfinished_game(snapshot)
+
+    def _restore_unfinished_puzzle(self):
+        if self.puzzle_page.has_unfinished_puzzle():
+            return True
+        return self.puzzle_page.resume_unfinished_puzzle()
 
     def _sync_local_username(self):
         """When signed in, the cloud name is the local display name."""
@@ -626,6 +673,60 @@ class MainWindow(QMainWindow):
 
     def _open_analysis_tab(self):
         self._show_analysis()
+
+    def _on_home_continue_game(self):
+        if not self.play_page.has_unfinished_game() and not self._restore_unfinished_game():
+            self._refresh_home()
+            return
+        self._module = "play"
+        self._show_module()
+        self.play_page.resume_game()
+
+    def _on_home_discard_game(self):
+        if not self.play_page.has_unfinished_game():
+            self._refresh_home()
+            return
+        if not confirm_dialog(
+            self,
+            self._language,
+            "play_leave_game",
+            "play_leave_confirm",
+        ):
+            return
+        self.play_page.discard_unfinished_game()
+        self._refresh_home()
+
+    def _on_home_continue_puzzle(self):
+        if not self.puzzle_page.resume_unfinished_puzzle():
+            self._refresh_home()
+            return
+        self._module = "puzzle"
+        self._show_module()
+
+    def _on_home_discard_puzzle(self):
+        if self.puzzle_page.pending_unfinished_puzzle_snapshot() is None:
+            self._refresh_home()
+            return
+        if not confirm_dialog(
+            self,
+            self._language,
+            "home_puzzle_discard_title",
+            "home_puzzle_discard_confirm",
+        ):
+            return
+        self.puzzle_page.discard_unfinished_puzzle()
+        self._refresh_home()
+
+    def _on_play_leave_requested(self):
+        self._module = "home"
+        self._show_module()
+
+    def _open_chat_history(self, initial_id=""):
+        if chat_history_dialog(self, self._language, initial_id=initial_id or None):
+            self._refresh_home()
+
+    def _on_home_update_requested(self):
+        self._check_for_update(manual=True)
 
     def _on_analyze_requested(self):
         if not self._current_pgn.strip():
@@ -829,6 +930,8 @@ class MainWindow(QMainWindow):
         self._current_game = None
         if clear_chat:
             self._messages = []
+            self._chat_session_id = None
+            self._pending_chat_question = ""
             self.chat_page.clear_history()
 
     def _clear_analysis_results(self):
@@ -889,6 +992,8 @@ class MainWindow(QMainWindow):
                 ),
             },
         ]
+        self._chat_session_id = None
+        self._pending_chat_question = ""
         self.chat_page.clear_history()
 
     def _on_analysis_failed(self, error):
@@ -1052,6 +1157,7 @@ class MainWindow(QMainWindow):
         username = self.profile["username"] if self.profile else "You"
         self.chat_page.append_user(username, text)
         self._messages.append({"role": "user", "content": text})
+        self._pending_chat_question = text
         self.chat_page.begin_assistant()
         self.chat_page.set_busy(True)
 
@@ -1077,6 +1183,8 @@ class MainWindow(QMainWindow):
         self._chat_worker.start()
 
     def _on_chat_done(self, full_reply):
+        question = self._pending_chat_question
+        self._pending_chat_question = ""
         if self._ai_mode == MODE_LOCAL:
             # A local reply never reaches the server, so a de-identified copy is
             # offered for training unless the user has turned that off. The first
@@ -1093,11 +1201,18 @@ class MainWindow(QMainWindow):
                 side=self._user_side,
             )
         self._messages.append({"role": "assistant", "content": full_reply})
+        if question:
+            session_id = append_chat_exchange(self._chat_session_id, question, full_reply)
+            if session_id:
+                self._chat_session_id = session_id
+                self._refresh_home()
 
     def _on_chat_failed(self, error):
+        self._pending_chat_question = ""
         self.chat_page.show_error(error)
 
     def _on_chat_finished(self):
+        self._pending_chat_question = ""
         self.chat_page.set_busy(False)
         worker = self._chat_worker
         self._chat_worker = None
@@ -1117,15 +1232,6 @@ class MainWindow(QMainWindow):
             return False
         self._open_cloud_account()
         return bool(self._account.get("token"))
-
-    def _account_button_text(self):
-        if not self._account.get("token"):
-            return t("cloud_account_not_signed_in", self._language)
-        return self._account.get("username", "") or t("cloud_account_not_signed_in", self._language)
-
-    def _refresh_account_button(self):
-        if hasattr(self, "_rail"):
-            self._rail.set_account_name(self._account_button_text())
 
     def _refresh_balance(self):
         """Ask the server what is left; the reply just came out of it."""
@@ -1150,7 +1256,7 @@ class MainWindow(QMainWindow):
             return
         self._account["balance"] = balance
         save_balance(balance)
-        self._refresh_account_button()
+        self._refresh_home()
 
     def _on_balance_finished(self):
         worker = self._account_worker
@@ -1197,7 +1303,6 @@ class MainWindow(QMainWindow):
             # Logging out is a full logout: go back to the sign-in screen the
             # app started on, instead of leaving the user in the main view with
             # no account behind it. A deleted account has nowhere else to go.
-            self._refresh_account_button()
             self._show_welcome()
             return
         if action in ("sign_in", "register"):
@@ -1209,9 +1314,10 @@ class MainWindow(QMainWindow):
             # The cloud name is the identity, so the local display follows it.
             self._sync_local_username()
             self._refresh_stats()
-        self._refresh_account_button()
         if hasattr(self, "puzzle_page"):
             self.puzzle_page.refresh_account()
+            self._restore_unfinished_puzzle()
+        self._refresh_home()
 
     def _apply_theme(self):
         app = QApplication.instance()
@@ -1225,6 +1331,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_eval_bar"):
             self._eval_bar.set_colors(*self.board.eval_colors())
         self.analysis_page.set_theme(self._theme)
+        self.home_page.set_theme(self._theme)
         self.stats_page.set_theme(self._theme)
         self.play_page.set_theme(self._theme)
         self.puzzle_page.set_theme(self._theme)
@@ -1386,6 +1493,8 @@ class MainWindow(QMainWindow):
         if not self._installing_update and not confirm_close_dialog(self, self._language):
             event.ignore()
             return
+        self.play_page.suspend_active_game()
+        self.puzzle_page.suspend_active_puzzle()
         self._update_timer.stop()
         if self._update_worker and self._update_worker.isRunning():
             self._update_worker.terminate()

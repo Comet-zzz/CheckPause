@@ -5,8 +5,68 @@ list, the result state, and both players' remaining time. The page drives
 it from the GUI (timers, labels, engine workers).
 """
 
+import math
+
 from checkpause.core.chess_board import Board
-from checkpause.core.pieces import BLACK, WHITE
+from checkpause.core.pieces import BLACK, WHITE, Move
+
+
+def _valid_non_negative_number(value):
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, int | float)
+        and math.isfinite(float(value))
+        and value >= 0
+    )
+
+
+def _parse_snapshot_clock(data):
+    time_control = data.get("time_control")
+    if not isinstance(time_control, dict):
+        return None
+    base = time_control.get("base")
+    if base is not None:
+        if not _valid_non_negative_number(base):
+            return None
+        base = float(base)
+    increment = time_control.get("increment", 0)
+    if not _valid_non_negative_number(increment):
+        return None
+    increment = float(increment)
+    clock_remaining = None
+    if base is not None:
+        raw_clock = data.get("clock_remaining")
+        if not isinstance(raw_clock, dict):
+            return None
+        clock_remaining = {}
+        for key, color in (("white", WHITE), ("black", BLACK)):
+            value = raw_clock.get(key)
+            if not _valid_non_negative_number(value):
+                return None
+            clock_remaining[color] = float(value)
+    return {"base": base, "increment": increment}, clock_remaining
+
+
+def _parse_snapshot_board(data, start_fen, chess960):
+    raw_moves = data.get("moves")
+    if not isinstance(raw_moves, list):
+        return None
+    try:
+        board = Board(start_fen, chess960=chess960) if start_fen else Board(chess960=chess960)
+        moves = []
+        for raw_move in raw_moves:
+            if not isinstance(raw_move, str):
+                return None
+            move = Move.from_uci(raw_move)
+            if move not in board.legal_moves:
+                return None
+            board.push(move)
+            moves.append(move)
+    except (ValueError, TypeError, KeyError, IndexError):
+        return None
+    if board.is_game_over():
+        return None
+    return board, moves
 
 
 class PlaySession:
@@ -114,6 +174,94 @@ class PlaySession:
             return self.paused
         self.paused = not self.paused
         return self.paused
+
+    # -- snapshot -------------------------------------------------------
+    def export_state(self):
+        """Return JSON-friendly state for resuming an unfinished game."""
+        if self.game_over:
+            return None
+        base = self.time_control.get("base")
+        if base is not None:
+            try:
+                base = float(base)
+            except (TypeError, ValueError):
+                base = None
+        try:
+            increment = float(self.time_control.get("increment", 0))
+        except (TypeError, ValueError):
+            increment = 0.0
+        if base is not None and (not math.isfinite(base) or base < 0):
+            base = None
+        if not math.isfinite(increment) or increment < 0:
+            increment = 0.0
+        clock_remaining = None
+        if base is not None and self.clock_remaining is not None:
+            clock_remaining = {
+                "white": float(self.clock_remaining.get(WHITE, base)),
+                "black": float(self.clock_remaining.get(BLACK, base)),
+            }
+        return {
+            "human_color": "white" if self.human_color == WHITE else "black",
+            "start_fen": self.start_fen,
+            "chess960": bool(self.chess960),
+            "moves": [move.uci() for move in self.moves],
+            "opening_ply": int(self.opening_ply),
+            "time_control": {"base": base, "increment": increment},
+            "clock_remaining": clock_remaining,
+            "clock_started": bool(self.clock_started),
+            "paused": True,
+        }
+
+    def restore_state(self, data):
+        """Restore a paused unfinished game from :meth:`export_state` output."""
+        if not isinstance(data, dict):
+            return False
+        side = data.get("human_color")
+        if side not in ("white", "black"):
+            return False
+        start_fen = data.get("start_fen")
+        raw_chess960 = data.get("chess960", False)
+        if (start_fen is not None and not isinstance(start_fen, str)) or not isinstance(
+            raw_chess960, bool
+        ):
+            return False
+        chess960 = raw_chess960
+
+        parsed_board = _parse_snapshot_board(data, start_fen, chess960)
+        if parsed_board is None:
+            return False
+        board, moves = parsed_board
+
+        parsed_clock = _parse_snapshot_clock(data)
+        if parsed_clock is None:
+            return False
+        time_control, clock_remaining = parsed_clock
+
+        opening_ply = data.get("opening_ply", 0)
+        if (
+            isinstance(opening_ply, bool)
+            or not isinstance(opening_ply, int)
+            or not 0 <= opening_ply <= len(moves)
+        ):
+            return False
+        clock_started = data.get("clock_started", False)
+        if not isinstance(clock_started, bool):
+            return False
+
+        self.human_color = WHITE if side == "white" else BLACK
+        self.board = board
+        self.moves = moves
+        self.start_fen = start_fen
+        self.chess960 = chess960
+        self.opening_ply = opening_ply
+        self.game_over = False
+        self.result_kind = None
+        self.paused = True
+        self.time_control = time_control
+        self.clock_remaining = clock_remaining
+        self.clock_last = None
+        self.clock_started = clock_started and time_control["base"] is not None
+        return True
 
     # -- clock ----------------------------------------------------------
     @property

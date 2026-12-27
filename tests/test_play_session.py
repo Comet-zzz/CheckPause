@@ -160,6 +160,109 @@ class PlaySessionTests(unittest.TestCase):
         self.assertEqual(PlaySession.format_clock(65), "1:05")
         self.assertEqual(PlaySession.format_clock(-1), "0.0")
 
+    def test_export_restore_round_trip_preserves_board_clock_and_setup(self):
+        session = PlaySession(human_color=chess.BLACK)
+        session.new_game(time_control={"base": 300.0, "increment": 5.0}, now=0.0)
+        session.push(uci("e2e4"))
+        session.push(uci("e7e5"))
+        session.opening_ply = 0
+        session.start_clock(10.0)
+        self.assertIsNone(session.tick(12.0))
+        snapshot = session.export_state()
+        self.assertTrue(snapshot["paused"])
+        self.assertEqual(snapshot["moves"], ["e2e4", "e7e5"])
+        self.assertEqual(snapshot["human_color"], "black")
+
+        restored = PlaySession()
+        self.assertTrue(restored.restore_state(snapshot))
+        self.assertTrue(restored.paused)
+        self.assertEqual(restored.human_color, chess.BLACK)
+        self.assertEqual(restored.board.fen(), session.board.fen())
+        self.assertEqual([move.uci() for move in restored.moves], ["e2e4", "e7e5"])
+        self.assertEqual(restored.time_control, {"base": 300.0, "increment": 5.0})
+        self.assertEqual(restored.clock_remaining, session.clock_remaining)
+        self.assertEqual(restored.clock_started, session.clock_started)
+        self.assertFalse(restored.clock_should_run())
+        restored.paused = False
+        self.assertTrue(restored.clock_should_run())
+
+    def test_export_restore_preserves_early_started_clock_with_no_moves(self):
+        session = PlaySession()
+        session.new_game(time_control={"base": 30.0, "increment": 0.0}, now=0.0)
+        session.start_clock_early()
+        self.assertTrue(session.clock_started)
+        restored = PlaySession()
+        self.assertTrue(restored.restore_state(session.export_state()))
+        self.assertTrue(restored.clock_started)
+        self.assertEqual(restored.moves, [])
+
+    def test_export_refuses_a_finished_game(self):
+        session = PlaySession()
+        session.new_game()
+        session.resign()
+        self.assertIsNone(session.export_state())
+
+    def test_restore_rejects_bad_or_illegal_snapshots(self):
+        self.assertFalse(PlaySession().restore_state(None))
+        self.assertFalse(PlaySession().restore_state({}))
+        session = PlaySession()
+        session.new_game(time_control={"base": 5.0, "increment": 0}, now=0.0)
+        session.push(uci("e2e4"))
+        snapshot = session.export_state()
+
+        bad_move = dict(snapshot, moves=["e2e5"])
+        self.assertFalse(PlaySession().restore_state(bad_move))
+        bad_clock = dict(
+            snapshot,
+            clock_remaining={"white": -1.0, "black": 5.0},
+        )
+        self.assertFalse(PlaySession().restore_state(bad_clock))
+        bad_opening = dict(snapshot, opening_ply=2)
+        self.assertFalse(PlaySession().restore_state(bad_opening))
+        missing_time_control = dict(snapshot)
+        missing_time_control.pop("time_control")
+        self.assertFalse(PlaySession().restore_state(missing_time_control))
+
+    def test_restore_supports_endgame_fen_and_chess960(self):
+        endgame = PlaySession()
+        endgame.new_game(
+            start_fen="4k3/8/8/8/8/8/8/3QK3 w - - 0 1",
+            time_control={"base": None, "increment": 0},
+            now=0.0,
+        )
+        endgame.push(uci("d1d8"))
+        snapshot = endgame.export_state()
+        restored = PlaySession()
+        self.assertTrue(restored.restore_state(snapshot))
+        self.assertEqual(restored.start_fen, endgame.start_fen)
+        self.assertEqual(restored.board.fen(), endgame.board.fen())
+        self.assertIsNone(restored.clock_remaining)
+
+        fen = chess.Board.from_chess960_pos(518).fen()
+        variant = PlaySession()
+        variant.new_game(
+            start_fen=fen, chess960=True, time_control={"base": None, "increment": 0}, now=0.0
+        )
+        state = variant.export_state()
+        self.assertTrue(state["chess960"])
+        variant_restored = PlaySession()
+        self.assertTrue(variant_restored.restore_state(state))
+        self.assertTrue(variant_restored.chess960)
+        self.assertTrue(variant_restored.board.chess960)
+        self.assertEqual(variant_restored.board.fen(), fen)
+
+    def test_restore_rejects_position_that_is_already_over(self):
+        session = PlaySession()
+        session.new_game(
+            start_fen="7k/6Q1/6K1/8/8/8/8/8 b - - 0 1",
+            time_control={"base": None, "increment": 0},
+            now=0.0,
+        )
+        snapshot = session.export_state()
+        snapshot["start_fen"] = "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1"
+        snapshot["moves"] = []
+        self.assertFalse(PlaySession().restore_state(snapshot))
+
 
 if __name__ == "__main__":
     unittest.main()

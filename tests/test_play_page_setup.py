@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -20,7 +21,9 @@ except Exception:
 @unittest.skipUnless(_APP is not None, "Qt is not available")
 class PlaySetupTests(unittest.TestCase):
     def setUp(self):
-        self.page = PlayPage()
+        self._storage = tempfile.TemporaryDirectory()
+        self.addCleanup(self._storage.cleanup)
+        self.page = PlayPage(storage_base_dir=self._storage.name)
         if not self.page._openings or not self.page._endgames:
             self.skipTest("bundled openings or endgames are not present")
 

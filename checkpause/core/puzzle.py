@@ -54,6 +54,36 @@ class PuzzleSession:
     def solved_moves(self):
         return (self.progress + 1) // 2
 
+    def export_state(self):
+        if self.solved:
+            return None
+        return {"progress": int(self.progress)}
+
+    def restore_state(self, data):
+        if not isinstance(data, dict):
+            return False
+        progress = data.get("progress")
+        if isinstance(progress, bool) or not isinstance(progress, int):
+            return False
+        if not 0 <= progress <= len(self._solution):
+            return False
+        if self.progress != 0 or self.solved:
+            return False
+        while self.progress < progress:
+            if self.is_human_turn:
+                expected = self.expected_move
+                if not expected:
+                    return False
+                try:
+                    move = Move.from_uci(expected)
+                except ValueError:
+                    return False
+                if self.play(move) == "wrong":
+                    return False
+            elif self.opponent_reply() is None:
+                return False
+        return not self.solved
+
     def play(self, move):
         if self.solved:
             return "solved"

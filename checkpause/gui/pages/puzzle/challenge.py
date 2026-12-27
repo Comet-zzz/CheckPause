@@ -5,8 +5,10 @@ class ChallengeMixin:
     """Timed storm and racer challenge mode."""
 
     def _start_challenge_session(self, mode):
-        self._challenge_mode = mode if mode in ("storm", "racer") else ""
         self._refresh_account()
+        if self._is_online() and not self._confirm_replace_unfinished_puzzle():
+            return
+        self._challenge_mode = mode if mode in ("storm", "racer") else ""
         if self._is_online():
             self._start_online_training()
         else:
@@ -60,6 +62,8 @@ class ChallengeMixin:
 
     def _end_challenge(self):
         mode = self._challenge_mode
+        if self._online:
+            self._clear_unfinished_puzzle_store()
         self._stop_challenge()
         self._challenge_mode = ""
         self._auto_next_timer.stop()

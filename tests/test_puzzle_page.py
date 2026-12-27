@@ -65,7 +65,7 @@ class PuzzlePageTests(unittest.TestCase):
         self._server = mock.patch.object(puzzle_account_module, "get_server_url", return_value="")
         self._server.start()
         self.addCleanup(self._server.stop)
-        self.page = PuzzlePage()
+        self.page = PuzzlePage(storage_base_dir=self.base)
         self.addCleanup(self.page.deleteLater)
 
     def _write_collection(self, collection_id, rows):

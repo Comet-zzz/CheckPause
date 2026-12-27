@@ -19,6 +19,7 @@ from checkpause.data.puzzles import (
     puzzle_key,
     solved_keys,
 )
+from checkpause.data.unfinished_puzzle import save_unfinished_puzzle
 from checkpause.gui.pages.puzzle.account import AccountMixin
 from checkpause.gui.pages.puzzle.attempts import AttemptMixin
 from checkpause.gui.pages.puzzle.challenge import ChallengeMixin
@@ -52,10 +53,12 @@ class PuzzlePage(
     sign_in_requested = Signal()
     analysis_requested = Signal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, storage_base_dir=None):
         super().__init__(parent)
+        self._storage_base_dir = storage_base_dir
         self._language = "zh-CN"
         self._theme = LIGHT
+        self._suspended_elapsed_ms = None
         self._collections = []
         self._solved_keys = set()
         self._collection = None
@@ -289,6 +292,10 @@ class PuzzlePage(
         self._loading.setGeometry(self.rect())
 
     def hideEvent(self, event):
+        self.suspend_active_puzzle()
+        super().hideEvent(event)
+
+    def suspend_active_puzzle(self):
         # Switching to another module must not let a timed challenge run down
         # (or auto-advance puzzles) behind the user's back.
         if self._challenge_active and self._challenge_timer.isActive():
@@ -296,13 +303,14 @@ class PuzzlePage(
             self._challenge_paused = True
         self._auto_next_timer.stop()
         self._replay_timer.stop()
-        super().hideEvent(event)
+        snapshot = self.unfinished_puzzle_snapshot()
+        if snapshot is not None:
+            self._suspended_elapsed_ms = snapshot["elapsed_ms"]
+            save_unfinished_puzzle(snapshot, self._storage_base_dir)
 
     def showEvent(self, event):
         super().showEvent(event)
-        if self._challenge_active and self._challenge_paused:
-            self._challenge_paused = False
-            self._challenge_timer.start()
+        self._start_resumed_puzzle_side_effects()
 
     def _clear_worker(self, kind, worker):
         if kind == "next" and self._next_worker is worker:
@@ -472,6 +480,7 @@ class PuzzlePage(
         self._hinted = False
         self._revealing = False
         self._last_duration_ms = 0
+        self._suspended_elapsed_ms = None
 
     def _sync_board(self, animate=False):
         if self._session is None:
@@ -612,8 +621,16 @@ class PuzzlePage(
         if session.solved:
             self._finish_solved()
         else:
+            self._save_unfinished_puzzle()
             self._train.show_correct()
-            QTimer.singleShot(220, lambda s=session: self._play_reply(s))
+            self._schedule_opponent_reply(session)
+
+    def _schedule_opponent_reply(self, session):
+        QTimer.singleShot(220, lambda s=session: self._play_reply_if_visible(s))
+
+    def _play_reply_if_visible(self, session):
+        if self.isVisible():
+            self._play_reply(session)
 
     def _play_reply(self, session):
         if self._stack.currentWidget() is not self._train:
@@ -625,6 +642,8 @@ class PuzzlePage(
         self._sync_board(animate=True)
         if session.solved:
             self._finish_solved()
+        else:
+            self._save_unfinished_puzzle()
 
     def _finish_solved(self):
         if not self._attempt_recorded:
@@ -651,6 +670,7 @@ class PuzzlePage(
             return
         self._hinted = True
         self._train.board.set_hint(uci)
+        self._save_unfinished_puzzle()
 
     def _reveal_solution(self):
         session = self._session
@@ -780,6 +800,7 @@ class PuzzlePage(
             self.show_hub()
 
     def _back_from_train(self):
+        self._save_unfinished_puzzle()
         self._auto_next_timer.stop()
         self._replay_timer.stop()
         self._stop_challenge()
@@ -787,6 +808,8 @@ class PuzzlePage(
         self._clear_retry_session()
         self._review_puzzles = []
         self._review_index = -1
+        if self._online:
+            self._forget_online_puzzle_memory()
         self._show_train_origin()
 
     def _mark_current_solved(self):

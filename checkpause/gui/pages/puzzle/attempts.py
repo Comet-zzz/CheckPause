@@ -17,6 +17,8 @@ class AttemptMixin:
         if self._attempt_recorded or self._puzzle is None:
             return
         self._attempt_recorded = True
+        if self._online:
+            self._clear_unfinished_puzzle_store()
         self._last_duration_ms = int((time.monotonic() - self._started_at) * 1000)
         source_id = self._collection.id if self._collection is not None else ""
         record_attempt(

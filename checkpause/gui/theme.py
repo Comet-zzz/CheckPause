@@ -99,7 +99,6 @@ _TOKENS = {
             "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #eef0f2)"
         ),
         "rail_checked_text": "#0c0e11",
-        "rail_footer_bg": "transparent",
         "editbar_btn_bg": "rgba(255, 255, 255, 0.9)",
         "editbar_btn_border": "rgba(16, 20, 26, 0.16)",
         "editbar_btn_hover": "#ffffff",
@@ -207,7 +206,6 @@ _TOKENS = {
             "qlineargradient(x1:0, y1:0, x2:0, y2:1," " stop:0 #ffffff, stop:1 #eef0f2)"
         ),
         "rail_checked_text": "#0c0e11",
-        "rail_footer_bg": "transparent",
         "editbar_btn_bg": "rgba(233, 235, 238, 0.92)",
         "editbar_btn_border": "rgba(255, 255, 255, 0.24)",
         "editbar_btn_hover": "#f4f6f8",
@@ -691,32 +689,168 @@ QScrollArea > QWidget > QWidget {
 #moduleRail QToolButton::menu-indicator {
     image: none;
 }
-#railFooter {
-    background: $rail_footer_bg;
-    border-top: 1px solid $rail_border;
-}
-#railFooter QToolButton {
+#homeScroll, #homeContent {
     background: transparent;
     border: none;
-    border-radius: 8px;
-    color: $rail_text;
-    font-size: 12.5px;
+}
+#homeAccountCard {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+    border-radius: 16px;
+}
+#homeAccountAvatar {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 15px;
+    padding: 0px;
+}
+#homeAccountName {
+    color: #f5f6f7;
+    font-size: 22px;
+    font-weight: 700;
+}
+#homeAccountMeta {
+    color: $bw_dark_muted;
+    font-size: 13px;
     font-weight: 500;
-    padding: 4px 6px;
 }
-#railFooter QToolButton:hover {
-    background-color: $rail_hover;
-    color: #ffffff;
+QPushButton#homeAccountButton {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffffff, stop: 1 #e7eaee
+    );
+    color: #101215;
+    border: 1px solid #ffffff;
+    border-bottom: 3px solid #b6bcc4;
+    border-radius: 10px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 700;
 }
-#railFooter QToolButton::menu-indicator {
-    image: none;
+QPushButton#homeAccountButton:hover {
+    background: #ffffff;
 }
-#railAccount {
-    padding: 4px;
-    text-align: left;
+QPushButton#homeAccountButton:pressed {
+    background: #dfe3e8;
 }
-#railSettings {
-    padding: 0;
+QPushButton#homeAccountButton:focus {
+    border-color: #ffffff;
+}
+#homeSettingsCard {
+    background: $bw_paper;
+    border: 1px solid $bw_border;
+    border-radius: 16px;
+}
+#homeSettingsIcon {
+    background: $bw_dark;
+    border: 1px solid $bw_dark_border;
+    border-radius: 10px;
+}
+#homeVersion {
+    color: $bw_muted;
+    font-size: 13px;
+    font-weight: 600;
+}
+QPushButton#homePrimaryButton {
+    background: $bw_primary_bg;
+    color: $bw_primary_text;
+    border: 1px solid $bw_primary_border;
+    border-bottom: 3px solid $bw_primary_edge;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 700;
+}
+QPushButton#homePrimaryButton:hover {
+    background: $bw_primary_hover;
+}
+QPushButton#homePrimaryButton:pressed {
+    background: $bw_primary_pressed;
+}
+QPushButton#homePrimaryButton:focus {
+    border-color: $bw_primary_border;
+}
+QPushButton#homeSecondaryButton {
+    background: $bw_tile_bg;
+    color: $bw_tile_text;
+    border: 1px solid $bw_tile_border;
+    border-bottom: 3px solid $bw_tile_edge;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+QPushButton#homeSecondaryButton:hover {
+    background: $bw_tile_hover;
+}
+QPushButton#homeSecondaryButton:pressed {
+    background: $bw_tile_pressed;
+}
+QPushButton#homeSecondaryButton:focus {
+    border-color: $bw_tile_border_strong;
+}
+#homeMetricCard {
+    background: $bw_paper;
+    border: 1px solid $bw_border;
+    border-radius: 14px;
+}
+#homeMetricLabel {
+    color: $bw_muted;
+    font-size: 12px;
+    font-weight: 600;
+}
+#homeMetricValue {
+    color: $bw_text;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+}
+#homeRecentCard {
+    background: $bw_paper;
+    border: 1px solid $bw_border;
+    border-radius: 16px;
+}
+#homeRecentTitle {
+    color: $bw_text;
+    font-size: 16px;
+    font-weight: 700;
+}
+#homeRecentCard QPushButton#linkButton {
+    color: $bw_muted;
+}
+#homeRecentCard QPushButton#linkButton:hover {
+    color: $bw_text;
+}
+#homeRecentEmpty {
+    color: $bw_muted;
+    font-size: 13px;
+}
+#homeRecentDate {
+    color: $bw_muted;
+    font-size: 13px;
+}
+#homeRecentQuestion {
+    color: $bw_text;
+    font-size: 13px;
+    font-weight: 500;
+}
+#homeRecentBadge {
+    background-color: $bw_seg_bg;
+    border: 1px solid $bw_seg_border;
+    border-radius: 7px;
+    color: $bw_muted;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+}
+#homeRecentAccuracy {
+    color: $bw_text;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+#homeRecentRule {
+    background-color: $bw_border_soft;
+    border: none;
 }
 #panelCard {
     background-color: $surface;

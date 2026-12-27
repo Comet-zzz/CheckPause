@@ -53,6 +53,8 @@ from checkpause.core.openings import load_openings, opening_display_name, openin
 from checkpause.core.pgn import game_from_moves
 from checkpause.core.pieces import BLACK, PAWN, WHITE, Move, square, square_rank
 from checkpause.core.play_session import PlaySession
+from checkpause.data.game_records import append_game_record
+from checkpause.data.unfinished_game import clear_unfinished_game, save_unfinished_game
 from checkpause.gui.icons import action_icon, apply_action_icon, avatar_fish, piece_pixmap
 from checkpause.gui.layouts import BoardWorkspace
 from checkpause.gui.opening_picker import choose_opening_dialog
@@ -303,10 +305,12 @@ class _ChessClock(QWidget):
 class PlayPage(SoundSettingsMixin, QWidget):
     analysis_requested = Signal(str)
     game_finished = Signal(str)
+    leave_requested = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, storage_base_dir=None):
         super().__init__(parent)
         self.setObjectName("playPage")
+        self._storage_base_dir = storage_base_dir
         self._language = "zh-CN"
         self._theme = LIGHT
         self._level_rating = PLAY_RATING_DEFAULT
@@ -325,6 +329,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._engine_error = None
         self._pending_token = 0
         self._game_id = 0
+        self._recorded_game_id = None
         self._started = False
 
         self._clock_timer = QTimer(self)
@@ -803,6 +808,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._engine_error = None
         self._started = False
         self._game_id += 1
+        self._recorded_game_id = None
         if self._variant == "chess960":
             start_fen = chess960_start_fen(self._chess960_index)
             self._session.new_game(
@@ -846,18 +852,204 @@ class PlayPage(SoundSettingsMixin, QWidget):
             # Starting it only after that move let a 100 MB engine launch
             # compete with the 130 ms move animation.
             self._warm_engine()
+        self._persist_unfinished()
 
     def _leave_game(self):
-        session = self._session
-        if self._started and not session.game_over and session.can_undo():
-            answer = QMessageBox.question(
-                self,
-                t("app_title", self._language),
-                t("play_leave_confirm", self._language),
-            )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
+        self.leave_requested.emit()
+
+    def has_unfinished_game(self):
+        return bool(self._started and not self._session.game_over)
+
+    def _snapshot_setup(self):
+        return {
+            "level": int(self._level_rating),
+            "time_id": self._time_id,
+            "start_mode": self._start_mode,
+            "variant": self._variant,
+            "chess960_index": int(self._chess960_index),
+            "opening_index": int(self._opening_index),
+            "endgame_index": int(self._endgame_index),
+        }
+
+    def unfinished_snapshot(self):
+        if not self.has_unfinished_game():
+            return None
+        session_state = self._session.export_state()
+        if session_state is None:
+            return None
+        return {"setup": self._snapshot_setup(), "session": session_state}
+
+    def _persist_unfinished(self):
+        snapshot = self.unfinished_snapshot()
+        if snapshot is None:
+            return False
+        return save_unfinished_game(snapshot, self._storage_base_dir)
+
+    def suspend_active_game(self):
+        if not self.has_unfinished_game():
+            return
+        self._cancel_engine()
+        self._session.paused = True
+        self._clock_timer.stop()
+        self.board.set_paused(True)
+        self._update_pause_button()
+        self._update_clock_labels()
+        self._update_buttons()
+        self._persist_unfinished()
+
+    def resume_game(self):
+        if not self.has_unfinished_game():
+            return False
+        self._engine_error = None
+        self._session.paused = False
+        self.board.set_paused(False)
+        self._sync_clock_timer()
+        self._update_pause_button()
+        self._update_clock_labels()
+        if self._session.board.turn != self._session.human_color:
+            self._start_engine()
+        else:
+            self._warm_engine()
+            self._update_buttons()
+        return True
+
+    def discard_unfinished_game(self):
+        self._cancel_engine()
+        self._clock_timer.stop()
+        self._recorded_game_id = self._game_id
+        clear_unfinished_game(self._storage_base_dir)
         self._prepare_game()
+
+    @staticmethod
+    def _valid_saved_index(value, size):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return -1
+        if not -1 <= value < size:
+            return -1
+        return value
+
+    def _parse_saved_setup(self, setup, session):
+        if not isinstance(setup, dict):
+            return None
+        try:
+            level = clamp_play_rating(int(setup.get("level", PLAY_RATING_DEFAULT)))
+        except (TypeError, ValueError):
+            level = PLAY_RATING_DEFAULT
+        time_id = setup.get("time_id", DEFAULT_PLAY_TIME)
+        if time_id not in {control["id"] for control in PLAY_TIME_CONTROLS}:
+            time_id = DEFAULT_PLAY_TIME
+        start_mode = setup.get("start_mode", "standard")
+        if start_mode not in START_MODES:
+            start_mode = "standard"
+        chess960_index = self._valid_saved_index(setup.get("chess960_index", 0), CHESS960_COUNT)
+        if chess960_index < 0:
+            chess960_index = 0
+        opening_index = self._valid_saved_index(setup.get("opening_index", -1), len(self._openings))
+        endgame_index = self._valid_saved_index(setup.get("endgame_index", -1), len(self._endgames))
+        if start_mode == "opening" and opening_index < 0:
+            start_mode = "standard"
+        if start_mode == "endgame" and endgame_index < 0:
+            start_mode = "standard"
+        return {
+            "level": level,
+            "time_id": time_id,
+            "start_mode": start_mode,
+            "variant": "chess960" if session.chess960 else "standard",
+            "chess960_index": chess960_index,
+            "opening_index": opening_index,
+            "endgame_index": endgame_index,
+        }
+
+    def _apply_restored_setup(self, setup):
+        self._level_rating = setup["level"]
+        self._time_id = setup["time_id"]
+        self._start_mode = setup["start_mode"]
+        self._variant = setup["variant"]
+        self._chess960_index = setup["chess960_index"]
+        self._opening_index = setup["opening_index"]
+        self._endgame_index = setup["endgame_index"]
+
+        self._level_slider.blockSignals(True)
+        self._level_slider.setValue(self._level_rating)
+        self._level_slider.blockSignals(False)
+        self._update_level_display()
+        self._time_combo.blockSignals(True)
+        time_index = self._time_combo.findData(self._time_id)
+        if time_index >= 0:
+            self._time_combo.setCurrentIndex(time_index)
+        self._time_combo.blockSignals(False)
+        self._endgame_combo.blockSignals(True)
+        if self._endgame_combo.count():
+            selected = self._endgame_index if self._endgame_index >= 0 else 0
+            self._endgame_combo.setCurrentIndex(selected)
+        self._endgame_combo.blockSignals(False)
+        for color in SIDE_ORDER:
+            self._side_buttons[color].setChecked(color == self._session.human_color)
+        self._sync_variant_ui()
+        self._sync_start_mode()
+
+    def restore_unfinished_game(self, snapshot):
+        if self.has_unfinished_game() or not isinstance(snapshot, dict):
+            return False
+        session = PlaySession()
+        if not session.restore_state(snapshot.get("session")):
+            return False
+        setup = self._parse_saved_setup(snapshot.get("setup"), session)
+        if setup is None:
+            return False
+
+        self._cancel_engine()
+        self._clock_timer.stop()
+        self._session = session
+        self._started = True
+        self._engine_error = None
+        self._pending_token = 0
+        self._game_id += 1
+        self._recorded_game_id = None
+        self._apply_restored_setup(setup)
+
+        self.board.set_chess960(self._session.chess960)
+        self.board.set_start_fen(self._session.start_fen)
+        self.board.set_paused(True)
+        self.board.set_interactive(True, self._session.human_color)
+        self._sync_views()
+        self._update_panel_state()
+        return True
+
+    def _record_finished_game(self, reason):
+        if self._recorded_game_id == self._game_id:
+            return
+        self._recorded_game_id = self._game_id
+        session = self._session
+        chess960 = bool(session.chess960 or self._variant == "chess960")
+        append_game_record(
+            result_kind=session.result_kind,
+            reason=reason,
+            human_color="white" if session.human_color == WHITE else "black",
+            variant="chess960" if chess960 else "standard",
+            mode="standard" if chess960 else self._start_mode,
+            level=self._level_rating,
+            move_count=len(session.moves),
+            pgn=self._pgn(),
+            time_control=self._time_control(),
+            base_dir=self._storage_base_dir,
+        )
+
+    def _board_end_reason(self):
+        board = self._session.board
+        if self._session.result_kind == "draw":
+            if board.is_stalemate():
+                return "stalemate"
+            if board.is_insufficient_material():
+                return "insufficient"
+            if board.is_fivefold_repetition() or board.is_repetition(3):
+                return "repetition"
+            if board.is_seventyfive_moves():
+                return "fifty_moves"
+            return "other"
+        if board.is_checkmate():
+            return "checkmate"
+        return "other"
 
     def _rematch(self):
         if not self._session.game_over:
@@ -1008,10 +1200,8 @@ class PlayPage(SoundSettingsMixin, QWidget):
         flagged = self._session.tick(time.monotonic())
         if flagged is not None:
             self._session.timeout(flagged)
-            self._clock_timer.stop()
-            self.board.clear_selection()
-            self._update_buttons()
-            self.game_finished.emit(self._session.result_kind)
+            self._after_game_end("timeout")
+            return
         self._update_clock_labels()
 
     def _update_clock_labels(self):
@@ -1040,11 +1230,20 @@ class PlayPage(SoundSettingsMixin, QWidget):
         if self._session.paused:
             self._clock_timer.stop()
         else:
+            self._engine_error = None
             self._sync_clock_timer()
         self.board.set_paused(self._session.paused)
         self._update_pause_button()
         self._update_clock_labels()
         self._update_buttons()
+        if (
+            not self._session.paused
+            and not self._session.game_over
+            and self._session.board.turn != self._session.human_color
+            and not self._thinking()
+        ):
+            self._start_engine()
+        self._persist_unfinished()
 
     def _on_pause_clicked(self):
         session = self._session
@@ -1060,6 +1259,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._sync_clock_timer()
         self._update_clock_labels()
         self._update_buttons()
+        self._persist_unfinished()
 
     def _clock_waiting_to_start(self):
         session = self._session
@@ -1195,6 +1395,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._sync_views(animate=True)
         if self._finish_if_over():
             return
+        self._persist_unfinished()
         if self._session.board.turn != self._session.human_color:
             self._start_engine()
         else:
@@ -1248,6 +1449,7 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._sync_views(animate=True)
         if self._finish_if_over():
             return
+        self._persist_unfinished()
         self._update_buttons()
 
     def _on_engine_failed(self, token, error):
@@ -1275,11 +1477,13 @@ class PlayPage(SoundSettingsMixin, QWidget):
     def _finish_if_over(self):
         if not self._session.finish_if_over():
             return False
-        self._after_game_end()
+        self._after_game_end(self._board_end_reason())
         return True
 
-    def _after_game_end(self):
+    def _after_game_end(self, reason="other"):
+        self._record_finished_game(reason)
         self._clock_timer.stop()
+        clear_unfinished_game(self._storage_base_dir)
         self._update_clock_labels()
         self.board.clear_selection()
         self._update_buttons()
@@ -1296,21 +1500,22 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._sync_clock_timer()
         self._update_clock_labels()
         self._update_buttons()
+        self._persist_unfinished()
         if session.board.turn != session.human_color:
             self._start_engine()
 
-    def _end_game(self, finish):
+    def _end_game(self, finish, reason):
         if self._session.game_over:
             return
         self._cancel_engine()
         finish()
-        self._after_game_end()
+        self._after_game_end(reason)
 
     def _resign(self):
-        self._end_game(self._session.resign)
+        self._end_game(self._session.resign, "resign")
 
     def _draw(self):
-        self._end_game(self._session.draw)
+        self._end_game(self._session.draw, "agreement")
 
     def _import_to_analysis(self):
         if self._session.moves:
@@ -1406,7 +1611,10 @@ class PlayPage(SoundSettingsMixin, QWidget):
         self._update_status()
 
     def hideEvent(self, event):
-        self._clock_timer.stop()
+        if self.has_unfinished_game():
+            self.suspend_active_game()
+        else:
+            self._clock_timer.stop()
         super().hideEvent(event)
 
     def retranslate(self, language):

@@ -87,6 +87,54 @@ class PuzzleSessionTests(unittest.TestCase):
         self.assertFalse(validate_puzzle(chess.STARTING_FEN, ["e2e5"]))
         self.assertFalse(validate_puzzle(chess.STARTING_FEN, []))
 
+    def test_export_and_restore_progress_mid_solution(self):
+        session = PuzzleSession(
+            chess.STARTING_FEN,
+            ["e2e4", "e7e5", "g1f3"],
+            opponent_first=False,
+        )
+        self.assertEqual(session.play(chess.Move.from_uci("e2e4")), "correct")
+        first_state = session.export_state()
+        self.assertEqual(first_state, {"progress": 1})
+        waiting = PuzzleSession(
+            chess.STARTING_FEN,
+            ["e2e4", "e7e5", "g1f3"],
+            opponent_first=False,
+        )
+        self.assertTrue(waiting.restore_state(first_state))
+        self.assertFalse(waiting.is_human_turn)
+        self.assertIsNotNone(waiting.opponent_reply())
+
+        self.assertIsNotNone(session.opponent_reply())
+        self.assertEqual(session.progress, 2)
+        state = session.export_state()
+        self.assertEqual(state, {"progress": 2})
+
+        restored = PuzzleSession(
+            chess.STARTING_FEN,
+            ["e2e4", "e7e5", "g1f3"],
+            opponent_first=False,
+        )
+        self.assertTrue(restored.restore_state(state))
+        self.assertEqual(restored.progress, 2)
+        self.assertEqual(restored.board.fen(), session.board.fen())
+        self.assertTrue(restored.is_human_turn)
+        self.assertEqual(restored.expected_move, "g1f3")
+
+    def test_export_refuses_solved_and_restore_rejects_bad_progress(self):
+        solved = PuzzleSession(_mate_in_one_fen(), ["d8h4"], opponent_first=False)
+        self.assertIsNotNone(solved.export_state())
+        solved.play(chess.Move.from_uci("d8h4"))
+        self.assertTrue(solved.solved)
+        self.assertIsNone(solved.export_state())
+
+        fresh = PuzzleSession(_mate_in_one_fen(), ["d8h4"], opponent_first=False)
+        self.assertFalse(fresh.restore_state(None))
+        self.assertFalse(fresh.restore_state({"progress": -1}))
+        self.assertFalse(fresh.restore_state({"progress": True}))
+        self.assertFalse(fresh.restore_state({"progress": 2}))
+        self.assertFalse(fresh.restore_state({"progress": 1}))
+
 
 class PuzzleParserTests(unittest.TestCase):
     def test_iter_lichess_csv(self):
