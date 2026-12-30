@@ -164,10 +164,10 @@
   /* ---------- sample ---------- */
   .sample{padding:clamp(52px,6.6vw,80px) 0;background:var(--bg-2);border-bottom:1px solid var(--line)}
   .review{
-    display:grid;grid-template-columns:1fr .86fr;gap:clamp(30px,4vw,54px);align-items:center;
+    display:grid;grid-template-columns:.86fr 1fr;gap:clamp(30px,4vw,54px);align-items:center;
     padding:clamp(20px,3vw,34px);border:1px solid var(--line);background:var(--panel);border-radius:6px;
   }
-  .review-copy{min-width:0}
+  .review-copy{min-width:0;order:2}
   .review-title{font-size:clamp(34px,3.5vw,46px);line-height:1.05}
   .review-copy p{margin:14px 0 0;font-size:14.5px;line-height:1.7;color:var(--ink-2);max-width:36em;text-wrap:pretty}
   .moves{margin-top:22px;border-top:1px solid var(--line)}
@@ -188,7 +188,7 @@
     background:rgba(95,225,255,.05);font-size:12.5px;line-height:1.65;color:var(--ink-2);
   }
   .note .label{display:block;margin-bottom:5px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
-  .review-art{width:100%;max-width:420px;justify-self:end;min-width:0}
+  .review-art{width:100%;max-width:420px;justify-self:start;min-width:0;order:1}
   .review-art .board-plate{padding:10px;box-shadow:0 30px 70px -42px #000,0 0 40px -24px rgba(95,225,255,.45)}
 
   /* ---------- features ---------- */
@@ -261,7 +261,8 @@
     .hero-grid>*,.review>*{min-width:0}
     .dl-grid{grid-template-columns:1fr}
     .hero-art{justify-self:center;max-width:520px}
-    .review-art{justify-self:start;max-width:420px}
+    .review-art{justify-self:start;max-width:420px;order:0}
+    .review-copy{order:0}
     .feature-grid{grid-template-columns:1fr;gap:0}
     .feature{padding:18px 0 20px}
     .feature:first-child{border-top:1px solid var(--line)}
